@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.7' };
+  const KA = window.KA = { VER: 'ka1.8' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -769,12 +769,13 @@ ${chart}
     window.addEventListener('beforeunload', (e) => { if (busyNow && !isTest()) { e.preventDefault(); e.returnValue = ''; return ''; } });
   };
   // RUSH中・当たりの途中か
-  let busyNow = false, warnEl = null;
+  let busyNow = false;
   KA.busy = function (b) {
     b = !!b && !isTest();
     if (b === busyNow) return; busyNow = b;
-    if (b) { lsSet('dayan:busy', { m: opts.machine, no: KA.unit, at: Date.now() }); if (!warnEl) { warnEl = document.createElement('div'); warnEl.className = 'ka-warn'; warnEl.textContent = '⚠️ 再読み込みすると残りのRUSHは消えます'; } injectCSS(); document.body.appendChild(warnEl); }
-    else { try { localStorage.removeItem('dayan:busy'); } catch (e) {} if (warnEl) warnEl.remove(); }
+    // ka1.8：画面の端の「再読み込みすると…」の表示はやめた（中断の記録だけ残す）
+    if (b) lsSet('dayan:busy', { m: opts.machine, no: KA.unit, at: Date.now() });
+    else { try { localStorage.removeItem('dayan:busy'); } catch (e) {} }
   };
   // 🏠 ホールへ
   KA.leave = function () {
