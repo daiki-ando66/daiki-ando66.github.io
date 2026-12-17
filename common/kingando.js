@@ -1,0 +1,572 @@
+// =========================================================================
+// kingando.js : KingAndoサウザンド 共通部品（ホールと全部の台が読む）
+//   約束ごと：KingAndo-SHARED_SPEC-v5.md
+//   ka1.1：リコリコの回転率をリゼロと同じ中心（15.0）・下限・上限に
+//   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
+//   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
+//   ・テストモード中は、財布・まとめ・Firebase に一切書かない
+// =========================================================================
+(function () {
+  'use strict';
+  if (window.KA) return;
+  const KA = window.KA = { VER: 'ka1.1' };
+  const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const YEN_PER_BALL = 4;
+
+  // ---- 台の一覧（新しい台はここに1行足す） ----
+  KA.MACHINES = [
+    { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
+      units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+    { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#e0457b', img: '/assets/lycoreco.webp',
+      units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+  ];
+  const M = (id) => KA.MACHINES.find(m => m.id === id);
+  const machineOfUnit = (no) => KA.MACHINES.find(m => m.units.includes(+no));
+  KA.machineOfUnit = machineOfUnit; KA.machine = M;
+
+  // ---- 小物 ----
+  const pad = (n) => String(n).padStart(2, '0');
+  function jst(t) {
+    const d = new Date((t == null ? Date.now() : t) + 9 * 3600e3), y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
+    return { y, mo, da, d: `${y}${pad(mo)}${pad(da)}`, m: `${y}${pad(mo)}`, label: `${mo}/${da}`, dow: '日月火水木金土'[d.getUTCDay()] };
+  }
+  KA.jst = jst;
+  const yesterdayKey = () => jst(Date.now() - 864e5).d;
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  KA.esc = esc;
+  const num = (v) => (Number.isFinite(+v) ? +v : 0);
+  const yen = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v)).toLocaleString()}円`;
+  KA.yen = yen;
+  function lsGet(k, def) { try { const s = localStorage.getItem(k); return s ? JSON.parse(s) : def; } catch (e) { return def; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+  function net(path, opt) {
+    const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000);
+    return fetch(FB + path, Object.assign({ signal: ac.signal, cache: 'no-store' }, opt)).finally(() => clearTimeout(tm));
+  }
+  const okPid = (p) => /^[A-Za-z0-9]{8,24}$/.test(p || '');
+
+  // ---- 台側の設定 ----
+  let opts = { machine: null, isTest: () => false, isIdle: () => true, onDayEnd: null, onSave: null, onLost: null };
+  const isTest = () => { try { return !!opts.isTest(); } catch (e) { return false; } };
+  const isIdle = () => { try { return !!opts.isIdle(); } catch (e) { return false; } };
+
+  // =====================================================================
+  // 1. プレイヤー
+  // =====================================================================
+  function loadPlayer() {
+    let p = lsGet('dayan:player', null);
+    if (p && okPid(p.pid)) return p;
+    const rz = lsGet('rezero-oni2:records', null), ly = lsGet('lycoreco:records', null);
+    p = { pid: '', name: '', since: Date.now() };
+    if (rz && okPid(rz.pid)) { p.pid = rz.pid; p.name = String(rz.lastName || '').slice(0, 10); }
+    else if (ly && okPid(ly.pid)) p.pid = ly.pid;
+    else p.pid = 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+    lsSet('dayan:player', p);
+    return p;
+  }
+  KA.player = loadPlayer();
+  KA.setName = function (name) {
+    const n = Array.from(String(name || '').trim()).slice(0, 10).join('');
+    KA.player.name = n; lsSet('dayan:player', KA.player);
+  };
+
+  // =====================================================================
+  // 2. 財布（持ち玉）
+  // =====================================================================
+  const TAB = Math.random().toString(36).slice(2, 10);
+  function blankWallet() { return { day: jst().d, balls: 0, cash: 0, paid: 0, seat: null, played: {} }; }
+  function readWallet() { const w = lsGet('dayan:wallet', null); return (w && typeof w === 'object' && w.day) ? Object.assign(blankWallet(), w) : blankWallet(); }
+  let W = readWallet();
+  function writeWallet() { if (isTest()) return; lsSet('dayan:wallet', W); }
+  let invRef = null;     // 台の「投資の合計」の前回値（増えた分だけ現金に足す）
+  KA.wallet = {
+    get balls() { W = readWallet(); return Math.max(0, Math.floor(W.balls)); },
+    get data() { W = readWallet(); return Object.assign({}, W); },
+    profit(w) { w = w || readWallet(); return w.paid + Math.floor(w.balls) * YEN_PER_BALL - w.cash; },
+    // 台から：今の持ち玉と、そのセッションの投資の合計を渡す（変わった分だけ反映）
+    sync(balls, investTotal) {
+      if (isTest() || !mine()) return;
+      W.balls = Math.max(0, Math.floor(balls));
+      const inv = Math.max(0, Math.round(investTotal || 0));
+      if (invRef == null || inv < invRef) invRef = inv;
+      if (inv > invRef) { W.cash += inv - invRef; invRef = inv; }
+      if (W.seat && W.seat.tab === TAB) W.seat.at = Date.now();
+      writeWallet();
+    },
+    resetRef(inv) { invRef = inv || 0; },
+    // ホールから：精算（持ち玉を換金。その日はそのまま続く）
+    settle() {
+      W = readWallet();
+      if (seatBusy()) return { ok: false, msg: '台に座っている画面があるので精算できません' };
+      const b = Math.floor(W.balls); if (b <= 0) return { ok: false, msg: '精算する持ち玉がありません' };
+      W.paid += b * YEN_PER_BALL; W.balls = 0; writeWallet();
+      return { ok: true, yen: b * YEN_PER_BALL, balls: b };
+    }
+  };
+  const mine = () => !!(W.seat && W.seat.tab === TAB);
+  function seatBusy() { const w = readWallet(); return !!(w.seat && w.seat.tab !== TAB && Date.now() - (w.seat.at || 0) < 8000); }
+  KA.seatBusy = seatBusy;
+
+  // ---- 日付が変わったときの自動精算 ----
+  function settleDay() {
+    W = readWallet();
+    const today = jst().d;
+    if (W.day === today) return null;
+    const day = W.day, rep = { day, cash: W.cash, paid: W.paid + Math.floor(W.balls) * YEN_PER_BALL, at: Date.now(), m: {}, seen: false };
+    rep.profit = rep.paid - rep.cash;
+    KA.MACHINES.forEach(m => {
+      const s = summaryOf(m.id), b = s && s.days && s.days[day];
+      if (b && (b.spins || b.profit || b.invest)) rep.m[m.id] = { profit: num(b.profit), spins: num(b.spins), rushes: num(b.rushes), units: (W.played && W.played[m.id]) || [] };
+    });
+    const reps = lsGet('dayan:reports', []); if (!reps.some(r => r.day === day)) { reps.unshift(rep); lsSet('dayan:reports', reps.slice(0, 30)); }
+    const seat = W.seat; W = blankWallet(); W.seat = seat;
+    if (seat && opts.machine) { W.played[opts.machine] = [KA.unit]; }
+    writeWallet(); invRef = null;
+    return rep;
+  }
+  function checkDay() {
+    if (isTest()) return;
+    const w = readWallet(); if (w.day === jst().d) return;
+    if (opts.machine && !isIdle()) return;        // RUSH中などは、通常時に戻るまで待つ
+    const rep = settleDay();
+    if (opts.machine && typeof opts.onDayEnd === 'function') { try { opts.onDayEnd(); } catch (e) {} }
+    if (rep) showPendingReport();
+  }
+  KA.checkDay = checkDay;
+  KA.reports = () => lsGet('dayan:reports', []);
+
+  // =====================================================================
+  // 3. 回転率の元の値（台番号×日付。前日の調子を引き継ぐ）
+  // =====================================================================
+  const EPOCH = Date.UTC(2026, 11, 1);
+  const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
+  const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+  const gauss = (r) => { let u = r(); if (u < 1e-12) u = 1e-12; return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
+  const isEventDay = (mo, da) => mo === da || da === 11 || da === 22 || da % 10 === 7;
+  KA.isEventDay = (t) => { const k = jst(t); return isEventDay(k.mo, k.da); };
+  KA.isZoro = (t) => { const k = jst(t); return k.mo === k.da || k.da === 11 || k.da === 22; };
+  const rateMemo = {};
+  function machineRates(mid, dayKey) {
+    const m = M(mid); if (!m) return {};
+    let st = rateMemo[mid];
+    if (!st) st = rateMemo[mid] = { i: -1, base: {}, ev: {}, prevEv: false, out: {} };
+    if (st.out[dayKey]) return st.out[dayKey];
+    const y = +dayKey.slice(0, 4), mo = +dayKey.slice(4, 6), da = +dayKey.slice(6, 8);
+    const target = Math.round((Date.UTC(y, mo - 1, da) - EPOCH) / 864e5);
+    if (target < 0) return {};
+    if (target < st.i) { st = rateMemo[mid] = { i: -1, base: {}, ev: {}, prevEv: false, out: {} }; }
+    while (st.i < target) {
+      st.i++;
+      const t = new Date(EPOCH + st.i * 864e5), tmo = t.getUTCMonth() + 1, tda = t.getUTCDate(), key = `${t.getUTCFullYear()}${pad(tmo)}${pad(tda)}`;
+      const ev = isEventDay(tmo, tda), after = st.prevEv && !ev;
+      const isl = rng(hash(`isl:${mid}:${key}`))() < 0.15;
+      const hk = m.units[Math.floor(rng(hash(`hk:${mid}:${key}`))() * m.units.length)];
+      const res = {};
+      m.units.forEach(no => {
+        const r = rng(hash(`${no}:${key}`));
+        let base = st.base[no] || 0;
+        const keepRoll = r(), smallRoll = r(), g1 = gauss(r), g2 = gauss(r);
+        if (after && keepRoll > 0.65 && st.ev[no] != null) base = st.ev[no];
+        base = smallRoll < 0.75 ? base * 0.9 + g1 * 0.9 : base * 0.4 + g1 * 2.2;
+        st.base[no] = base;
+        let x = base;
+        if (ev) { x = base + 2.6 + g2 * 1.0; st.ev[no] = x; }
+        let extra = 0;
+        if (no % 10 === tda % 10) extra += 0.8;
+        if (isl) extra += 1.0;
+        if (no === hk) extra += 2.0;
+        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, m.rate.center + x + extra));
+      });
+      st.prevEv = ev; st.out[key] = res;
+    }
+    return st.out[dayKey] || {};
+  }
+  KA.rateBase = function (no, dayKey) {
+    no = +(no || KA.unit); const m = machineOfUnit(no); if (!m) return null;
+    return machineRates(m.id, dayKey || jst().d)[no];
+  };
+
+  // =====================================================================
+  // 4. 各台のまとめ（生涯収支のもと）
+  // =====================================================================
+  const SUMF = ['spins', 'hits', 'rushes', 'invest', 'profit'];
+  function pickB(b) { b = b || {}; return { spins: num(b.spins), hits: num(b.hits), rushes: num(b.rushes), invest: num(b.invest), profit: num(b.profit), maxTotal: num(b.maxTotal != null ? b.maxTotal : b.maxDisp), maxHama: num(b.maxHama) }; }
+  function fromRezeroRecords() {
+    const d = lsGet('rezero-oni2:records', null); if (!d || !d.life) return null;
+    const L = d.life, days = {}, months = {};
+    Object.keys(L.days || {}).sort().slice(-60).forEach(k => days[k] = pickB(L.days[k]));
+    Object.keys(L.months || {}).forEach(k => months[k] = pickB(L.months[k]));
+    return { id: 'rezero', title: M('rezero').title, updatedAt: num(d.savedAt), all: pickB(L.all), days, months };
+  }
+  function summaryOf(id) {
+    const s = lsGet('dayan:m:' + id, null);
+    if (id === 'rezero') { const r = fromRezeroRecords(); if (r && (!s || r.updatedAt >= num(s.updatedAt))) return r; }
+    return s;
+  }
+  KA.summaryOf = summaryOf;
+  KA.summary = function (obj) {
+    if (isTest() || !obj || !opts.machine) return;
+    const o = { id: opts.machine, title: (M(opts.machine) || {}).title, ver: obj.ver || '', updatedAt: Date.now(), all: pickB(obj.all), days: {}, months: {} };
+    Object.keys(obj.days || {}).sort().slice(-60).forEach(k => o.days[k] = pickB(obj.days[k]));
+    Object.keys(obj.months || {}).forEach(k => o.months[k] = pickB(obj.months[k]));
+    lsSet('dayan:m:' + opts.machine, o);
+  };
+  function lifeTotals(per) {      // per: 'd' 今日 / 'y' 昨日 / 'm' 今月 / 'a' 通算
+    const k = jst(), key = per === 'd' ? k.d : per === 'y' ? yesterdayKey() : per === 'm' ? k.m : null;
+    const out = { profit: 0, spins: 0, rushes: 0, hits: 0, invest: 0, m: {} };
+    KA.MACHINES.forEach(m => {
+      const s = summaryOf(m.id); if (!s) return;
+      const b = per === 'a' ? s.all : per === 'm' ? (s.months || {})[key] : (s.days || {})[key];
+      if (!b) return;
+      out.m[m.id] = pickB(b);
+      SUMF.forEach(f => out[f] += num(b[f]));
+    });
+    return out;
+  }
+  KA.lifeTotals = lifeTotals;
+
+  // =====================================================================
+  // 5. みんなのデータ（/hall/units）
+  // =====================================================================
+  function readUD() { const u = lsGet('dayan:ud', null); const d = jst().d; return (u && u.day === d) ? u : { day: d, u: {} }; }
+  let udSentAt = 0, udDirty = false, udLastSpins = 0;
+  KA.track = function (kind, v) {
+    if (isTest() || !KA.unit) return;
+    const U = readUD(), c = U.u[KA.unit] || (U.u[KA.unit] = { h: 0, r: 0, s: 0, m: 0 });
+    if (kind === 'spin') c.s += Math.max(0, Math.round(v || 0));
+    else if (kind === 'hit') c.h += Math.max(0, Math.round(v || 1));
+    else if (kind === 'rush') { c.r += 1; c.m = Math.max(c.m, Math.round(v || 0)); }
+    lsSet('dayan:ud', U); udDirty = true;
+    if (kind === 'rush' || c.s - udLastSpins >= 100) sendUD(false);
+  };
+  function sendUD(keep) {
+    if (isTest() || !KA.unit || !udDirty || !okPid(KA.player.pid)) return;
+    const U = readUD(), c = U.u[KA.unit]; if (!c) return;
+    udDirty = false; udLastSpins = c.s; udSentAt = Date.now();
+    try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }) }).catch(() => {}); } catch (e) {}
+  }
+  KA.sendUnitData = () => sendUD(false);
+  const unitCache = {};
+  KA.fetchUnits = async function (day) {
+    const c = unitCache[day]; if (c && Date.now() - c.t < 30000) return c.v;
+    let raw = null; try { const r = await net(`/hall/units/${day}.json`); if (r.ok) raw = await r.json(); } catch (e) {}
+    const out = {};
+    Object.keys(raw || {}).forEach(no => {
+      const ppl = raw[no] || {}, o = { h: 0, r: 0, s: 0, m: 0, n: 0 };
+      Object.values(ppl).forEach(p => { if (!p || typeof p !== 'object') return; o.h += num(p.h); o.r += num(p.r); o.s += num(p.s); o.m = Math.max(o.m, num(p.m)); o.n++; });
+      out[no] = o;
+    });
+    if (raw !== null || !c) unitCache[day] = { t: Date.now(), v: out };
+    return out;
+  };
+
+  // =====================================================================
+  // 6. 生涯収支ランキング（/life）
+  // =====================================================================
+  let lifePushedAt = 0, lifeSig = '';
+  KA.pushLife = function (force) {
+    if (isTest() || !okPid(KA.player.pid)) return;
+    if (!force && Date.now() - lifePushedAt < 60000) return;
+    const k = jst(), body = {};
+    const ent = (per) => {
+      const t = lifeTotals(per), mm = {};
+      Object.keys(t.m).forEach(id => mm[id] = { profit: Math.round(t.m[id].profit), spins: Math.round(t.m[id].spins) });
+      return { name: (KA.player.name || '名無し').slice(0, 12), profit: Math.round(t.profit), spins: Math.round(t.spins), rushes: Math.round(t.rushes), m: mm, ts: Date.now() };
+    };
+    const d = ent('d'), mo = ent('m'), a = ent('a');
+    const sig = JSON.stringify([d.profit, d.spins, mo.profit, a.profit, a.spins, d.name]);
+    if (!force && sig === lifeSig) return;
+    lifeSig = sig; lifePushedAt = Date.now();
+    const pid = KA.player.pid;
+    if (a.spins > 0 || a.profit) body[`life/all/${pid}`] = a;
+    if (mo.spins > 0 || mo.profit) body[`life/month/${k.m}/${pid}`] = mo;
+    if (d.spins > 0 || d.profit) body[`life/day/${k.d}/${pid}`] = d;
+    if (!Object.keys(body).length) return;
+    net('/.json', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }).catch(() => {});
+  };
+
+  // =====================================================================
+  // 7. 見た目（共通の部品用CSS）
+  // =====================================================================
+  const CSS = `
+.ka-wrap{font-family:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff}
+.ka-seg{display:flex;background:#ffffff22;border-radius:10px;padding:3px;margin-bottom:8px}
+.ka-seg button{flex:1;border:0;background:none;padding:7px 0;font-size:13px;font-weight:800;border-radius:8px;color:#f3d6d6;font-family:inherit}
+.ka-seg button.on{background:#fff;color:#a1001a}
+.ka-seg.ka-s2{background:#ffffff12}
+.ka-pills{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.ka-pills button{border:1px solid #ffffff55;background:none;border-radius:999px;padding:4px 11px;font-size:12px;color:#f3d6d6;font-family:inherit}
+.ka-pills button.on{background:#ffb81c;border-color:#ffb81c;color:#3a1a00;font-weight:900}
+.ka-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:end;margin-bottom:8px}
+.ka-pc{background:#fff;color:#2a0a0a;border-radius:10px;text-align:center;padding:8px 4px;min-width:0}
+.ka-pc .md{font-size:20px}.ka-pc .nm{font-weight:900;font-size:13px;margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka-pc .v{font-family:ui-monospace,monospace;font-weight:900;font-size:14px;margin-top:3px}.ka-pc .u{font-size:10px;color:#777}
+.ka-pc.g{padding:13px 4px;border:3px solid #ffb81c}.ka-pc.g .v{font-size:16px;color:#c8102e}
+.ka-list{background:#fff;color:#2a0a0a;border-radius:10px;overflow:hidden}
+.ka-li{display:flex;align-items:center;gap:8px;padding:8px 10px;border-bottom:1px solid #f0e6e6;font-size:13px}
+.ka-li.me{background:#fff6dc}
+.ka-li .k{width:22px;text-align:center;font-weight:900;color:#999}
+.ka-dot{display:inline-block;width:9px;height:9px;border-radius:50%;flex:0 0 9px}
+.ka-li .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ka-li .nm small{display:block;font-size:10px;color:#a1001a}
+.ka-li .vv{font-family:ui-monospace,monospace;font-weight:900;text-align:right}.ka-li .vv small{display:block;font-size:10px;color:#888;font-weight:400}
+.ka-mine{margin-top:8px;background:#ffb81c;color:#3a1a00;border-radius:10px;display:flex;align-items:center;gap:8px;padding:9px 12px;font-weight:900;font-size:14px}
+.ka-mine .vv{margin-left:auto;font-family:ui-monospace,monospace}
+.ka-empty{background:#ffffff14;border-radius:10px;padding:18px;text-align:center;font-size:13px;color:#f3d6d6}
+.ka-card{background:#fff;color:#2a0a0a;border-radius:12px;padding:12px}
+.ka-big{font-size:30px;font-weight:900;font-family:ui-monospace,monospace}
+.ka-pos{color:#c8102e}.ka-neg{color:#1d6fd1}
+.ka-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+.ka-tbl td{padding:7px 4px;border-top:1px solid #eee}.ka-tbl td.r{text-align:right;font-family:ui-monospace,monospace;font-weight:900}
+.ka-note{font-size:11px;color:#8a5a5a;margin-top:8px;line-height:1.6}
+.ka-ov{position:fixed;inset:0;z-index:2147483000;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px}
+.ka-ov .box{width:100%;max-width:380px;background:#fff;color:#2a0a0a;border-radius:16px;padding:16px;font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.ka-ov h3{font-size:16px;margin:0 0 4px}
+.ka-btn{display:block;width:100%;margin-top:12px;background:#c8102e;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:15px;padding:12px;font-family:inherit}
+.ka-btn.ka-alt{background:#eee;color:#333}
+.ka-toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483001;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:900;background:#000e;border:1px solid #ffb81c;color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center;transition:opacity .3s}
+.ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
+.ka-chart{display:block;width:100%;height:auto;margin-top:8px}
+.ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
+`;
+  function injectCSS() { if (document.getElementById('ka-css')) return; const s = document.createElement('style'); s.id = 'ka-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
+  KA.injectCSS = injectCSS;
+  KA.toast = function (msg, ms) {
+    injectCSS();
+    let el = document.querySelector('.ka-toast'); if (!el) { el = document.createElement('div'); el.className = 'ka-toast'; document.body.appendChild(el); }
+    el.textContent = msg; el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(() => { el.style.opacity = '0'; }, ms || 2600);
+  };
+  function overlay(html, onBind) {
+    injectCSS();
+    const ov = document.createElement('div'); ov.className = 'ka-ov'; ov.innerHTML = `<div class="box">${html}</div>`;
+    document.body.appendChild(ov); if (onBind) onBind(ov, () => ov.remove()); return ov;
+  }
+  KA.overlay = overlay;
+
+  // ---- 前日の収支報告 ----
+  function reportHtml(rep) {
+    const k = rep.day, lab = `${+k.slice(4, 6)}月${+k.slice(6, 8)}日`;
+    const rows = Object.keys(rep.m || {}).map(id => {
+      const m = M(id) || { short: id, color: '#888' }, x = rep.m[id];
+      const u = (x.units || []).length ? `（${x.units.join('・')}番）` : '';
+      return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}${esc(u)}</td><td class="r ${x.profit < 0 ? 'ka-neg' : ''}">${yen(x.profit)}</td></tr>`;
+    }).join('');
+    const sp = Object.values(rep.m || {}).reduce((a, x) => a + num(x.spins), 0), rs = Object.values(rep.m || {}).reduce((a, x) => a + num(x.rushes), 0);
+    return `<h3>前日の収支報告</h3><div style="font-size:12px;color:#8a5a5a">${lab}・日付が変わったので自動で精算しました</div>
+<div class="ka-big ${rep.profit < 0 ? 'ka-neg' : 'ka-pos'}" style="margin-top:6px">${yen(rep.profit)}</div>
+<table class="ka-tbl">${rows}<tr><td>現金で買った額</td><td class="r">${Math.round(rep.cash).toLocaleString()}円</td></tr><tr><td>回転数</td><td class="r">${sp.toLocaleString()}回転</td></tr><tr><td>RUSH</td><td class="r">${rs}回</td></tr></table>
+<div class="ka-note">持ち玉は翌日に持ち越されません。今日も 0発 からのスタートです。</div>`;
+  }
+  KA.reportHtml = reportHtml;
+  KA.onReport = null;     // ホールは自前の画面で出す
+  function showPendingReport() {
+    const reps = lsGet('dayan:reports', []), rep = reps.find(r => !r.seen); if (!rep) return;
+    reps.forEach(r => r.seen = true); lsSet('dayan:reports', reps);
+    if (typeof KA.onReport === 'function') { KA.onReport(rep); return; }
+    overlay(reportHtml(rep) + `<button class="ka-btn">閉じる</button>`, (ov, close) => ov.querySelector('button').onclick = close);
+  }
+  KA.showPendingReport = showPendingReport;
+
+  // =====================================================================
+  // 8. ランキング画面（ホール・各台で共通）
+  // =====================================================================
+  const rkCache = {};
+  async function getBoard(path, field) {
+    const c = rkCache[path]; if (c && Date.now() - c.t < 30000) return c.v;
+    let raw = null;
+    try { let r = await net(`${path}.json?orderBy=%22${field}%22&limitToLast=150`); if (!r.ok) r = await net(`${path}.json`); if (r.ok) raw = await r.json(); } catch (e) { raw = null; }
+    const rows = Object.keys(raw || {}).map(id => Object.assign({ _id: id }, raw[id] || {}));
+    if (raw !== null || !c) rkCache[path] = { t: Date.now(), v: rows };
+    return rows;
+  }
+  const RK = { mach: 'all', met: 'bal', per: 'd', oth: 'wed' };
+  KA.renderRanking = async function (root) {
+    injectCSS(); if (!root) return;
+    const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid;
+    if (RK.mach === 'all' && RK.met === 'other') RK.met = 'bal';
+    if (RK.met === 'other' && RK.oth === 'hama') RK.per = 'a';
+    const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
+    const metBtn = RK.mach === 'all' ? [['bal', '収支'], ['rush', 'RUSH出玉']] : [['bal', '収支'], ['rush', 'RUSH出玉'], ['other', 'その他']];
+    let perBtn = [['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
+    if (RK.met === 'other' && RK.oth === 'hama') perBtn = [['a', '歴代']];
+    if (RK.met === 'other' && RK.oth === 'wed') perBtn = [['d', '今日'], ['m', '今月'], ['a', '通算']];
+    if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
+    const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${RK[key] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const othBtn = (RK.met === 'other' && RK.mach === 'rezero') ? `<div class="ka-pills">${[['wed', 'ウェディング'], ['hama', '最大ハマり']].map(([v, t]) => `<button data-rk="oth" data-v="${v}" class="${RK.oth === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
+    root.innerHTML = `<div class="ka-wrap">${seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${othBtn}<div class="ka-pills">${perBtn.map(([v, t]) => `<button data-rk="per" data-v="${v}" class="${RK.per === v ? 'on' : ''}">${t}</button>`).join('')}</div><div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
+    root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RK[b.dataset.rk] = b.dataset.v; KA.renderRanking(root); });
+    const body = root.querySelector('.ka-body');
+    const dk = RK.per === 'd' ? k.d : RK.per === 'y' ? y : null;
+    const perPath = (base) => RK.per === 'a' ? `${base}/all` : RK.per === 'm' ? `${base}/month/${k.m}` : `${base}/day/${dk}`;
+    let rows = [], unit = '', isMe = () => false, sub = () => '', dotOf = () => '';
+    try {
+      if (RK.met === 'bal') {
+        const base = RK.mach === 'all' ? '/life' : RK.mach === 'rezero' ? '/bal' : `/lyco/bal`;
+        rows = (await getBoard(perPath(base), 'profit')).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0).map(r => ({ name: r.name, v: num(r.profit), id: r._id, r }));
+        isMe = (x) => x.id === myPid; unit = 'yen';
+        if (RK.mach === 'all') sub = (x) => KA.MACHINES.filter(m => x.r.m && x.r.m[m.id] && (x.r.m[m.id].spins || x.r.m[m.id].profit)).map(m => `${m.short} ${yen(x.r.m[m.id].profit)}`).join('・');
+        else sub = (x) => `${num(x.r.spins).toLocaleString()}回転`;
+      } else if (RK.met === 'rush') {
+        const list = RK.mach === 'all' ? KA.MACHINES : [M(RK.mach)];
+        for (const m of list) {
+          const base = m.id === 'rezero' ? '/rush' : `/${m.id === 'lycoreco' ? 'lyco' : m.id}/rush`;
+          const rr = await getBoard(perPath(base), 'disp');
+          rr.forEach(r => { if (num(r.disp) > 0) rows.push({ name: r.name, v: num(r.disp), r, m }); });
+        }
+        unit = 'ball'; isMe = (x) => myName && x.name === myName;
+        sub = (x) => [x.r.no ? `${x.r.no}番` : '', x.r.chains ? `${x.r.chains}連` : ''].filter(Boolean).join('・');
+        dotOf = (x) => x.m ? x.m.color : '';
+      } else if (RK.mach === 'rezero') {
+        if (RK.oth === 'wed') { rows = (await getBoard(perPath('/bal'), 'wed')).filter(r => num(r.wed) > 0).map(r => ({ name: r.name, v: num(r.wed), id: r._id, r })); unit = 'kai'; isMe = (x) => x.id === myPid; }
+        else { rows = (await getBoard('/ranking/hama', 'spins')).filter(r => num(r.spins) > 0).map(r => ({ name: r.name, v: num(r.spins), r })); unit = 'spin'; isMe = (x) => myName && x.name === myName; }
+      } else rows = null;
+    } catch (e) { rows = []; }
+    if (rows === null) { body.innerHTML = `<div class="ka-empty">この台の「その他」のランキングは準備中です</div>`; return; }
+    rows.sort((a, b) => b.v - a.v);
+    if (unit === 'ball' || unit === 'spin' || unit === 'kai') { /* 1人1行にしない（記録ごと） */ }
+    const fmt = (v) => unit === 'yen' ? yen(v) : unit === 'ball' ? `${Math.round(v).toLocaleString()}発` : unit === 'spin' ? `${Math.round(v).toLocaleString()}回転` : `${v}回`;
+    if (!rows.length) { body.innerHTML = `<div class="ka-empty">まだ記録がありません</div>`; return; }
+    const top = rows.slice(0, 50), my = rows.findIndex(isMe);
+    const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
+    const pc = (x, i, cls, md) => x ? `<div class="ka-pc ${cls}"><div class="md">${md}</div><div class="nm">${esc(x.name || '名無し')}</div><div class="v">${fmt(x.v)}</div><div class="u">${unit === 'yen' ? '' : dot(x) + esc(sub(x))}</div></div>` : '<div></div>';
+    const pod = `<div class="ka-pod">${pc(top[1], 1, '', '🥈')}${pc(top[0], 0, 'g', '👑')}${pc(top[2], 2, '', '🥉')}</div>`;
+    const list = top.slice(3).map((x, i) => `<div class="ka-li ${isMe(x) ? 'me' : ''}"><div class="k">${i + 4}</div>${dot(x)}<div class="nm">${esc(x.name || '名無し')}${sub(x) && unit === 'yen' ? `<small>${esc(sub(x))}</small>` : ''}</div><div class="vv">${fmt(x.v)}${unit !== 'yen' && sub(x) ? `<small>${esc(sub(x))}</small>` : ''}</div></div>`).join('');
+    const mine = my >= 0 ? `<div class="ka-mine"><span>あなた</span><span>${my + 1}位</span><span class="vv">${fmt(rows[my].v)}</span></div>` : `<div class="ka-mine" style="background:#ffffff22;color:#f3d6d6"><span>あなた</span><span class="vv">ランク外</span></div>`;
+    body.innerHTML = pod + (list ? `<div class="ka-list">${list}</div>` : '') + mine;
+  };
+
+  // =====================================================================
+  // 9. 生涯収支の画面（ホール・各台で共通）
+  // =====================================================================
+  const LF = { per: 'd' };
+  KA.renderLife = function (root) {
+    injectCSS(); if (!root) return;
+    const t = lifeTotals(LF.per), k = jst();
+    const label = { d: '今日', y: '昨日', m: '今月', a: '通算' }[LF.per];
+    const rows = KA.MACHINES.map(m => { const b = t.m[m.id]; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${b && b.profit < 0 ? 'ka-neg' : ''}">${b ? yen(b.profit) : '−'}</td><td class="r" style="font-weight:400;color:#666">${b ? num(b.spins).toLocaleString() + '回' : ''}</td><td class="r" style="font-weight:400;color:#666">${b ? num(b.rushes) + 'RUSH' : ''}</td></tr>`; }).join('');
+    // 直近14日の棒グラフ（台の色で積み上げ）
+    const days = []; for (let i = 13; i >= 0; i--) days.push(jst(Date.now() - i * 864e5));
+    const S = {}; KA.MACHINES.forEach(m => S[m.id] = summaryOf(m.id));
+    const vals = days.map(d => KA.MACHINES.map(m => num(((S[m.id] || {}).days || {})[d.d] && S[m.id].days[d.d].profit)));
+    const mx = Math.max(1000, ...vals.map(v => v.filter(x => x > 0).reduce((a, x) => a + x, 0)), ...vals.map(v => -v.filter(x => x < 0).reduce((a, x) => a + x, 0)));
+    const W = 340, H = 150, mid = H / 2, bw = W / 14;
+    let bars = '';
+    vals.forEach((v, i) => {
+      let up = mid, dn = mid;
+      v.forEach((x, j) => {
+        const h = Math.abs(x) / mx * (mid - 12), c = KA.MACHINES[j].color;
+        if (x > 0) { up -= h; bars += `<rect x="${i * bw + 3}" y="${up.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" rx="1.5"/>`; }
+        else if (x < 0) { bars += `<rect x="${i * bw + 3}" y="${dn.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" opacity=".45" rx="1.5"/>`; dn += h; }
+      });
+      if (i % 2 === 1 || i === 13) bars += `<text x="${i * bw + bw / 2}" y="${H - 1}" font-size="9" text-anchor="middle" fill="#8a7070">${days[i].label}</text>`;
+    });
+    const svg = `<svg class="ka-chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#ddd"/>${bars}</svg>`;
+    root.innerHTML = `<div class="ka-wrap"><div class="ka-pills">${[['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', '通算']].map(([v, s]) => `<button data-lf="${v}" class="${LF.per === v ? 'on' : ''}">${s}</button>`).join('')}</div>
+<div class="ka-card"><div style="font-size:12px;color:#8a5a5a">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : 'ka-pos'}">${yen(t.profit)}</div>
+<div style="font-size:12px;color:#6a4a4a">${t.spins.toLocaleString()}回転・RUSH ${t.rushes}回</div>
+<table class="ka-tbl">${rows}</table></div>
+<div class="ka-card" style="margin-top:10px"><div style="font-size:13px;font-weight:900">最近14日の収支</div>${svg}<div class="ka-legend">${KA.MACHINES.map(m => `<span><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</span>`).join('')}<span style="margin-left:auto">薄い色＝マイナス</span></div></div>
+<div class="ka-note" style="color:#f3d6d6">この端末で遊んだ分の合計です。ランキングは「🏆 ランキング」の「全台」→「収支」で見られます。</div></div>`;
+    root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { LF.per = b.dataset.lf; KA.renderLife(root); });
+  };
+  // 台の中の「🏠 ホール」タブ（生涯収支・ランキング）
+  const HP = { tab: 'life' };
+  KA.mountHallPane = function (root) {
+    injectCSS(); if (!root) return;
+    root.innerHTML = `<div class="ka-wrap"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">💴 生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">🏆 ホールのランキング</button></div><div class="ka-hp"></div></div>`;
+    root.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { HP.tab = b.dataset.hp; KA.mountHallPane(root); });
+    const el = root.querySelector('.ka-hp');
+    if (HP.tab === 'life') { KA.renderLife(el); KA.pushLife(false); } else KA.renderRanking(el);
+  };
+
+  // =====================================================================
+  // 10. 台に座る・離れる
+  // =====================================================================
+  KA.unit = null;
+  // 台の起動時：URLの ?no= を確かめる。だめならホールへ（false を返す）
+  KA.enter = function (machineId) {
+    opts.machine = machineId;
+    const no = +(new URLSearchParams(location.search).get('no') || 0), m = M(machineId);
+    if (!m || !m.units.includes(no)) { try { location.replace('/'); } catch (e) {} return false; }
+    KA.unit = no;
+    try { document.title = `${no}番 ${m.title}｜KingAndoサウザンド`; } catch (e) {}
+    return true;
+  };
+  KA.init = function (o) {
+    opts = Object.assign(opts, o || {});
+    if (!KA.unit) return;
+    injectCSS();
+    W = readWallet();
+    if (W.day !== jst().d && !seatBusy()) { settleDay(); setTimeout(showPendingReport, 1200); }   // 前の日の財布のままなら、座る前に精算
+    const takeSeat = () => {
+      W = readWallet(); W.seat = { m: opts.machine, no: KA.unit, tab: TAB, at: Date.now() };
+      W.played = W.played || {}; const pl = W.played[opts.machine] || (W.played[opts.machine] = []); if (!pl.includes(KA.unit)) pl.push(KA.unit);
+      writeWallet(); invRef = null;
+    };
+    if (seatBusy()) {
+      overlay(`<h3>別の画面で打っています</h3><div style="font-size:13px;line-height:1.7">同じ端末の別のタブ（または別の台）で、まだ打っている画面があります。<br>持ち玉がずれないよう、どちらか1つで打ってください。</div><button class="ka-btn" data-a="take">こちらで打つ</button><button class="ka-btn ka-alt" data-a="hall">ホールへ戻る</button>`, (ov, close) => {
+        ov.querySelector('[data-a=take]').onclick = () => { takeSeat(); location.reload(); };
+        ov.querySelector('[data-a=hall]').onclick = () => location.href = '/';
+      });
+    } else takeSeat();
+    // 他のタブが座ったら、この画面は止める
+    window.addEventListener('storage', (e) => {
+      if (e.key !== 'dayan:wallet' || isTest()) return;
+      const w = readWallet();
+      if (W.seat && W.seat.tab === TAB && w.seat && w.seat.tab !== TAB) {
+        W = w; try { opts.onLost && opts.onLost(); } catch (e2) {}
+        overlay(`<h3>別の画面で打ち始めました</h3><div style="font-size:13px;line-height:1.7">持ち玉がずれないよう、この画面は止めました。</div><button class="ka-btn">この画面で打ち直す</button><button class="ka-btn ka-alt">ホールへ戻る</button>`, (ov) => {
+          const b = ov.querySelectorAll('button'); b[0].onclick = () => location.reload(); b[1].onclick = () => location.href = '/';
+        });
+      } else if (!mine()) W = w;
+    });
+    // 再読み込みの注意（前回RUSH中に中断した）
+    const bz = lsGet('dayan:busy', null);
+    if (bz && bz.no === KA.unit) { try { localStorage.removeItem('dayan:busy'); } catch (e) {} setTimeout(() => overlay(`<h3>前回はRUSH中に中断されました</h3><div style="font-size:13px;line-height:1.7">再読み込みなどで、RUSHの残りは終わりました。<br>それまでに払い出された玉は、持ち玉に残っています。</div><button class="ka-btn">OK</button>`, (ov, close) => ov.querySelector('button').onclick = close), 600); }
+    // 日付の確認・保存
+    setInterval(() => { checkDay(); if (mine() && !isTest()) { W.seat.at = Date.now(); writeWallet(); } }, 3000);
+    setTimeout(checkDay, 1500);
+    setTimeout(showPendingReport, 2500);
+    setInterval(() => KA.pushLife(false), 60000);
+    window.addEventListener('pagehide', () => {
+      try { opts.onSave && opts.onSave(); } catch (e) {}
+      sendUD(true);
+      if (mine() && !isTest()) { W = Object.assign(readWallet(), { balls: W.balls, cash: W.cash }); W.seat = null; lsSet('dayan:wallet', W); }
+    });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });   // 戻るボタンで戻ってきた台は、財布を読み直す
+    window.addEventListener('beforeunload', (e) => { if (busyNow && !isTest()) { e.preventDefault(); e.returnValue = ''; return ''; } });
+  };
+  // RUSH中・当たりの途中か
+  let busyNow = false, warnEl = null;
+  KA.busy = function (b) {
+    b = !!b && !isTest();
+    if (b === busyNow) return; busyNow = b;
+    if (b) { lsSet('dayan:busy', { m: opts.machine, no: KA.unit, at: Date.now() }); if (!warnEl) { warnEl = document.createElement('div'); warnEl.className = 'ka-warn'; warnEl.textContent = '⚠️ 再読み込みすると残りのRUSHは消えます'; } injectCSS(); document.body.appendChild(warnEl); }
+    else { try { localStorage.removeItem('dayan:busy'); } catch (e) {} if (warnEl) warnEl.remove(); }
+  };
+  // 🏠 ホールへ
+  KA.leave = function () {
+    if (!isIdle()) { KA.toast('RUSH中・当たりの途中はホールに戻れません'); return false; }
+    try { opts.onSave && opts.onSave(); } catch (e) {}
+    sendUD(true); KA.pushLife(true);
+    if (mine() && !isTest()) { W.seat = null; lsSet('dayan:wallet', W); }
+    try { localStorage.removeItem('dayan:busy'); } catch (e) {}
+    busyNow = false;
+    setTimeout(() => { location.href = '/'; }, 120);
+    return true;
+  };
+  KA.mountHome = function (btn) {
+    if (!btn) return;
+    btn.textContent = '🏠 ホール';
+    btn.onclick = (e) => { e.preventDefault(); KA.leave(); };
+  };
+  KA.sit = function (no) { const m = machineOfUnit(no); if (m) location.href = `${m.path}?no=${no}`; };
+
+  // ホール用：日付の確認と、報告の表示
+  KA.initHall = function () {
+    opts.machine = null; injectCSS();
+    W = readWallet();
+    if (W.day !== jst().d && !seatBusy()) settleDay();
+    if (W.seat && Date.now() - (W.seat.at || 0) > 8000) { W.seat = null; writeWallet(); }
+    KA.pushLife(true);
+  };
+})();

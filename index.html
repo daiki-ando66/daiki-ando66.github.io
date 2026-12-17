@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="app-version" content="hall1.0">
+<meta name="theme-color" content="#1a0306">
+<title>KingAndoサウザンド</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#1a0306}
+body{font-family:"Hiragino Sans","Noto Sans CJK JP","Noto Sans JP",sans-serif;color:#fff;min-height:100vh;padding-bottom:calc(72px + env(safe-area-inset-bottom));-webkit-tap-highlight-color:transparent}
+button{font-family:inherit;cursor:pointer}
+.bgfix{position:fixed;inset:0;background:url(assets/interior.webp) center 70%/cover;z-index:-2}
+.bgfix:after{content:"";position:absolute;inset:0;background:linear-gradient(#1a030600 0,#1a0306cc 340px,#1a0306ee)}
+.wrap{max-width:520px;margin:0 auto}
+.hero{height:270px;position:relative;background:url(assets/interior.webp) center 8%/cover;display:flex;justify-content:center;align-items:flex-start;padding-top:calc(22px + env(safe-area-inset-top))}
+.sign{width:150px;height:150px;border-radius:50%;background:#fff;border:6px solid #c8102e;box-shadow:0 0 0 3px #fff,0 8px 24px #0008;display:flex;align-items:center;justify-content:center}
+.sign img{width:108px}
+.sub{position:absolute;top:calc(182px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:.3em;text-shadow:0 2px 6px #000,0 0 2px #000}
+.led{position:absolute;bottom:0;left:0;right:0;background:#0b0b0b;border-top:2px solid #333;border-bottom:2px solid #333;height:30px;overflow:hidden;font-family:ui-monospace,monospace;color:#ffb81c;font-size:14px;line-height:26px;white-space:nowrap}
+.led span{display:inline-block;padding-left:100%;animation:tk 22s linear infinite}
+@keyframes tk{to{transform:translateX(-100%)}}
+.wallet{margin:12px 12px 0;background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:14px;box-shadow:0 4px 14px #0006}
+.wallet .l{font-size:11px;color:#8a5a5a}.wallet .v{font-size:20px;font-weight:900;font-family:ui-monospace,monospace}.wallet .v small{font-size:12px}
+.btn{background:#c8102e;color:#fff;border:0;border-radius:8px;font-weight:900;font-size:14px;padding:9px 14px}
+.btn.arm{background:#ffb81c;color:#3a1a00}
+.namebox{margin:12px 12px 0;background:#fff4d6;color:#3a1a00;border-radius:12px;padding:10px 12px;font-size:13px}
+.namebox input{width:100%;margin-top:6px;padding:9px;border:1px solid #d9b86a;border-radius:8px;font-size:15px}
+.sec{margin:16px 12px 0}
+.sec h3{font-size:14px;font-weight:900;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.sec h3 small{font-weight:400;color:#f3c9c9;font-size:11px}
+.picks{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.pick{flex:0 0 172px;background:#fff;color:#2a0a0a;border-radius:10px;overflow:hidden;display:flex;border:0;text-align:left}
+.pick img{width:44px;height:68px;object-fit:cover;object-position:top}
+.pick div{padding:6px 8px;font-size:11px;line-height:1.35}
+.pick b{display:block;font-size:13px}
+.pick .tag{display:inline-block;background:#ffe3e3;color:#a1001a;border-radius:4px;padding:0 5px;font-size:10px;font-weight:900;margin-bottom:2px}
+.island{margin:16px 0 0;padding:10px 0 12px;background:#ffffffeb;color:#2a0a0a}
+.ih{display:flex;align-items:center;gap:8px;margin:0 12px 8px}
+.pillar{background:#111;color:#fff;font-family:ui-monospace,monospace;font-size:12px;padding:5px 8px;border-left:5px solid var(--c)}
+.ih b{font-size:15px}.ih small{margin-left:auto;font-size:11px;color:#8a5a5a}
+.row{display:flex;gap:8px;overflow-x:auto;padding:0 12px;scroll-padding:0 12px;scroll-snap-type:x proximity;scrollbar-width:none}
+.unit{flex:0 0 96px;border-radius:6px;overflow:hidden;background:#000;position:relative;border:0;padding:0;scroll-snap-align:start;color:#fff;text-align:left}
+.lamp{background:#0c0c0c;padding:4px 6px;font-family:ui-monospace,monospace;font-size:11px;line-height:1.4;color:#ff3b3b}
+.lamp div{display:flex;justify-content:space-between}.lamp span{color:#999}
+.unit img{display:block;width:100%;height:146px;object-fit:cover;object-position:top}
+.no{background:var(--c);text-align:center;font-weight:900;font-size:13px;padding:2px 0}
+.hot{position:absolute;top:58px;right:4px;background:#ffb81c;color:#3a1a00;font-size:10px;font-weight:900;border-radius:4px;padding:0 4px}
+.tabs{position:fixed;bottom:0;left:0;right:0;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0b0b0b;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid #333;z-index:50}
+.tabs button{background:none;border:0;color:#aaa;font-size:11px;padding-top:8px}.tabs i{display:block;font-style:normal;font-size:20px}.tabs .on{color:#ffb81c}
+.page{padding:calc(14px + env(safe-area-inset-top)) 12px 0}
+.page h2{font-size:20px;font-weight:900;margin-bottom:10px}
+.dim{position:fixed;inset:0;background:#000a;z-index:60}
+.sheet{position:fixed;left:0;right:0;bottom:0;background:#fff;color:#2a0a0a;border-radius:18px 18px 0 0;padding:14px 14px calc(22px + env(safe-area-inset-bottom));z-index:61;max-width:520px;margin:0 auto}
+.sheet .top{display:flex;gap:12px}
+.sheet img{width:128px;border-radius:8px;align-self:flex-start}
+.kv{flex:1;font-size:13px;min-width:0}
+.kv h4{font-size:18px;margin-bottom:6px}
+.kv .r{display:flex;justify-content:space-between;border-bottom:1px solid #eee;padding:5px 0}
+.kv .r b{font-family:ui-monospace,monospace;font-size:15px}
+.yest{margin-top:10px;background:#fff4f4;border-radius:8px;padding:8px 10px;font-size:12px;color:#6a2a2a}
+.sit{display:block;width:100%;margin-top:12px;font-size:17px;padding:14px}
+.close{position:absolute;right:10px;top:8px;background:none;border:0;font-size:22px;color:#999}
+/* カウンター（精算・前日の報告） */
+.counter{position:relative;width:100%;aspect-ratio:1449/2576;background:url(assets/counter.webp) top/100% auto no-repeat}
+.counter .lg{position:absolute;left:31.1%;top:28.5%;width:28.9%;height:18.9%;border-radius:50%;background:#fff;border:5px solid #c8102e;display:flex;align-items:center;justify-content:center}
+.counter .lg img{width:72%}
+.mon{position:absolute;left:0;top:0;transform-origin:0 0;background:#050505;color:#ffb81c;font-family:ui-monospace,monospace;text-align:center;display:flex;flex-direction:column;justify-content:center;overflow:hidden}
+.mon small{font-size:15px;color:#ff6b6b}.mon b{font-size:32px;color:#fff;line-height:1.3}.mon em{font-style:normal;font-size:14px;color:#ffb81c}
+.rep{margin:-62% 12px 0;position:relative;background:#fff;color:#2a0a0a;border-radius:14px;padding:14px}
+.rep .ka-btn{margin-top:14px}
+/* 開店 */
+.open{position:fixed;inset:0;z-index:100;background:#000;overflow:hidden}
+.open .ex{position:absolute;inset:0;background:url(assets/exterior.webp) center 60%/cover;animation:zoom 2.6s ease-in forwards}
+@keyframes zoom{0%{transform:scale(1);filter:brightness(.85)}70%{transform:scale(1.6) translateY(-6%);filter:brightness(1)}100%{transform:scale(2.4) translateY(-10%);filter:brightness(2.2);opacity:0}}
+.open .txt{position:absolute;left:0;right:0;bottom:16%;text-align:center;font-weight:900;font-size:22px;letter-spacing:.2em;text-shadow:0 2px 8px #000;animation:fadein .8s .2s both}
+.open .skip{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));font-size:12px;color:#fffa;background:#0006;border:1px solid #fff6;border-radius:999px;padding:4px 10px}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}}
+.hidden{display:none!important}
+</style></head><body>
+<div class="bgfix"></div>
+<div class="wrap" id="app"></div>
+<div class="tabs" id="tabs"><button data-t="home"><i>🏠</i>ホール</button><button data-t="life"><i>💴</i>生涯収支</button><button data-t="rank"><i>🏆</i>ランキング</button></div>
+<script src="common/kingando.js?v=2"></script>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), esc = KA.esc, yen = KA.yen;
+let TAB = 'home', U = {}, UY = {};
+const app = $('#app');
+KA.initHall();
+
+// ---- 開店演出（その日最初だけ） ----
+(function opening() {
+  const k = KA.jst().d; let seen = ''; try { seen = localStorage.getItem('dayan:open') || ''; } catch (e) {}
+  if (seen === k) return;
+  try { localStorage.setItem('dayan:open', k); } catch (e) {}
+  const el = document.createElement('div'); el.className = 'open';
+  el.innerHTML = `<div class="ex"></div><div class="txt">本日も開店です</div><button class="skip">スキップ</button>`;
+  document.body.appendChild(el);
+  const end = () => { if (!el.parentNode) return; el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 400); };
+  el.onclick = end; setTimeout(end, 2500);
+})();
+
+function ledText() {
+  const k = KA.jst(), ev = [];
+  if (KA.isZoro()) ev.push('ゾロ目の日'); if (k.da % 10 === 7) ev.push('7のつく日');
+  let best = null; Object.keys(UY).forEach(no => { if (UY[no].m > 0 && (!best || UY[no].m > best.m)) best = { no, m: UY[no].m }; });
+  const bm = best && KA.machineOfUnit(best.no);
+  return [`本日 ${k.mo}月${k.da}日（${k.dow}）`, ev.length ? ev.join('・') : '', '全台 4円等価', '日付が変わると自動で精算します',
+    bm ? `昨日の最高出玉：${bm.short} ${best.no}番 ${best.m.toLocaleString()}発` : ''].filter(Boolean).map(s => '★ ' + s).join(' ') + ' ★';
+}
+function picks() {
+  const all = []; KA.MACHINES.forEach(m => m.units.forEach(no => all.push({ no, m, t: U[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 }, y: UY[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 } })));
+  const score = (o) => o.r * 1000 + o.h * 10 + o.s / 1000;
+  const tBest = all.filter(x => x.t.r || x.t.h).sort((a, b) => score(b.t) - score(a.t))[0];
+  const yBest = all.filter(x => x.y.r || x.y.h).sort((a, b) => score(b.y) - score(a.y))[0];
+  const empty = all.filter(x => !x.t.s);
+  const eRand = empty.length ? empty[Math.floor((KA.jst().da * 7) % empty.length)] : null;
+  return { tBest, yBest, eRand };
+}
+function home() {
+  const w = KA.wallet.data, prof = KA.wallet.profit(w), p = picks(), nm = KA.player.name;
+  const pick = (x, tag, line) => x ? `<button class="pick" data-no="${x.no}"><img src="${x.m.img.slice(1)}" alt=""><div><span class="tag">${tag}</span><b>${x.no}番</b>${line(x)}</div></button>` : '';
+  const pk = [pick(p.tBest, '今日いちばん出てる', x => `当たり ${x.t.h}回・RUSH ${x.t.r}回`), pick(p.yBest, '昨日よく出た', x => `昨日 RUSH ${x.y.r}回・当たり ${x.y.h}回`), pick(p.eRand, '今日まだ誰も', () => '総回転 0')].join('');
+  const islands = KA.MACHINES.map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b><small>→ 横にスクロール</small></div><div class="row">${m.units.map(no => {
+    const t = U[no] || { h: 0, r: 0, s: 0 }, hot = p.tBest && p.tBest.no === no ? '今日◎' : p.yBest && p.yBest.no === no ? '昨日◎' : '';
+    return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
+  }).join('')}</div></div>`).join('');
+  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp" alt="KingAndo"></div><div class="sub">サウザンド</div><div class="led"><span>${esc(ledText())}</span></div></div>
+<div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
+${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
+${pk ? `<div class="sec"><h3>🔥 本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
+${islands}<div style="height:20px"></div>`;
+  app.querySelectorAll('[data-no]').forEach(b => b.onclick = () => detail(+b.dataset.no));
+  const bs = $('#btnSettle'); let armed = 0;
+  bs.onclick = () => {
+    if (!armed) { armed = Date.now(); bs.textContent = 'もう一度で精算'; bs.classList.add('arm'); setTimeout(() => { armed = 0; bs.textContent = '精算'; bs.classList.remove('arm'); }, 2500); return; }
+    if (Date.now() - armed < 350) return;
+    const r = KA.wallet.settle();
+    if (!r.ok) { KA.toast(r.msg); render(); return; }
+    counter({ title: '精算', main: `+${r.yen.toLocaleString()}円`, sub: `${r.balls.toLocaleString()}発 → ${r.yen.toLocaleString()}円`, body: `<h3>精算しました</h3><div class="ka-big ka-pos">${r.yen.toLocaleString()}円</div><table class="ka-tbl"><tr><td>精算した玉</td><td class="r">${r.balls.toLocaleString()}発</td></tr><tr><td>今日の収支</td><td class="r">${yen(KA.wallet.profit())}</td></tr></table><div class="ka-note">精算しても、今日の収支はそのまま続きます。</div>` });
+  };
+  const ni = $('#nameIn'); if (ni) $('#nameOk').onclick = () => { const v = ni.value.trim(); if (!v) { KA.toast('名前を入れてください'); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); render(); };
+}
+function syncRezeroName(v) {     // リゼロの記録にも同じ名前を入れておく（ランキングの名前をそろえる）
+  try { const d = JSON.parse(localStorage.getItem('rezero-oni2:records') || 'null'); if (d && !d.lastName) { d.lastName = v; d.nameAsked = true; localStorage.setItem('rezero-oni2:records', JSON.stringify(d)); } } catch (e) {}
+}
+function detail(no) {
+  const m = KA.machineOfUnit(no), t = U[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 }, y = UY[no] || { h: 0, r: 0, s: 0 };
+  const d = document.createElement('div');
+  d.innerHTML = `<div class="dim"></div><div class="sheet"><button class="close" aria-label="閉じる">×</button><div class="top"><img src="${m.img.slice(1)}" alt=""><div class="kv"><h4>${no}番 <small style="font-size:12px;color:${m.color}">${esc(m.title)}</small></h4>
+<div class="r"><span>大当たり</span><b>${t.h}</b></div><div class="r"><span>RUSH</span><b>${t.r}</b></div><div class="r"><span>総回転</span><b>${t.s.toLocaleString()}</b></div><div class="r"><span>最大出玉</span><b>${t.m.toLocaleString()}</b></div><div class="r"><span>打った人</span><b>${t.n}人</b></div></div></div>
+<div class="yest">昨日のこの台：大当たり ${y.h}・RUSH ${y.r}・総回転 ${y.s.toLocaleString()}</div>
+<button class="btn sit">この台で打つ</button></div>`;
+  document.body.appendChild(d);
+  const close = () => d.remove();
+  d.querySelector('.dim').onclick = close; d.querySelector('.close').onclick = close;
+  d.querySelector('.sit').onclick = () => { if (KA.seatBusy()) { KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); return; } KA.sit(no); };
+}
+// ---- カウンター画面（精算・前日の報告） ----
+const MON = [[52.04, 39.25], [95.93, 39.17], [96.0, 55.05], [51.97, 55.09]];   // 緑のモニターの四隅（画像の%）
+function homography(w, h, q) {
+  // (0,0),(w,0),(w,h),(0,h) → q の4点 への射影変換を CSS の matrix3d にする
+  const [x0, y0] = q[0], [x1, y1] = q[1], [x2, y2] = q[2], [x3, y3] = q[3];
+  const dx1 = x1 - x2, dx2 = x3 - x2, dy1 = y1 - y2, dy2 = y3 - y2, sx = x0 - x1 + x2 - x3, sy = y0 - y1 + y2 - y3;
+  const den = dx1 * dy2 - dx2 * dy1, g = (sx * dy2 - dx2 * sy) / den, hh = (dx1 * sy - sx * dy1) / den;
+  const a = x1 - x0 + g * x1, b = x3 - x0 + hh * x3, c = x0, d = y1 - y0 + g * y1, e = y3 - y0 + hh * y3, f = y0;
+  const m = [a / w, d / w, 0, g / w, b / h, e / h, 0, hh / h, 0, 0, 1, 0, c, f, 0, 1];
+  return `matrix3d(${m.map(v => +v.toFixed(8)).join(',')})`;
+}
+function counter(o) {
+  TAB = 'counter'; paintTabs();
+  app.innerHTML = `<div class="counter"><div class="mon"><small>${esc(o.title)}</small><b>${esc(o.main)}</b><em>${esc(o.sub || '')}</em></div></div><div class="rep">${o.body}<button class="ka-btn" id="cOk">ホールに戻る</button></div>`;
+  const place = () => {
+    const box = $('.counter'), mon = $('.mon'); if (!box || !mon) return;
+    const W = box.clientWidth, H = box.clientHeight, w = 300, h = 190;
+    mon.style.width = w + 'px'; mon.style.height = h + 'px';
+    const q = MON.map(([px, py]) => [px / 100 * W, py / 100 * H]);
+    q[0][0] -= 2; q[0][1] -= 2; q[1][0] += 2; q[1][1] -= 2; q[2][0] += 2; q[2][1] += 2; q[3][0] -= 2; q[3][1] += 2;
+    mon.style.transform = homography(w, h, q);
+  };
+  place(); window.onresize = place;
+  $('#cOk').onclick = () => { window.onresize = null; TAB = 'home'; render(); window.scrollTo(0, 0); };
+  window.scrollTo(0, 0);
+}
+KA.onReport = (rep) => {
+  const k = rep.day;
+  counter({ title: `${+k.slice(4, 6)}/${+k.slice(6, 8)} 精算`, main: yen(rep.profit), sub: 'おつかれさまでした', body: KA.reportHtml(rep) });
+};
+function lifePage() { app.innerHTML = `<div class="page"><h2>💴 生涯収支</h2><div id="lf"></div><div style="height:12px"></div></div>`; KA.renderLife($('#lf')); }
+function rankPage() { app.innerHTML = `<div class="page"><h2>🏆 ランキング</h2><div id="rk"></div><div style="height:12px"></div></div>`; KA.renderRanking($('#rk')); }
+function paintTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); }
+function render() { paintTabs(); if (TAB === 'home') home(); else if (TAB === 'life') lifePage(); else if (TAB === 'rank') rankPage(); }
+document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; window.onresize = null; render(); window.scrollTo(0, 0); });
+async function loadUnits() {
+  const k = KA.jst().d, y = KA.jst(Date.now() - 864e5).d;
+  [U, UY] = await Promise.all([KA.fetchUnits(k), KA.fetchUnits(y)]);
+  if (TAB === 'home' && !document.querySelector('.sheet')) { const sy = window.scrollY, rows = [...document.querySelectorAll('.row')].map(r => r.scrollLeft); home(); window.scrollTo(0, sy); document.querySelectorAll('.row').forEach((r, i) => r.scrollLeft = rows[i] || 0); }
+}
+render();
+loadUnits(); setInterval(loadUnits, 60000);
+setTimeout(KA.showPendingReport, 400);
+// 戻ってきたとき・画面に戻ったときは最新に
+window.addEventListener('pageshow', (e) => { if (e.persisted) { KA.initHall(); render(); loadUnits(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { KA.initHall(); if (TAB === 'home' && !document.querySelector('.sheet')) home(); KA.showPendingReport(); } });
+</script>
+</body></html>
