@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.4' };
+  const KA = window.KA = { VER: 'ka1.5' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -20,7 +20,7 @@
   KA.MACHINES = [
     { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
       units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
-    { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#e0457b', img: '/assets/lycoreco.webp',
+    { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
       units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
   ];
   const M = (id) => KA.MACHINES.find(m => m.id === id);
@@ -367,14 +367,14 @@
 .ka-dts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .ka-dt{border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dt i{display:block;font-style:normal;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dt b{display:block;font-size:13px;font-weight:900;margin-top:2px;color:var(--t-ink,#fff);font-variant-numeric:tabular-nums}
 .ka-dg{margin-top:6px;border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dgh{display:flex;justify-content:space-between;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dgh b{font-size:12px}
-.ka-dg svg{display:block;width:100%;margin-top:2px}.ka-dg text{font-size:9px;fill:var(--t-mute,#d9b3b3)}.ka-dg .z{stroke:var(--t-line,#ffffff40)}.ka-dg rect.p{fill:#34d399;opacity:.6}.ka-dg rect.n{fill:#fb7185;opacity:.6}.ka-dg .ln{fill:none;stroke:var(--t-gold,#ffb81c);stroke-width:2}.ka-dg .tp{fill:none;stroke:#34d399;stroke-width:2}.ka-dg .tn{fill:none;stroke:#fb7185;stroke-width:2}
+.ka-dg svg{display:block;width:100%;margin-top:2px}.ka-dg text{font-size:9px;fill:var(--t-mute,#d9b3b3)}.ka-dg .z{stroke:var(--t-line,#ffffff40)}.ka-dg rect.p{fill:#34d399;opacity:.6}.ka-dg rect.n{fill:#fb7185;opacity:.6}.ka-dg .ln{fill:none;stroke:var(--t-gold,#ffb81c);stroke-width:2}.ka-dg .g{stroke:var(--t-line,#ffffff2a);stroke-dasharray:2 4}.ka-dg rect.b{cursor:pointer}.ka-dg rect.b.on{opacity:1;stroke:#fff;stroke-width:1}.ka-dg .cu{stroke:var(--t-gold,#ffb81c);stroke-width:2;stroke-linecap:round}.ka-dg .cd{stroke:#fb7185;stroke-width:2;stroke-linecap:round}.ka-dg .du{fill:var(--t-gold,#ffb81c)}.ka-dg .dd{fill:#fb7185}.ka-gsel{color:var(--t-ink,#fff)}.ka-dg .tp{fill:none;stroke:#34d399;stroke-width:2}.ka-dg .tn{fill:none;stroke:#fb7185;stroke-width:2}
 .ka-dgn{font-size:10px;color:var(--t-mute,#d9b3b3);margin-top:3px}.ka-dgn .lg.l{color:var(--t-gold,#ffb81c)}.ka-dgn .lg.p{color:#34d399}.ka-dgn .lg.n{color:#fb7185}
 .ka-det .ka-tbl{margin-top:6px}
 .ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
 .ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#34d399;--t-neg:#ff4d63;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
 `;
-  function injectCSS() { if (document.getElementById('ka-css')) return; const s = document.createElement('style'); s.id = 'ka-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
+  function injectCSS() { if (document.getElementById('ka-css')) return; document.addEventListener('click', onChartTap, true); const s = document.createElement('style'); s.id = 'ka-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
   KA.injectCSS = injectCSS;
   KA.toast = function (msg, ms) {
     injectCSS();
@@ -433,19 +433,83 @@
   const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', mid === 'rezero' ? '6000回数' : 'UD回数']].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : []);
   const shortYen = (v) => Math.abs(v) >= 10000 ? `${v < 0 ? '−' : ''}${(Math.round(Math.abs(v) / 1000) / 10)}万` : `${Math.round(v)}`;
   function dtile(l, v, cls) { return `<div class="ka-dt"><i>${l}</i><b class="${cls || ''}">${v}</b></div>`; }
-  // 日別の棒（プラス緑・マイナス赤）＋累計の線
-  function dayBars(vals, labels, title) {
-    if (!vals.length || vals.every(v => !v)) return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span></div><div class="ka-dgn">データが貯まるとグラフが出ます</div></div>`;
-    let t = 0; const cum = vals.map(v => (t += v));
-    const all = [0].concat(vals, cum), mn0 = Math.min(...all), mx0 = Math.max(...all), r0 = (mx0 - mn0) || 1, mn = mn0 - r0 * .06, mx = mx0 + r0 * .06;
-    const W = 300, H = 120, PL = 34, PR = 6, PT = 8, PB = 16, n = vals.length, slot = (W - PL - PR) / n;
+  // ka1.5：リゼロのマイデータと同じグラフ（累計の線＋日ごと／月ごとの棒。棒を押すとその日の金額）
+  //   items: [{ k:'YYYYMMDD' か 'YYYYMM', day:その日の収支, cum:累計 }]
+  const keyLab = (k) => k.length === 6 ? `${+k.slice(4)}月` : `${+k.slice(4, 6)}/${+k.slice(6)}`;
+  function emptyChart(title, msg) { return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span></div><div class="ka-dgn">${msg || 'データが貯まるとグラフが出ます'}</div></div>`; }
+  function cumChart(items, title, unitWord) {
+    if (!items.length || items.every(x => !x.day)) return emptyChart(title);
+    const vals = [0].concat(items.map(x => x.cum), items.map(x => x.day));
+    const mn0 = Math.min(...vals), mx0 = Math.max(...vals), r0 = (mx0 - mn0) || 1;
+    const raw = r0 / 3, pw = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / pw, step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 5 ? 5 : 10) * pw;
+    const mn = mn0 - r0 * .06, mx = mx0 + r0 * .06;
+    const W = 300, H = 130, PL = 38, PR = 8, PT = 8, PB = 18, n = items.length, slot = (W - PL - PR) / n;
     const X = i => PL + slot * (i + .5), Y = v => PT + (mx - v) / (mx - mn) * (H - PT - PB), y0 = Y(0), bw = Math.max(2, Math.min(14, slot * .7));
-    const bars = vals.map((v, i) => { if (!v) return ''; const y = Y(v); return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y - y0)).toFixed(1)}" rx="1.5" class="${v > 0 ? 'p' : 'n'}"/>`; }).join('');
-    const line = n > 1 ? `<polyline points="${cum.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" class="ln"/>` : '';
-    const last = cum[n - 1];
+    let grid = '';
+    for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const y = Y(v).toFixed(1); grid += `<line x1="${PL}" x2="${W - PR}" y1="${y}" y2="${y}" class="${Math.abs(v) < 1e-6 ? 'z' : 'g'}"/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${shortYen(Math.round(v))}</text>`; }
+    const bars = items.map((x, i) => { if (!x.day) return ''; const y = Y(x.day), a = `data-kag="${keyLab(x.k)}" data-kav="${yen(x.day)}" data-kac="${x.day < 0 ? 'ka-neg' : 'ka-pos'}" data-kai="${i}"`;
+      return `<rect ${a} x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y - y0)).toFixed(1)}" rx="1.5" class="b ${x.day > 0 ? 'p' : 'n'}"/><rect ${a} x="${(X(i) - slot / 2).toFixed(1)}" y="0" width="${slot.toFixed(1)}" height="${H - PB}" fill="transparent"/>`; }).join('');
+    let line = '';
+    for (let i = 1; i < n; i++) line += `<line x1="${X(i - 1).toFixed(1)}" y1="${Y(items[i - 1].cum).toFixed(1)}" x2="${X(i).toFixed(1)}" y2="${Y(items[i].cum).toFixed(1)}" class="${(items[i - 1].cum + items[i].cum) / 2 >= 0 ? 'cu' : 'cd'}"/>`;
+    const last = items[n - 1].cum;
     return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span><b class="${last < 0 ? 'ka-neg' : last > 0 ? 'ka-pos' : ''}">${yen(last)}</b></div>
-<svg viewBox="0 0 ${W} ${H}"><line x1="${PL}" x2="${W - PR}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="z"/><text x="${PL - 4}" y="${(Y(mx0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mx0)}</text><text x="${PL - 4}" y="${(Y(mn0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mn0)}</text>${bars}${line}<text x="${PL}" y="${H - 3}">${labels[0]}</text><text x="${W - PR}" y="${H - 3}" text-anchor="end">${labels[1]}</text></svg>
-<div class="ka-dgn"><span class="lg l">━</span> 累計　<span class="lg p">▮</span><span class="lg n">▮</span> その日</div></div>`;
+<svg viewBox="0 0 ${W} ${H}">${grid}${bars}${line}<circle cx="${X(n - 1).toFixed(1)}" cy="${Y(last).toFixed(1)}" r="3" class="${last >= 0 ? 'du' : 'dd'}"/><text x="${PL}" y="${H - 4}">${keyLab(items[0].k)}</text><text x="${W - PR}" y="${H - 4}" text-anchor="end">${keyLab(items[n - 1].k)}</text></svg>
+<div class="ka-dgn"><span class="lg l">━</span> 累計　<span class="lg p">▮</span><span class="lg n">▮</span> ${unitWord || 'その日'}　<span class="ka-gsel">棒を押すと${unitWord || 'その日'}の金額</span></div></div>`;
+  }
+  KA.cumChart = cumChart;
+  // 棒を押した時（画面を描き直さずに、その場で金額を出す）
+  function onChartTap(e) {
+    const t = e.target && e.target.closest && e.target.closest('[data-kag]'); if (!t) return;
+    const g = t.closest('.ka-dg'); if (!g) return;
+    e.stopPropagation();
+    g.querySelectorAll('rect.b').forEach(r => r.classList.toggle('on', r.dataset.kai === t.dataset.kai));
+    const s = g.querySelector('.ka-gsel'); if (s) s.innerHTML = `<b>${t.dataset.kag}：<span class="${t.dataset.kac}">${t.dataset.kav}</span></b>`;
+  }
+  // 期間ごとの「並べる日・月」の一覧
+  function chartKeys(per) {
+    const k = jst(), out = [];
+    if (per === 'm') { for (let d = 1; d <= k.da; d++) out.push(`${k.m}${pad(d)}`); return { keys: out, monthly: false, title: '今月の収支推移', word: 'その日' }; }
+    if (per === 'a') { for (let i = 11; i >= 0; i--) { let y = k.y, mo = k.mo - i; while (mo < 1) { mo += 12; y--; } out.push(`${y}${pad(mo)}`); } return { keys: out, monthly: true, title: '通算の収支推移', word: 'その月' }; }
+    for (let i = 13; i >= 0; i--) out.push(jst(Date.now() - i * 864e5).d);
+    return { keys: out, monthly: false, title: '最近14日の収支', word: 'その日' };
+  }
+  // 日・月ごとの値から items を作る。total を渡すと、並べた分より前の分を最初に足す（通算）
+  function toItems(keys, val, total) {
+    const have = keys.filter(x => val[x] != null);
+    if (!have.length) return [];
+    const first = keys.indexOf(have[0]), ks = keys.slice(first);
+    let t = total != null ? total - have.reduce((s, x) => s + num(val[x]), 0) : 0;
+    return ks.map(x => ({ k: x, day: num(val[x]), cum: (t += num(val[x])) }));
+  }
+  // その人の日別（月別）の収支を、各台の日別ランキングから集める（自分はこの端末の記録を優先）
+  const pdCache = {};
+  async function personVals(pid, mids, keys, monthly) {
+    const out = {}, mine = pid === KA.player.pid;
+    await Promise.all(mids.map(async (mid) => {
+      const loc = mine ? summaryOf(mid) : null, lv = loc ? (monthly ? loc.months : loc.days) || {} : {};
+      await Promise.all(keys.map(async (key) => {
+        let v = lv[key] ? num(lv[key].profit) : null;
+        if (v == null && !isTest()) {
+          const p = `${balPath(mid)}/${monthly ? 'month' : 'day'}/${key}/${encodeURIComponent(pid)}/profit`, c = pdCache[p];
+          const old = key < jst().d.slice(0, key.length);
+          if (c && (old || Date.now() - c.t < 30000)) v = c.v;
+          else { try { const r = await net(`${p}.json`); if (r.ok) { const j = await r.json(); v = Number.isFinite(+j) && j !== null ? +j : null; pdCache[p] = { t: Date.now(), v }; } } catch (e) {} }
+        }
+        if (v != null) out[key] = num(out[key]) + v;
+      }));
+    }));
+    return out;
+  }
+  // ランキングの詳細の中のグラフ（読み込みが終わったら差し替える）
+  async function fillPersonChart(slot, pid, mid, per, total, trendFallback) {
+    const ck = chartKeys(per), mids = mid === 'all' ? KA.MACHINES.map(m => m.id) : [mid];
+    let items = [];
+    try { items = toItems(ck.keys, await personVals(pid, mids, ck.keys, ck.monthly), per === 'a' ? total : null); } catch (e) { items = []; }
+    if (!items.some(x => x.day) && trendFallback) {      // 日別が読めない時は、送られてきた「最近14日」を使う
+      const tv = String(trendFallback).split(',').map(Number).filter(Number.isFinite).slice(-14), ks = chartKeys('d').keys.slice(14 - tv.length);
+      let t = 0; items = tv.map((v, i) => ({ k: ks[i], day: v, cum: (t += v) }));
+    }
+    if (slot.isConnected) slot.innerHTML = cumChart(items, ck.title, ck.word);
   }
   // 1日の中や今月の収支推移（各台の trend：収支の推移を順に並べたもの）
   function trendLine(tr, title) {
@@ -458,11 +522,9 @@
 <svg viewBox="0 0 ${W} ${H}"><line x1="${PL}" x2="${W - PR}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="z"/><text x="${PL - 4}" y="${(Y(mx0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mx0)}</text><text x="${PL - 4}" y="${(Y(mn0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mn0)}</text><polyline points="${a.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" class="${last < 0 ? 'tn' : 'tp'}"/></svg></div>`;
   }
   function detailLife(r) {
-    const days = []; for (let i = 13; i >= 0; i--) days.push(jst(Date.now() - i * 864e5));
-    const tv = String(r.trend || '').split(',').map(Number).filter(Number.isFinite).slice(-14);
     const rows = KA.MACHINES.map(m => { const b = (r.m || {})[m.id]; if (!b) return ''; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${num(b.profit) < 0 ? 'ka-neg' : num(b.profit) > 0 ? 'ka-pos' : ''}">${yen(num(b.profit))}</td><td class="r ka-dim">${num(b.spins).toLocaleString()}回転</td><td class="r ka-dim">${b.rushes != null ? 'RUSH ' + num(b.rushes) : ''}</td></tr>`; }).join('');
     return `<div class="ka-det"><div class="ka-dts">${dtile('回転数', num(r.spins).toLocaleString() + '回転')}${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('最高RUSH出玉', num(r.mx) ? num(r.mx).toLocaleString() + '発' : '−')}${dtile('遊んだ台', Object.keys(r.m || {}).length + '機種')}</div>
-${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${tv.length ? dayBars(tv, [days[14 - tv.length].label, days[13].label], '最近14日の収支') : dayBars([], [], '最近14日の収支')}</div>`;
+${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" data-pid="${esc(r._id || '')}">${emptyChart(chartKeys(RK.per).title, '読み込み中…')}</div></div>`;
   }
   function detailBal(r, mid) {
     const sp = num(r.spins), h = num(r.hits), D = '−';
@@ -472,7 +534,7 @@ ${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得
 ${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(mid === 'rezero' ? '6000回数' : 'UD回数', num(r.n6000) + '回')}
 ${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}${dtile('実測回転率', num(r.rot) ? num(r.rot).toFixed(1) + '回/1k' : D)}
 ${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : D)}
-${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${trendLine(r.trend, per + 'の収支推移')}</div>`;
+${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${RK.per === 'd' || RK.per === 'y' ? trendLine(r.trend, per + 'の収支推移') : `<div class="ka-pchart" data-pid="${esc(r._id || '')}">${emptyChart(chartKeys(RK.per).title, '読み込み中…')}</div>`}</div>`;
   }
   KA.renderRanking = async function (root, ro) {
     injectCSS(); if (!root) return;
@@ -532,6 +594,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
       return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
     body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
     body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { RK.open = RK.open === el.dataset.open ? '' : el.dataset.open; KA.renderRanking(root, ro); });
+    body.querySelectorAll('.ka-pchart').forEach(el => { const x = rows.find(q => q.id === el.dataset.pid); if (x) fillPersonChart(el, x.id, mid, RK.per, num(x.r.profit), mid === 'all' ? x.r.trend : null); });
   };
 
   // =====================================================================
@@ -543,28 +606,19 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     const t = lifeTotals(LF.per), k = jst();
     const label = { d: '今日', y: '昨日', m: '今月', a: '通算' }[LF.per];
     const rows = KA.MACHINES.map(m => { const b = t.m[m.id]; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${b && b.profit < 0 ? 'ka-neg' : ''}">${b ? yen(b.profit) : '−'}</td><td class="r ka-dim">${b ? num(b.spins).toLocaleString() + '回' : ''}</td><td class="r ka-dim">${b ? num(b.rushes) + 'RUSH' : ''}</td></tr>`; }).join('');
-    // 直近14日の棒グラフ（台の色で積み上げ）
-    const days = []; for (let i = 13; i >= 0; i--) days.push(jst(Date.now() - i * 864e5));
-    const S = {}; KA.MACHINES.forEach(m => S[m.id] = summaryOf(m.id));
-    const vals = days.map(d => KA.MACHINES.map(m => num(((S[m.id] || {}).days || {})[d.d] && S[m.id].days[d.d].profit)));
-    const mx = Math.max(1000, ...vals.map(v => v.filter(x => x > 0).reduce((a, x) => a + x, 0)), ...vals.map(v => -v.filter(x => x < 0).reduce((a, x) => a + x, 0)));
-    const W = 340, H = 150, mid = H / 2, bw = W / 14;
-    let bars = '';
-    vals.forEach((v, i) => {
-      let up = mid, dn = mid;
-      v.forEach((x, j) => {
-        const h = Math.abs(x) / mx * (mid - 12), c = KA.MACHINES[j].color;
-        if (x > 0) { up -= h; bars += `<rect x="${i * bw + 3}" y="${up.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" rx="1.5"/>`; }
-        else if (x < 0) { bars += `<rect x="${i * bw + 3}" y="${dn.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" opacity=".45" rx="1.5"/>`; dn += h; }
-      });
-      if (i % 2 === 1 || i === 13) bars += `<text x="${i * bw + bw / 2}" y="${H - 1}" font-size="9" text-anchor="middle" fill="#8a7070" class="ka-axl">${days[i].label}</text>`;
-    });
-    const svg = `<svg class="ka-chart" viewBox="0 0 ${W} ${H}"><line class="ka-axis" x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#ddd"/>${bars}</svg>`;
+    // ka1.5：グラフはリゼロのマイデータと同じ（全台の合計。台ごとの内訳は上の表）
+    let ck = chartKeys(LF.per); const val = {};
+    if (LF.per === 'a') {      // 通算：この端末に残っている日が90日以内なら日ごと（リゼロのマイデータと同じ）、それより多ければ月ごと
+      const ds = new Set(); KA.MACHINES.forEach(m => { const S = summaryOf(m.id); Object.keys((S && S.days) || {}).forEach(x => ds.add(x)); });
+      const keys = [...ds].sort(); if (keys.length && keys.length <= 90) ck = { keys, monthly: false, title: '通算の収支推移', word: 'その日' };
+    }
+    KA.MACHINES.forEach(m => { const S = summaryOf(m.id); if (!S) return; const src = (ck.monthly ? S.months : S.days) || {}; ck.keys.forEach(x => { if (src[x]) val[x] = num(val[x]) + num(src[x].profit); }); });
+    const chart = cumChart(toItems(ck.keys, val, LF.per === 'a' ? t.profit : null), ck.title, ck.word);
     root.innerHTML = `<div class="ka-wrap"><div class="ka-pills">${[['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', '通算']].map(([v, s]) => `<button data-lf="${v}" class="${LF.per === v ? 'on' : ''}">${s}</button>`).join('')}</div>
 <div class="ka-card"><div class="ka-lbl">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : t.profit > 0 ? 'ka-pos' : ''}">${yen(t.profit)}</div>
 <div class="ka-sub">${t.spins.toLocaleString()}回転・RUSH ${t.rushes}回</div>
 <table class="ka-tbl">${rows}</table></div>
-<div class="ka-card" style="margin-top:10px"><div class="ka-h">最近14日の収支</div>${svg}<div class="ka-legend">${KA.MACHINES.map(m => `<span><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</span>`).join('')}<span style="margin-left:auto">薄い色＝マイナス</span></div></div>
+${chart}
 <div class="ka-note ka-note2">この端末で遊んだ分の合計です。ランキングは「ランキング」の「全台」→「収支」で見られます。</div></div>`;
     root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { LF.per = b.dataset.lf; KA.renderLife(root); });
   };
