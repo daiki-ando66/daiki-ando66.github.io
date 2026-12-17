@@ -2,7 +2,8 @@
 // kingando.js : KingAndoサウザンド 共通部品（ホールと全部の台が読む）
 //   約束ごと：KingAndo-SHARED_SPEC-v5.md
 //   ka1.1：リコリコの回転率をリゼロと同じ中心（15.0）・下限・上限に
-//   ka1.2：台の中の「🏠 ホール」タブを、その台の色（リゼロ＝焦げ茶と金、リコリコ＝紺と青）に合わせる
+//   ka1.2：台の中の「ホール」タブを、その台の色（リゼロ＝焦げ茶と金、リコリコ＝紺と青）に合わせる
+//   ka1.3：ランキング・生涯収支を、リゼロのランキングのような1行ずつの表に。絵文字をやめ、ホールも暗い色に
 //   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
@@ -10,7 +11,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.2' };
+  const KA = window.KA = { VER: 'ka1.3' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -328,23 +329,34 @@
 .ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
 .ka-chart{display:block;width:100%;height:auto;margin-top:8px}
 .ka-lbl{font-size:12px;color:#8a5a5a}.ka-sub{font-size:12px;color:#6a4a4a}.ka-tbl td.ka-dim{font-weight:400;color:#666}.ka-note2{color:#f3d6d6}.ka-h{font-size:13px;font-weight:900}
-/* ka1.2：台の中の「🏠 ホール」タブは、その台の色にする（--変数で台ごとに切り替え） */
-.ka-th .ka-seg{background:var(--t-card);border:1px solid var(--t-line)}
-.ka-th .ka-seg button{color:var(--t-mute)}
-.ka-th .ka-seg button.on{background:var(--t-on);color:var(--t-on-ink);box-shadow:0 0 0 1px var(--t-on-line) inset}
-.ka-th .ka-pills button{border-color:var(--t-line);color:var(--t-mute);background:var(--t-card)}
-.ka-th .ka-pills button.on{background:var(--t-gold);border-color:var(--t-gold);color:#2a1400}
-.ka-th .ka-card,.ka-th .ka-list,.ka-th .ka-pc{background:var(--t-card);color:var(--t-ink);border:1px solid var(--t-line)}
-.ka-th .ka-pc.g{border:2px solid var(--t-gold)}.ka-th .ka-pc .u,.ka-th .ka-li .vv small{color:var(--t-mute)}
-.ka-th .ka-pc.g .v,.ka-th .ka-pos{color:var(--t-pos)}.ka-th .ka-neg{color:var(--t-neg)}
-.ka-th .ka-li{border-bottom-color:var(--t-line)}.ka-th .ka-li.me{background:var(--t-me)}.ka-th .ka-li .k{color:var(--t-mute)}.ka-th .ka-li .nm small{color:var(--t-gold)}
-.ka-th .ka-tbl td{border-top-color:var(--t-line)}.ka-th .ka-tbl td.ka-dim{color:var(--t-mute)}
-.ka-th .ka-lbl,.ka-th .ka-sub,.ka-th .ka-legend,.ka-th .ka-note,.ka-th .ka-note2{color:var(--t-mute)}
-.ka-th .ka-h{color:var(--t-gold)}
-.ka-th .ka-empty{background:var(--t-card);border:1px solid var(--t-line);color:var(--t-mute)}
-.ka-th .ka-chart rect[opacity]{opacity:.7}.ka-th .ka-axis{stroke:var(--t-line)}.ka-th .ka-axl{fill:var(--t-mute)}
-.ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#b91c1c,#d97706);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#ff6b5b;--t-neg:#6aa8ff;--t-me:#4a2510}
-.ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#ff4d63;--t-neg:#3c8cff;--t-me:#1a2a5e}
+/* ka1.3：ランキング・生涯収支の見た目。色は --t-* で台ごとに切り替え（無い時はホールの色） */
+.ka-wrap .ka-seg{background:var(--t-card,#ffffff0d);border:1px solid var(--t-line,#ffffff1f)}
+.ka-wrap .ka-seg button{color:var(--t-mute,#d9b3b3)}
+.ka-wrap .ka-seg button.on{background:var(--t-on,linear-gradient(90deg,#9f0d24,#c8102e));color:var(--t-on-ink,#fff);box-shadow:0 0 0 1px var(--t-on-line,#ff8a9a) inset}
+.ka-wrap .ka-pills button{border-color:var(--t-line,#ffffff2a);color:var(--t-mute,#d9b3b3);background:var(--t-card,#ffffff0d)}
+.ka-wrap .ka-pills button.on{background:var(--t-gold,#ffb81c);border-color:var(--t-gold,#ffb81c);color:#2a1400}
+.ka-wrap .ka-card{background:var(--t-card,#ffffff0d);color:var(--t-ink,#fff);border:1px solid var(--t-line,#ffffff1f)}
+.ka-wrap .ka-pos{color:var(--t-pos,#4ade80)}.ka-wrap .ka-neg{color:var(--t-neg,#fb7185)}
+.ka-wrap .ka-tbl td{border-top-color:var(--t-line,#ffffff1f)}.ka-wrap .ka-tbl td.ka-dim{color:var(--t-mute,#d9b3b3)}
+.ka-wrap .ka-lbl,.ka-wrap .ka-sub,.ka-wrap .ka-legend,.ka-wrap .ka-note,.ka-wrap .ka-note2{color:var(--t-mute,#d9b3b3)}
+.ka-wrap .ka-h{color:var(--t-gold,#ffb81c)}
+.ka-wrap .ka-empty{background:var(--t-card,#ffffff0d);border:1px solid var(--t-line,#ffffff1f);color:var(--t-mute,#d9b3b3)}
+.ka-wrap .ka-axis{stroke:var(--t-line,#ffffff2a)}.ka-wrap .ka-axl{fill:var(--t-mute,#d9b3b3)}.ka-wrap .ka-chart rect[opacity]{opacity:.7}
+.ka-rkmeta{font-size:12px;color:var(--t-gold,#ffb81c);margin:2px 2px 8px;line-height:1.6}
+.ka-rk{display:flex;flex-direction:column;gap:4px}
+.ka-row{display:flex;align-items:center;gap:10px;padding:9px 8px;border-radius:12px}
+.ka-row.me{background:var(--t-me,#ffffff14);box-shadow:0 0 0 1px var(--t-line,#ffffff1f) inset}
+.ka-rank{flex:0 0 34px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:15px;color:var(--t-mute,#d9b3b3);font-family:ui-monospace,monospace}
+.ka-rank.r1{background:linear-gradient(180deg,#fff3a8,#f2c230 55%,#c99410);color:#3a2600;box-shadow:0 1px 0 #fff8 inset,0 2px 4px #0006}
+.ka-rank.r2{background:linear-gradient(180deg,#ffffff,#cfd4dc 55%,#9aa1ad);color:#2a2f38;box-shadow:0 1px 0 #fff8 inset,0 2px 4px #0006}
+.ka-rank.r3{background:linear-gradient(180deg,#ffd9b0,#d98b4a 55%,#a5602a);color:#3a1a00;box-shadow:0 1px 0 #fff8 inset,0 2px 4px #0006}
+.ka-who{flex:1;min-width:0}
+.ka-who .nm{font-weight:900;font-size:15px;color:var(--t-gold,#ffb81c);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka-who .nm i{font-style:normal;color:var(--t-ink,#fff);font-size:13px}
+.ka-who .sb{font-size:12px;color:var(--t-mute,#d9b3b3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ka-val{font-weight:900;font-size:17px;font-family:ui-monospace,monospace;white-space:nowrap;color:var(--t-ink,#fff)}
+.ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
+.ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#34d399;--t-neg:#ff4d63;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
 `;
   function injectCSS() { if (document.getElementById('ka-css')) return; const s = document.createElement('style'); s.id = 'ka-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
@@ -446,11 +458,11 @@
     if (!rows.length) { body.innerHTML = `<div class="ka-empty">まだ記録がありません</div>`; return; }
     const top = rows.slice(0, 50), my = rows.findIndex(isMe);
     const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
-    const pc = (x, i, cls, md) => x ? `<div class="ka-pc ${cls}"><div class="md">${md}</div><div class="nm">${esc(x.name || '名無し')}</div><div class="v">${fmt(x.v)}</div><div class="u">${unit === 'yen' ? '' : dot(x) + esc(sub(x))}</div></div>` : '<div></div>';
-    const pod = `<div class="ka-pod">${pc(top[1], 1, '', '🥈')}${pc(top[0], 0, 'g', '👑')}${pc(top[2], 2, '', '🥉')}</div>`;
-    const list = top.slice(3).map((x, i) => `<div class="ka-li ${isMe(x) ? 'me' : ''}"><div class="k">${i + 4}</div>${dot(x)}<div class="nm">${esc(x.name || '名無し')}${sub(x) && unit === 'yen' ? `<small>${esc(sub(x))}</small>` : ''}</div><div class="vv">${fmt(x.v)}${unit !== 'yen' && sub(x) ? `<small>${esc(sub(x))}</small>` : ''}</div></div>`).join('');
-    const mine = my >= 0 ? `<div class="ka-mine"><span>あなた</span><span>${my + 1}位</span><span class="vv">${fmt(rows[my].v)}</span></div>` : `<div class="ka-mine" style="background:#ffffff22;color:#f3d6d6"><span>あなた</span><span class="vv">ランク外</span></div>`;
-    body.innerHTML = pod + (list ? `<div class="ka-list">${list}</div>` : '') + mine;
+    const vcls = (v) => unit === 'yen' ? (v < 0 ? 'ka-neg' : v > 0 ? 'ka-pos' : '') : '';
+    const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, a: RK.met === 'rush' ? '歴代' : '通算' }[RK.per];
+    const meta = `${perName}（日本時間）・上位${Math.min(rows.length, 50)}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}`;
+    const row = (x, i) => `<div class="ka-row ${isMe(x) ? 'me' : ''}"><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>`;
+    body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
   };
 
   // =====================================================================
@@ -480,18 +492,18 @@
     });
     const svg = `<svg class="ka-chart" viewBox="0 0 ${W} ${H}"><line class="ka-axis" x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#ddd"/>${bars}</svg>`;
     root.innerHTML = `<div class="ka-wrap"><div class="ka-pills">${[['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', '通算']].map(([v, s]) => `<button data-lf="${v}" class="${LF.per === v ? 'on' : ''}">${s}</button>`).join('')}</div>
-<div class="ka-card"><div class="ka-lbl">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : 'ka-pos'}">${yen(t.profit)}</div>
+<div class="ka-card"><div class="ka-lbl">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : t.profit > 0 ? 'ka-pos' : ''}">${yen(t.profit)}</div>
 <div class="ka-sub">${t.spins.toLocaleString()}回転・RUSH ${t.rushes}回</div>
 <table class="ka-tbl">${rows}</table></div>
 <div class="ka-card" style="margin-top:10px"><div class="ka-h">最近14日の収支</div>${svg}<div class="ka-legend">${KA.MACHINES.map(m => `<span><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</span>`).join('')}<span style="margin-left:auto">薄い色＝マイナス</span></div></div>
-<div class="ka-note ka-note2">この端末で遊んだ分の合計です。ランキングは「🏆 ランキング」の「全台」→「収支」で見られます。</div></div>`;
+<div class="ka-note ka-note2">この端末で遊んだ分の合計です。ランキングは「ランキング」の「全台」→「収支」で見られます。</div></div>`;
     root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { LF.per = b.dataset.lf; KA.renderLife(root); });
   };
   // 台の中の「🏠 ホール」タブ（生涯収支・ランキング）
   const HP = { tab: 'life' };
   KA.mountHallPane = function (root) {
     injectCSS(); if (!root) return;
-    root.innerHTML = `<div class="ka-wrap${KA.unit && opts.machine ? ' ka-th ka-th-' + opts.machine : ''}"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">💴 生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">🏆 ホールのランキング</button></div><div class="ka-hp"></div></div>`;
+    root.innerHTML = `<div class="ka-wrap${KA.unit && opts.machine ? ' ka-th-' + opts.machine : ''}"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">ホールのランキング</button></div><div class="ka-hp"></div></div>`;
     root.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { HP.tab = b.dataset.hp; KA.mountHallPane(root); });
     const el = root.querySelector('.ka-hp');
     if (HP.tab === 'life') { KA.renderLife(el); KA.pushLife(false); } else KA.renderRanking(el);
