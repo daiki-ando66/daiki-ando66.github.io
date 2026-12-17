@@ -2,6 +2,7 @@
 // kingando.js : KingAndoサウザンド 共通部品（ホールと全部の台が読む）
 //   約束ごと：KingAndo-SHARED_SPEC-v5.md
 //   ka1.1：リコリコの回転率をリゼロと同じ中心（15.0）・下限・上限に
+//   ka1.2：台の中の「🏠 ホール」タブを、その台の色（リゼロ＝焦げ茶と金、リコリコ＝紺と青）に合わせる
 //   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
@@ -9,7 +10,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.1' };
+  const KA = window.KA = { VER: 'ka1.2' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -326,6 +327,24 @@
 .ka-toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483001;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:900;background:#000e;border:1px solid #ffb81c;color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center;transition:opacity .3s}
 .ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
 .ka-chart{display:block;width:100%;height:auto;margin-top:8px}
+.ka-lbl{font-size:12px;color:#8a5a5a}.ka-sub{font-size:12px;color:#6a4a4a}.ka-tbl td.ka-dim{font-weight:400;color:#666}.ka-note2{color:#f3d6d6}.ka-h{font-size:13px;font-weight:900}
+/* ka1.2：台の中の「🏠 ホール」タブは、その台の色にする（--変数で台ごとに切り替え） */
+.ka-th .ka-seg{background:var(--t-card);border:1px solid var(--t-line)}
+.ka-th .ka-seg button{color:var(--t-mute)}
+.ka-th .ka-seg button.on{background:var(--t-on);color:var(--t-on-ink);box-shadow:0 0 0 1px var(--t-on-line) inset}
+.ka-th .ka-pills button{border-color:var(--t-line);color:var(--t-mute);background:var(--t-card)}
+.ka-th .ka-pills button.on{background:var(--t-gold);border-color:var(--t-gold);color:#2a1400}
+.ka-th .ka-card,.ka-th .ka-list,.ka-th .ka-pc{background:var(--t-card);color:var(--t-ink);border:1px solid var(--t-line)}
+.ka-th .ka-pc.g{border:2px solid var(--t-gold)}.ka-th .ka-pc .u,.ka-th .ka-li .vv small{color:var(--t-mute)}
+.ka-th .ka-pc.g .v,.ka-th .ka-pos{color:var(--t-pos)}.ka-th .ka-neg{color:var(--t-neg)}
+.ka-th .ka-li{border-bottom-color:var(--t-line)}.ka-th .ka-li.me{background:var(--t-me)}.ka-th .ka-li .k{color:var(--t-mute)}.ka-th .ka-li .nm small{color:var(--t-gold)}
+.ka-th .ka-tbl td{border-top-color:var(--t-line)}.ka-th .ka-tbl td.ka-dim{color:var(--t-mute)}
+.ka-th .ka-lbl,.ka-th .ka-sub,.ka-th .ka-legend,.ka-th .ka-note,.ka-th .ka-note2{color:var(--t-mute)}
+.ka-th .ka-h{color:var(--t-gold)}
+.ka-th .ka-empty{background:var(--t-card);border:1px solid var(--t-line);color:var(--t-mute)}
+.ka-th .ka-chart rect[opacity]{opacity:.7}.ka-th .ka-axis{stroke:var(--t-line)}.ka-th .ka-axl{fill:var(--t-mute)}
+.ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#b91c1c,#d97706);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#ff6b5b;--t-neg:#6aa8ff;--t-me:#4a2510}
+.ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#ff4d63;--t-neg:#3c8cff;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
 `;
   function injectCSS() { if (document.getElementById('ka-css')) return; const s = document.createElement('style'); s.id = 'ka-css'; s.textContent = CSS; (document.head || document.documentElement).appendChild(s); }
@@ -442,7 +461,7 @@
     injectCSS(); if (!root) return;
     const t = lifeTotals(LF.per), k = jst();
     const label = { d: '今日', y: '昨日', m: '今月', a: '通算' }[LF.per];
-    const rows = KA.MACHINES.map(m => { const b = t.m[m.id]; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${b && b.profit < 0 ? 'ka-neg' : ''}">${b ? yen(b.profit) : '−'}</td><td class="r" style="font-weight:400;color:#666">${b ? num(b.spins).toLocaleString() + '回' : ''}</td><td class="r" style="font-weight:400;color:#666">${b ? num(b.rushes) + 'RUSH' : ''}</td></tr>`; }).join('');
+    const rows = KA.MACHINES.map(m => { const b = t.m[m.id]; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${b && b.profit < 0 ? 'ka-neg' : ''}">${b ? yen(b.profit) : '−'}</td><td class="r ka-dim">${b ? num(b.spins).toLocaleString() + '回' : ''}</td><td class="r ka-dim">${b ? num(b.rushes) + 'RUSH' : ''}</td></tr>`; }).join('');
     // 直近14日の棒グラフ（台の色で積み上げ）
     const days = []; for (let i = 13; i >= 0; i--) days.push(jst(Date.now() - i * 864e5));
     const S = {}; KA.MACHINES.forEach(m => S[m.id] = summaryOf(m.id));
@@ -457,22 +476,22 @@
         if (x > 0) { up -= h; bars += `<rect x="${i * bw + 3}" y="${up.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" rx="1.5"/>`; }
         else if (x < 0) { bars += `<rect x="${i * bw + 3}" y="${dn.toFixed(1)}" width="${bw - 6}" height="${h.toFixed(1)}" fill="${c}" opacity=".45" rx="1.5"/>`; dn += h; }
       });
-      if (i % 2 === 1 || i === 13) bars += `<text x="${i * bw + bw / 2}" y="${H - 1}" font-size="9" text-anchor="middle" fill="#8a7070">${days[i].label}</text>`;
+      if (i % 2 === 1 || i === 13) bars += `<text x="${i * bw + bw / 2}" y="${H - 1}" font-size="9" text-anchor="middle" fill="#8a7070" class="ka-axl">${days[i].label}</text>`;
     });
-    const svg = `<svg class="ka-chart" viewBox="0 0 ${W} ${H}"><line x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#ddd"/>${bars}</svg>`;
+    const svg = `<svg class="ka-chart" viewBox="0 0 ${W} ${H}"><line class="ka-axis" x1="0" x2="${W}" y1="${mid}" y2="${mid}" stroke="#ddd"/>${bars}</svg>`;
     root.innerHTML = `<div class="ka-wrap"><div class="ka-pills">${[['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', '通算']].map(([v, s]) => `<button data-lf="${v}" class="${LF.per === v ? 'on' : ''}">${s}</button>`).join('')}</div>
-<div class="ka-card"><div style="font-size:12px;color:#8a5a5a">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : 'ka-pos'}">${yen(t.profit)}</div>
-<div style="font-size:12px;color:#6a4a4a">${t.spins.toLocaleString()}回転・RUSH ${t.rushes}回</div>
+<div class="ka-card"><div class="ka-lbl">${label}の収支（全台の合計）</div><div class="ka-big ${t.profit < 0 ? 'ka-neg' : 'ka-pos'}">${yen(t.profit)}</div>
+<div class="ka-sub">${t.spins.toLocaleString()}回転・RUSH ${t.rushes}回</div>
 <table class="ka-tbl">${rows}</table></div>
-<div class="ka-card" style="margin-top:10px"><div style="font-size:13px;font-weight:900">最近14日の収支</div>${svg}<div class="ka-legend">${KA.MACHINES.map(m => `<span><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</span>`).join('')}<span style="margin-left:auto">薄い色＝マイナス</span></div></div>
-<div class="ka-note" style="color:#f3d6d6">この端末で遊んだ分の合計です。ランキングは「🏆 ランキング」の「全台」→「収支」で見られます。</div></div>`;
+<div class="ka-card" style="margin-top:10px"><div class="ka-h">最近14日の収支</div>${svg}<div class="ka-legend">${KA.MACHINES.map(m => `<span><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</span>`).join('')}<span style="margin-left:auto">薄い色＝マイナス</span></div></div>
+<div class="ka-note ka-note2">この端末で遊んだ分の合計です。ランキングは「🏆 ランキング」の「全台」→「収支」で見られます。</div></div>`;
     root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { LF.per = b.dataset.lf; KA.renderLife(root); });
   };
   // 台の中の「🏠 ホール」タブ（生涯収支・ランキング）
   const HP = { tab: 'life' };
   KA.mountHallPane = function (root) {
     injectCSS(); if (!root) return;
-    root.innerHTML = `<div class="ka-wrap"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">💴 生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">🏆 ホールのランキング</button></div><div class="ka-hp"></div></div>`;
+    root.innerHTML = `<div class="ka-wrap${KA.unit && opts.machine ? ' ka-th ka-th-' + opts.machine : ''}"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">💴 生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">🏆 ホールのランキング</button></div><div class="ka-hp"></div></div>`;
     root.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { HP.tab = b.dataset.hp; KA.mountHallPane(root); });
     const el = root.querySelector('.ka-hp');
     if (HP.tab === 'life') { KA.renderLife(el); KA.pushLife(false); } else KA.renderRanking(el);

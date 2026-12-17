@@ -14,7 +14,7 @@ button{font-family:inherit;cursor:pointer}
 .wrap{max-width:520px;margin:0 auto}
 .hero{height:270px;position:relative;background:url(assets/interior.webp) center 8%/cover;display:flex;justify-content:center;align-items:flex-start;padding-top:calc(22px + env(safe-area-inset-top))}
 .sign{width:150px;height:150px;border-radius:50%;background:#fff;border:6px solid #c8102e;box-shadow:0 0 0 3px #fff,0 8px 24px #0008;display:flex;align-items:center;justify-content:center}
-.sign img{width:108px}
+.sign img{width:100%;height:100%;border-radius:50%;display:block}
 .sub{position:absolute;top:calc(182px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:.3em;text-shadow:0 2px 6px #000,0 0 2px #000}
 .led{position:absolute;bottom:0;left:0;right:0;background:#0b0b0b;border-top:2px solid #333;border-bottom:2px solid #333;height:30px;overflow:hidden;font-family:ui-monospace,monospace;color:#ffb81c;font-size:14px;line-height:26px;white-space:nowrap}
 .led span{display:inline-block;padding-left:100%;animation:tk 22s linear infinite}
@@ -80,7 +80,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="bgfix"></div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs"><button data-t="home"><i>🏠</i>ホール</button><button data-t="life"><i>💴</i>生涯収支</button><button data-t="rank"><i>🏆</i>ランキング</button></div>
-<script src="common/kingando.js?v=2"></script>
+<script src="common/kingando.js?v=3"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), esc = KA.esc, yen = KA.yen;
@@ -125,7 +125,7 @@ function home() {
     const t = U[no] || { h: 0, r: 0, s: 0 }, hot = p.tBest && p.tBest.no === no ? '今日◎' : p.yBest && p.yBest.no === no ? '昨日◎' : '';
     return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
   }).join('')}</div></div>`).join('');
-  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp" alt="KingAndo"></div><div class="sub">サウザンド</div><div class="led"><span>${esc(ledText())}</span></div></div>
+  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><div class="led"><span>${esc(ledText())}</span></div></div>
 <div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 ${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
 ${pk ? `<div class="sec"><h3>🔥 本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
