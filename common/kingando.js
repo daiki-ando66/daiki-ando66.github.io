@@ -4,6 +4,7 @@
 //   ka1.1：リコリコの回転率をリゼロと同じ中心（15.0）・下限・上限に
 //   ka1.2：台の中の「ホール」タブを、その台の色（リゼロ＝焦げ茶と金、リコリコ＝紺と青）に合わせる
 //   ka1.3：ランキング・生涯収支を、リゼロのランキングのような1行ずつの表に。絵文字をやめ、ホールも暗い色に
+//   ka1.4：ランキングの人を押すと詳細。/life に最近14日の収支・最高出玉・台ごとのRUSH回数を足す。台の中のランキング（KA.renderRanking(root,{machine})）
 //   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
@@ -11,7 +12,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.3' };
+  const KA = window.KA = { VER: 'ka1.4' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -266,14 +267,20 @@
   // 6. 生涯収支ランキング（/life）
   // =====================================================================
   let lifePushedAt = 0, lifeSig = '';
+  // ka1.4：最近14日の、全台合計の日別収支（古い順。ランキングの詳細のグラフ用）
+  function trend14() {
+    const S = KA.MACHINES.map(m => summaryOf(m.id)), out = [];
+    for (let i = 13; i >= 0; i--) { const d = jst(Date.now() - i * 864e5).d; let v = 0; S.forEach(x => { const b = x && x.days && x.days[d]; if (b) v += num(b.profit); }); out.push(Math.round(v)); }
+    return out.join(',');
+  }
   KA.pushLife = function (force) {
     if (isTest() || !okPid(KA.player.pid)) return;
     if (!force && Date.now() - lifePushedAt < 60000) return;
     const k = jst(), body = {};
     const ent = (per) => {
-      const t = lifeTotals(per), mm = {};
-      Object.keys(t.m).forEach(id => mm[id] = { profit: Math.round(t.m[id].profit), spins: Math.round(t.m[id].spins) });
-      return { name: (KA.player.name || '名無し').slice(0, 12), profit: Math.round(t.profit), spins: Math.round(t.spins), rushes: Math.round(t.rushes), m: mm, ts: Date.now() };
+      const t = lifeTotals(per), mm = {}; let mx = 0;
+      Object.keys(t.m).forEach(id => { const b = t.m[id]; mm[id] = { profit: Math.round(b.profit), spins: Math.round(b.spins), rushes: Math.round(b.rushes), mx: Math.min(20000000, Math.max(0, Math.round(b.maxTotal))) }; mx = Math.max(mx, mm[id].mx); });
+      return { name: (KA.player.name || '名無し').slice(0, 12), profit: Math.round(t.profit), spins: Math.round(t.spins), rushes: Math.round(t.rushes), m: mm, mx, trend: trend14(), ts: Date.now() };
     };
     const d = ent('d'), mo = ent('m'), a = ent('a');
     const sig = JSON.stringify([d.profit, d.spins, mo.profit, a.profit, a.spins, d.name]);
@@ -355,6 +362,14 @@
 .ka-who .nm i{font-style:normal;color:var(--t-ink,#fff);font-size:13px}
 .ka-who .sb{font-size:12px;color:var(--t-mute,#d9b3b3);margin-top:2px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ka-val{font-weight:900;font-size:17px;font-family:ui-monospace,monospace;white-space:nowrap;color:var(--t-ink,#fff)}
+.ka-row.tap{cursor:pointer}.ka-row.op{background:var(--t-me,#ffffff14)}.ka-rkhint{color:var(--t-mute,#d9b3b3)}
+.ka-det{margin:2px 0 8px;padding:8px;border-radius:12px;background:var(--t-card,#ffffff0d);border:1px solid var(--t-line,#ffffff1f)}
+.ka-dts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.ka-dt{border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dt i{display:block;font-style:normal;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dt b{display:block;font-size:13px;font-weight:900;margin-top:2px;color:var(--t-ink,#fff);font-variant-numeric:tabular-nums}
+.ka-dg{margin-top:6px;border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dgh{display:flex;justify-content:space-between;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dgh b{font-size:12px}
+.ka-dg svg{display:block;width:100%;margin-top:2px}.ka-dg text{font-size:9px;fill:var(--t-mute,#d9b3b3)}.ka-dg .z{stroke:var(--t-line,#ffffff40)}.ka-dg rect.p{fill:#34d399;opacity:.6}.ka-dg rect.n{fill:#fb7185;opacity:.6}.ka-dg .ln{fill:none;stroke:var(--t-gold,#ffb81c);stroke-width:2}.ka-dg .tp{fill:none;stroke:#34d399;stroke-width:2}.ka-dg .tn{fill:none;stroke:#fb7185;stroke-width:2}
+.ka-dgn{font-size:10px;color:var(--t-mute,#d9b3b3);margin-top:3px}.ka-dgn .lg.l{color:var(--t-gold,#ffb81c)}.ka-dgn .lg.p{color:#34d399}.ka-dgn .lg.n{color:#fb7185}
+.ka-det .ka-tbl{margin-top:6px}
 .ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
 .ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#34d399;--t-neg:#ff4d63;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
@@ -401,68 +416,122 @@
   // 8. ランキング画面（ホール・各台で共通）
   // =====================================================================
   const rkCache = {};
-  async function getBoard(path, field) {
-    const c = rkCache[path]; if (c && Date.now() - c.t < 30000) return c.v;
+  async function getBoard(path, field, asc) {
+    const ck = path + '|' + field + '|' + (asc ? 1 : 0), c = rkCache[ck]; if (c && Date.now() - c.t < 30000) return c.v;
     let raw = null;
-    try { let r = await net(`${path}.json?orderBy=%22${field}%22&limitToLast=150`); if (!r.ok) r = await net(`${path}.json`); if (r.ok) raw = await r.json(); } catch (e) { raw = null; }
+    try { let r = await net(`${path}.json?orderBy=%22${field}%22&${asc ? 'limitToFirst' : 'limitToLast'}=150`); if (!r.ok) r = await net(`${path}.json`); if (r.ok) raw = await r.json(); } catch (e) { raw = null; }
     const rows = Object.keys(raw || {}).map(id => Object.assign({ _id: id }, raw[id] || {}));
-    if (raw !== null || !c) rkCache[path] = { t: Date.now(), v: rows };
+    if (raw !== null || !c) rkCache[ck] = { t: Date.now(), v: rows };
     return rows;
   }
-  const RK = { mach: 'all', met: 'bal', per: 'd', oth: 'wed' };
-  KA.renderRanking = async function (root) {
+  KA.clearBoards = () => Object.keys(rkCache).forEach(k => delete rkCache[k]);
+  // ka1.4：ランキング。人を押すと、その人の詳細（数字・グラフ）が開く
+  //   ホール：KA.renderRanking(root)  台の中：KA.renderRanking(root, { machine:'lycoreco' })（台の切り替えなし）
+  const RK = { mach: 'all', met: 'bal', per: 'd', oth: 'spins', worst: false, open: '' };
+  const balPath = (mid) => mid === 'all' ? '/life' : mid === 'rezero' ? '/bal' : `/${mid === 'lycoreco' ? 'lyco' : mid}/bal`;
+  const rushPath = (mid) => mid === 'rezero' ? '/rush' : `/${mid === 'lycoreco' ? 'lyco' : mid}/rush`;
+  const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', mid === 'rezero' ? '6000回数' : 'UD回数']].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : []);
+  const shortYen = (v) => Math.abs(v) >= 10000 ? `${v < 0 ? '−' : ''}${(Math.round(Math.abs(v) / 1000) / 10)}万` : `${Math.round(v)}`;
+  function dtile(l, v, cls) { return `<div class="ka-dt"><i>${l}</i><b class="${cls || ''}">${v}</b></div>`; }
+  // 日別の棒（プラス緑・マイナス赤）＋累計の線
+  function dayBars(vals, labels, title) {
+    if (!vals.length || vals.every(v => !v)) return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span></div><div class="ka-dgn">データが貯まるとグラフが出ます</div></div>`;
+    let t = 0; const cum = vals.map(v => (t += v));
+    const all = [0].concat(vals, cum), mn0 = Math.min(...all), mx0 = Math.max(...all), r0 = (mx0 - mn0) || 1, mn = mn0 - r0 * .06, mx = mx0 + r0 * .06;
+    const W = 300, H = 120, PL = 34, PR = 6, PT = 8, PB = 16, n = vals.length, slot = (W - PL - PR) / n;
+    const X = i => PL + slot * (i + .5), Y = v => PT + (mx - v) / (mx - mn) * (H - PT - PB), y0 = Y(0), bw = Math.max(2, Math.min(14, slot * .7));
+    const bars = vals.map((v, i) => { if (!v) return ''; const y = Y(v); return `<rect x="${(X(i) - bw / 2).toFixed(1)}" y="${Math.min(y, y0).toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, Math.abs(y - y0)).toFixed(1)}" rx="1.5" class="${v > 0 ? 'p' : 'n'}"/>`; }).join('');
+    const line = n > 1 ? `<polyline points="${cum.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" class="ln"/>` : '';
+    const last = cum[n - 1];
+    return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span><b class="${last < 0 ? 'ka-neg' : last > 0 ? 'ka-pos' : ''}">${yen(last)}</b></div>
+<svg viewBox="0 0 ${W} ${H}"><line x1="${PL}" x2="${W - PR}" y1="${y0.toFixed(1)}" y2="${y0.toFixed(1)}" class="z"/><text x="${PL - 4}" y="${(Y(mx0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mx0)}</text><text x="${PL - 4}" y="${(Y(mn0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mn0)}</text>${bars}${line}<text x="${PL}" y="${H - 3}">${labels[0]}</text><text x="${W - PR}" y="${H - 3}" text-anchor="end">${labels[1]}</text></svg>
+<div class="ka-dgn"><span class="lg l">━</span> 累計　<span class="lg p">▮</span><span class="lg n">▮</span> その日</div></div>`;
+  }
+  // 1日の中や今月の収支推移（各台の trend：収支の推移を順に並べたもの）
+  function trendLine(tr, title) {
+    const a = [0].concat(String(tr || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).slice(-48));
+    if (a.length < 3) return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span></div><div class="ka-dgn">データが貯まるとグラフが出ます</div></div>`;
+    const mn0 = Math.min(...a), mx0 = Math.max(...a), r0 = (mx0 - mn0) || 1, mn = mn0 - r0 * .06, mx = mx0 + r0 * .06;
+    const W = 300, H = 110, PL = 34, PR = 6, PT = 8, PB = 8, X = i => PL + i * (W - PL - PR) / (a.length - 1), Y = v => PT + (mx - v) / (mx - mn) * (H - PT - PB);
+    const last = a[a.length - 1];
+    return `<div class="ka-dg"><div class="ka-dgh"><span>${title}</span><b class="${last < 0 ? 'ka-neg' : last > 0 ? 'ka-pos' : ''}">${yen(last)}</b></div>
+<svg viewBox="0 0 ${W} ${H}"><line x1="${PL}" x2="${W - PR}" y1="${Y(0).toFixed(1)}" y2="${Y(0).toFixed(1)}" class="z"/><text x="${PL - 4}" y="${(Y(mx0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mx0)}</text><text x="${PL - 4}" y="${(Y(mn0) + 3).toFixed(1)}" text-anchor="end">${shortYen(mn0)}</text><polyline points="${a.map((v, i) => `${X(i).toFixed(1)},${Y(v).toFixed(1)}`).join(' ')}" class="${last < 0 ? 'tn' : 'tp'}"/></svg></div>`;
+  }
+  function detailLife(r) {
+    const days = []; for (let i = 13; i >= 0; i--) days.push(jst(Date.now() - i * 864e5));
+    const tv = String(r.trend || '').split(',').map(Number).filter(Number.isFinite).slice(-14);
+    const rows = KA.MACHINES.map(m => { const b = (r.m || {})[m.id]; if (!b) return ''; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${num(b.profit) < 0 ? 'ka-neg' : num(b.profit) > 0 ? 'ka-pos' : ''}">${yen(num(b.profit))}</td><td class="r ka-dim">${num(b.spins).toLocaleString()}回転</td><td class="r ka-dim">${b.rushes != null ? 'RUSH ' + num(b.rushes) : ''}</td></tr>`; }).join('');
+    return `<div class="ka-det"><div class="ka-dts">${dtile('回転数', num(r.spins).toLocaleString() + '回転')}${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('最高RUSH出玉', num(r.mx) ? num(r.mx).toLocaleString() + '発' : '−')}${dtile('遊んだ台', Object.keys(r.m || {}).length + '機種')}</div>
+${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${tv.length ? dayBars(tv, [days[14 - tv.length].label, days[13].label], '最近14日の収支') : dayBars([], [], '最近14日の収支')}</div>`;
+  }
+  function detailBal(r, mid) {
+    const sp = num(r.spins), h = num(r.hits), D = '−';
+    const per = { d: '今日', y: '昨日', m: '今月', a: '通算' }[RK.per];
+    return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile('初当たり', `${h.toLocaleString()}回（${h ? '1/' + (sp / h).toFixed(1) : '-'}）`)}
+${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得出玉', num(r.disp).toLocaleString() + '発')}
+${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(mid === 'rezero' ? '6000回数' : 'UD回数', num(r.n6000) + '回')}
+${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}${dtile('実測回転率', num(r.rot) ? num(r.rot).toFixed(1) + '回/1k' : D)}
+${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : D)}
+${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${trendLine(r.trend, per + 'の収支推移')}</div>`;
+  }
+  KA.renderRanking = async function (root, ro) {
     injectCSS(); if (!root) return;
-    const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid;
-    if (RK.mach === 'all' && RK.met === 'other') RK.met = 'bal';
-    if (RK.met === 'other' && RK.oth === 'hama') RK.per = 'a';
-    const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
-    const metBtn = RK.mach === 'all' ? [['bal', '収支'], ['rush', 'RUSH出玉']] : [['bal', '収支'], ['rush', 'RUSH出玉'], ['other', 'その他']];
+    ro = ro || {};
+    const fixed = ro.machine || null; if (fixed) RK.mach = fixed; else if (RK._fixed) RK.mach = 'all';
+    RK._fixed = !!fixed;
+    const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid, mid = RK.mach;
+    if (mid === 'all' && RK.met === 'other') RK.met = 'bal';
+    const others = mid === 'all' ? [] : OTHERS(mid);
+    if (RK.met === 'other' && !others.some(o => o[0] === RK.oth)) RK.oth = 'spins';
+    const oth = RK.met === 'other' ? RK.oth : '';
     let perBtn = [['d', '今日'], ['y', '昨日'], ['m', '今月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
-    if (RK.met === 'other' && RK.oth === 'hama') perBtn = [['a', '歴代']];
-    if (RK.met === 'other' && RK.oth === 'wed') perBtn = [['d', '今日'], ['m', '今月'], ['a', '通算']];
+    if (oth === 'hama') perBtn = [['a', '歴代']];
     if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
-    const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${RK[key] === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    const othBtn = (RK.met === 'other' && RK.mach === 'rezero') ? `<div class="ka-pills">${[['wed', 'ウェディング'], ['hama', '最大ハマり']].map(([v, t]) => `<button data-rk="oth" data-v="${v}" class="${RK.oth === v ? 'on' : ''}">${t}</button>`).join('')}</div>` : '';
-    root.innerHTML = `<div class="ka-wrap">${seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${othBtn}<div class="ka-pills">${perBtn.map(([v, t]) => `<button data-rk="per" data-v="${v}" class="${RK.per === v ? 'on' : ''}">${t}</button>`).join('')}</div><div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
-    root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { RK[b.dataset.rk] = b.dataset.v; KA.renderRanking(root); });
+    const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const pills = (arr, key) => `<div class="ka-pills">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
+    const metBtn = mid === 'all' ? [['bal', '収支'], ['rush', 'RUSH出玉']] : [['bal', '収支'], ['rush', 'RUSH出玉'], ['other', 'その他']];
+    root.innerHTML = `<div class="ka-wrap">${fixed ? '' : seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
+    root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { const key = b.dataset.rk; RK[key] = key === 'worst' ? b.dataset.v === 'true' : b.dataset.v; RK.open = ''; KA.renderRanking(root, ro); });
     const body = root.querySelector('.ka-body');
     const dk = RK.per === 'd' ? k.d : RK.per === 'y' ? y : null;
     const perPath = (base) => RK.per === 'a' ? `${base}/all` : RK.per === 'm' ? `${base}/month/${k.m}` : `${base}/day/${dk}`;
-    let rows = [], unit = '', isMe = () => false, sub = () => '', dotOf = () => '';
+    let rows = [], unit = '', isMe = () => false, sub = () => '', dotOf = () => '', detail = null;
     try {
-      if (RK.met === 'bal') {
-        const base = RK.mach === 'all' ? '/life' : RK.mach === 'rezero' ? '/bal' : `/lyco/bal`;
-        rows = (await getBoard(perPath(base), 'profit')).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0).map(r => ({ name: r.name, v: num(r.profit), id: r._id, r }));
-        isMe = (x) => x.id === myPid; unit = 'yen';
-        if (RK.mach === 'all') sub = (x) => KA.MACHINES.filter(m => x.r.m && x.r.m[m.id] && (x.r.m[m.id].spins || x.r.m[m.id].profit)).map(m => `${m.short} ${yen(x.r.m[m.id].profit)}`).join('・');
-        else sub = (x) => `${num(x.r.spins).toLocaleString()}回転`;
+      if (RK.met === 'bal' || (RK.met === 'other' && oth !== 'hama')) {
+        const f = RK.met === 'bal' ? 'profit' : oth, asc = RK.met === 'bal' && RK.worst;
+        rows = (await getBoard(perPath(balPath(mid)), f, asc)).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0 && (RK.met === 'bal' || num(r[f]) > 0)).map(r => ({ name: r.name, v: num(r[f]), id: r._id, r }));
+        isMe = (x) => x.id === myPid;
+        unit = f === 'profit' ? 'yen' : f === 'spins' ? 'spin' : f === 'mc' ? 'ren' : 'kai';
+        if (mid === 'all') { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回`; detail = (x) => detailLife(x.r); }
+        else { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回${num(x.r.maxDisp) ? '・最高 ' + num(x.r.maxDisp).toLocaleString() + '発' : ''}`; detail = (x) => detailBal(x.r, mid); }
+        if (asc) rows.sort((a, b) => a.v - b.v); else rows.sort((a, b) => b.v - a.v);
       } else if (RK.met === 'rush') {
-        const list = RK.mach === 'all' ? KA.MACHINES : [M(RK.mach)];
+        const list = mid === 'all' ? KA.MACHINES : [M(mid)];
         for (const m of list) {
-          const base = m.id === 'rezero' ? '/rush' : `/${m.id === 'lycoreco' ? 'lyco' : m.id}/rush`;
-          const rr = await getBoard(perPath(base), 'disp');
+          const rr = await getBoard(perPath(rushPath(m.id)), 'disp');
           rr.forEach(r => { if (num(r.disp) > 0) rows.push({ name: r.name, v: num(r.disp), r, m }); });
         }
         unit = 'ball'; isMe = (x) => myName && x.name === myName;
-        sub = (x) => [x.r.no ? `${x.r.no}番` : '', x.r.chains ? `${x.r.chains}連` : ''].filter(Boolean).join('・');
-        dotOf = (x) => x.m ? x.m.color : '';
-      } else if (RK.mach === 'rezero') {
-        if (RK.oth === 'wed') { rows = (await getBoard(perPath('/bal'), 'wed')).filter(r => num(r.wed) > 0).map(r => ({ name: r.name, v: num(r.wed), id: r._id, r })); unit = 'kai'; isMe = (x) => x.id === myPid; }
-        else { rows = (await getBoard('/ranking/hama', 'spins')).filter(r => num(r.spins) > 0).map(r => ({ name: r.name, v: num(r.spins), r })); unit = 'spin'; isMe = (x) => myName && x.name === myName; }
-      } else rows = null;
+        sub = (x) => [mid === 'all' ? x.m.short : '', x.r.no ? `${x.r.no}番` : '', x.r.chains ? `${x.r.chains}連` : ''].filter(Boolean).join('・');
+        dotOf = (x) => mid === 'all' && x.m ? x.m.color : '';
+        rows.sort((a, b) => b.v - a.v);
+      } else {
+        rows = (await getBoard('/ranking/hama', 'spins')).filter(r => num(r.spins) > 0).map(r => ({ name: r.name, v: num(r.spins), r }));
+        unit = 'spin'; isMe = (x) => myName && x.name === myName; rows.sort((a, b) => b.v - a.v);
+      }
     } catch (e) { rows = []; }
-    if (rows === null) { body.innerHTML = `<div class="ka-empty">この台の「その他」のランキングは準備中です</div>`; return; }
-    rows.sort((a, b) => b.v - a.v);
-    if (unit === 'ball' || unit === 'spin' || unit === 'kai') { /* 1人1行にしない（記録ごと） */ }
-    const fmt = (v) => unit === 'yen' ? yen(v) : unit === 'ball' ? `${Math.round(v).toLocaleString()}発` : unit === 'spin' ? `${Math.round(v).toLocaleString()}回転` : `${v}回`;
+    const fmt = (v) => unit === 'yen' ? yen(v) : unit === 'ball' ? `${Math.round(v).toLocaleString()}発` : unit === 'spin' ? `${Math.round(v).toLocaleString()}回転` : unit === 'ren' ? `${v}連` : `${v}回`;
     if (!rows.length) { body.innerHTML = `<div class="ka-empty">まだ記録がありません</div>`; return; }
     const top = rows.slice(0, 50), my = rows.findIndex(isMe);
     const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
     const vcls = (v) => unit === 'yen' ? (v < 0 ? 'ka-neg' : v > 0 ? 'ka-pos' : '') : '';
-    const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, a: RK.met === 'rush' ? '歴代' : '通算' }[RK.per];
-    const meta = `${perName}（日本時間）・上位${Math.min(rows.length, 50)}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}`;
-    const row = (x, i) => `<div class="ka-row ${isMe(x) ? 'me' : ''}"><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>`;
+    const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, a: RK.met === 'rush' || oth === 'hama' ? '歴代' : '通算' }[RK.per];
+    const meta = `${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の詳細が見られます</span>' : ''}`;
+    const row = (x, i) => { const key = x.id || ''; const op = detail && key && RK.open === key;
+      return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
     body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
+    body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { RK.open = RK.open === el.dataset.open ? '' : el.dataset.open; KA.renderRanking(root, ro); });
   };
 
   // =====================================================================
