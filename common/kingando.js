@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.8' };
+  const KA = window.KA = { VER: 'ka1.9' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -248,9 +248,52 @@
     if (isTest() || !KA.unit || !udDirty || !okPid(KA.player.pid)) return;
     const U = readUD(), c = U.u[KA.unit]; if (!c) return;
     udDirty = false; udLastSpins = c.s; udSentAt = Date.now();
-    try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }) }).catch(() => {}); } catch (e) {}
+    try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }, c.g && c.g.length >= 2 ? { g: ugStr(c.g) } : {})) }).catch(() => {}); } catch (e) {}
   }
   KA.sendUnitData = () => sendUD(false);
+  // ka1.9：その台の今日の差玉グラフ用。座っている間の財布の収支の増減を、その台の分として時刻と一緒に記録する
+  //   dayan:ud の u[台番号].g = [[0時からの分, その台での収支(円)]]、.lp = 前に見た財布の収支
+  let ugReady = false;
+  function unitTick() {
+    if (!KA.unit || !mine()) return;
+    const U = readUD(); if (U.day !== W.day) return;
+    const c = U.u[KA.unit] || (U.u[KA.unit] = { h: 0, r: 0, s: 0, m: 0 });
+    const v = KA.wallet.profit(W), now = Date.now(), mm = Math.floor(((now + 9 * 3600e3) % 864e5) / 60000);
+    if (!ugReady || c.lp == null) { c.lp = v; ugReady = true; if (!c.g) c.g = []; lsSet('dayan:ud', U); return; }   // 座った時：ここから数える
+    const dv = v - c.lp; c.lp = v; if (!dv) return lsSet('dayan:ud', U);
+    const g = c.g || (c.g = []), last = g[g.length - 1], cur = (last ? last[1] : 0) + dv;
+    if (!last) g.push([mm, 0]);
+    const l2 = g[g.length - 1];
+    if (c._t && now - c._t < 20000 && g.length > 1) { l2[1] = cur; l2[0] = mm; } else { g.push([mm, cur]); c._t = now; }
+    if (g.length > 400) c.g = thinPts(g, 250);
+    lsSet('dayan:ud', U); udDirty = true;
+  }
+  function thinPts(p, n) { if (p.length <= n) return p.slice(); const out = [], st = (p.length - 1) / (n - 1); for (let i = 0; i < n; i++) out.push(p[Math.round(i * st)]); return out; }
+  function ugStr(g) { let a = thinPts(g || [], 60), t = a.map(x => `${x[0]}:${Math.round(x[1] / YEN_PER_BALL)}`).join(','); while (t.length > 1200 && a.length > 4) { a = thinPts(a, a.length - 8); t = a.map(x => `${x[0]}:${Math.round(x[1] / YEN_PER_BALL)}`).join(','); } return t; }
+  // 全員の線を時刻順に足し合わせる（各時刻で「それぞれの最新の差玉」の合計）
+  function mergeUnit(gs) {
+    const ev = []; gs.forEach((g, pi) => g.forEach(x => ev.push([x[0], pi, x[1]])));
+    if (!ev.length) return [];
+    ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+    const cur = gs.map(() => 0), out = [[ev[0][0], 0]];
+    ev.forEach(e => { cur[e[1]] = e[2]; const t = cur.reduce((a, b) => a + b, 0), l = out[out.length - 1]; if (l[0] === e[0]) l[1] = t; else out.push([e[0], t]); });
+    if (out.length > 1 && out[0][1] === 0 && out[1][0] === out[0][0]) out.shift();
+    return out;
+  }
+  // 台の今日の差玉グラフ（ホールの台の画面用。白い紙の上に描く）
+  KA.unitChart = function (pts, color) {
+    if (!pts || pts.length < 2) return `<div class="ka-ug"><div class="h">今日の差玉グラフ</div><div class="e">まだデータがありません（打たれると出ます）</div></div>`;
+    const vs = [0].concat(pts.map(x => x[1])), mn0 = Math.min(...vs), mx0 = Math.max(...vs), r0 = (mx0 - mn0) || 1;
+    const raw = r0 / 3, pw = Math.pow(10, Math.floor(Math.log10(raw))), nn = raw / pw, step = (nn <= 1 ? 1 : nn <= 2 ? 2 : nn <= 5 ? 5 : 10) * pw;
+    const mn = mn0 - r0 * .06, mx = mx0 + r0 * .06, W2 = 300, H = 120, PL = 40, PR = 8, PT = 8, PB = 18;
+    const t0 = pts[0][0], t1 = Math.max(t0 + 1, pts[pts.length - 1][0]);
+    const X = t => PL + (t - t0) / (t1 - t0) * (W2 - PL - PR), Y = v => PT + (mx - v) / (mx - mn) * (H - PT - PB);
+    let grid = '';
+    for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const y = Y(v).toFixed(1); grid += `<line x1="${PL}" x2="${W2 - PR}" y1="${y}" y2="${y}" stroke="${Math.abs(v) < 1e-6 ? '#999' : '#ddd'}" ${Math.abs(v) < 1e-6 ? '' : 'stroke-dasharray="2 4"'}/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${(Math.round(v) || 0).toLocaleString()}</text>`; }
+    const last = pts[pts.length - 1][1];
+    return `<div class="ka-ug"><div class="h"><span>今日の差玉グラフ（全員の合計）</span><b style="color:${last < 0 ? '#1d6fd1' : '#c8102e'}">${last > 0 ? '+' : last < 0 ? '−' : '±'}${Math.abs(last).toLocaleString()}発</b></div>
+<svg viewBox="0 0 ${W2} ${H}">${grid}<polyline fill="none" stroke="${color || '#c8102e'}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')}"/><text x="${PL}" y="${H - 4}">${mmLab(t0)}</text><text x="${W2 - PR}" y="${H - 4}" text-anchor="end">${mmLab(pts[pts.length - 1][0])}</text></svg></div>`;
+  };
   const unitCache = {};
   KA.fetchUnits = async function (day) {
     const c = unitCache[day]; if (c && Date.now() - c.t < 30000) return c.v;
@@ -258,7 +301,9 @@
     const out = {};
     Object.keys(raw || {}).forEach(no => {
       const ppl = raw[no] || {}, o = { h: 0, r: 0, s: 0, m: 0, n: 0 };
-      Object.values(ppl).forEach(p => { if (!p || typeof p !== 'object') return; o.h += num(p.h); o.r += num(p.r); o.s += num(p.s); o.m = Math.max(o.m, num(p.m)); o.n++; });
+      const gs = [];
+      Object.values(ppl).forEach(p => { if (!p || typeof p !== 'object') return; o.h += num(p.h); o.r += num(p.r); o.s += num(p.s); o.m = Math.max(o.m, num(p.m)); o.n++; if (typeof p.g === 'string') { const g = p.g.split(',').map(x => x.split(':').map(Number)).filter(x => x.length === 2 && x.every(Number.isFinite)); if (g.length) gs.push(g); } });
+      o.line = mergeUnit(gs);
       out[no] = o;
     });
     if (raw !== null || !c) unitCache[day] = { t: Date.now(), v: out };
@@ -370,7 +415,7 @@
 .ka-dts{display:grid;grid-template-columns:1fr 1fr;gap:5px}
 .ka-dt{border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dt i{display:block;font-style:normal;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dt b{display:block;font-size:13px;font-weight:900;margin-top:2px;color:var(--t-ink,#fff);font-variant-numeric:tabular-nums}
 .ka-dg{margin-top:6px;border-radius:10px;background:#0000004d;border:1px solid var(--t-line,#ffffff1f);padding:7px 9px}.ka-dgh{display:flex;justify-content:space-between;font-size:10px;color:var(--t-mute,#d9b3b3)}.ka-dgh b{font-size:12px}
-.ka-dg svg{display:block;width:100%;margin-top:2px}.ka-dg text{font-size:9px;fill:var(--t-mute,#d9b3b3)}.ka-dg .z{stroke:var(--t-line,#ffffff40)}.ka-dg rect.p{fill:#34d399;opacity:.6}.ka-dg rect.n{fill:#fb7185;opacity:.6}.ka-dg .ln{fill:none;stroke:var(--t-gold,#ffb81c);stroke-width:2}.ka-dg .g{stroke:var(--t-line,#ffffff2a);stroke-dasharray:2 4}.ka-dg rect.b{cursor:pointer}.ka-dg rect.b.on{opacity:1;stroke:#fff;stroke-width:1}.ka-dg .cu{stroke:var(--t-gold,#ffb81c);stroke-width:2;stroke-linecap:round}.ka-dg .cd{stroke:#fb7185;stroke-width:2;stroke-linecap:round}.ka-dg .du{fill:var(--t-gold,#ffb81c)}.ka-dg .dd{fill:#fb7185}.ka-gsel{color:var(--t-ink,#fff)}.ka-dg .tp{fill:none;stroke:#34d399;stroke-width:2}.ka-dg .tn{fill:none;stroke:#fb7185;stroke-width:2}
+.ka-dg svg{display:block;width:100%;margin-top:2px}.ka-dg text{font-size:9px;fill:var(--t-mute,#d9b3b3)}.ka-dg .z{stroke:var(--t-line,#ffffff40)}.ka-dg rect.p{fill:#34d399;opacity:.6}.ka-dg rect.n{fill:#fb7185;opacity:.6}.ka-dg .ln{fill:none;stroke:var(--t-gold,#ffb81c);stroke-width:2}.ka-dg .g{stroke:var(--t-line,#ffffff2a);stroke-dasharray:2 4}.ka-dg rect.b{cursor:pointer}.ka-dg rect.b.on{opacity:1;stroke:#fff;stroke-width:1}.ka-dg .cu{stroke:var(--t-gold,#ffb81c);stroke-width:2;stroke-linecap:round}.ka-dg .cd{stroke:#fb7185;stroke-width:2;stroke-linecap:round}.ka-dg .du{fill:var(--t-gold,#ffb81c)}.ka-dg .dd{fill:#fb7185}.ka-gsel{color:var(--t-ink,#fff)}.ka-ug{margin-top:10px;border:1px solid #eee;border-radius:10px;padding:8px 10px;background:#fff}.ka-ug .h{display:flex;justify-content:space-between;font-size:12px;color:#666}.ka-ug .h b{font-size:14px}.ka-ug svg{display:block;width:100%;margin-top:4px}.ka-ug text{font-size:9px;fill:#888}.ka-ug .e{font-size:12px;color:#999;margin:6px 0}.ka-dg .tp{fill:none;stroke:#34d399;stroke-width:2}.ka-dg .tn{fill:none;stroke:#fb7185;stroke-width:2}
 .ka-dgn{font-size:10px;color:var(--t-mute,#d9b3b3);margin-top:3px}.ka-dgn .lg.l{color:var(--t-gold,#ffb81c)}.ka-dgn .lg.p{color:#34d399}.ka-dgn .lg.n{color:#fb7185}
 .ka-det .ka-tbl{margin-top:6px}
 .ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
@@ -521,6 +566,7 @@
   function readLine() { const L = lsGet('dayan:line', null); return (L && typeof L === 'object' && Array.isArray(L.p)) ? L : { day: '', p: [] }; }
   function lineTick() {
     if (isTest() || !opts.machine) return;
+    unitTick();
     const mi = KA.MACHINES.findIndex(m => m.id === opts.machine); if (mi < 0) return;
     let L = readLine(); const day = W.day, v = KA.wallet.profit(W), now = Date.now(), mm = Math.floor(((now + 9 * 3600e3) % 864e5) / 60000);
     if (L.day !== day) { L = { day, p: [], prev: L.day && L.p.length ? { day: L.day, p: L.p } : L.prev }; }
