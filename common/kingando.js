@@ -12,7 +12,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.6' };
+  const KA = window.KA = { VER: 'ka1.7' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -544,11 +544,11 @@
   function lineStr(p) { let a = thinLine(p, 90), s = a.map(x => `${x[0]}:${Math.round(x[1])}:${x[2]}`).join(','); while (s.length > 1500 && a.length > 4) { a = thinLine(a, a.length - 10); s = a.map(x => `${x[0]}:${Math.round(x[1])}:${x[2]}`).join(','); } return s; }
   function parseLine(s) { return String(s || '').split(',').map(x => x.split(':').map(Number)).filter(x => x.length >= 2 && x.every(Number.isFinite)); }
   function localLine(dayKey) { const L = readLine(); if (L.day === dayKey) return L.p; if (L.prev && L.prev.day === dayKey) return L.prev.p; return null; }
-  // 時刻の記録が無い日：台ごとの1日の記録を「リゼロ → リコリコ」の順につなぐ（リゼロは玉なので円にする）
+  // 時刻の記録が無い日：台ごとの1日の記録を「リゼロ → リコリコ」の順につなぐ（どちらも円）
   function joinTrends(byMid) {
     const out = []; let base = 0;
     KA.MACHINES.forEach((m, mi) => {
-      const a = String(byMid[m.id] || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite).map(v => m.id === 'rezero' ? v * YEN_PER_BALL : v);
+      const a = String(byMid[m.id] || '').split(',').filter(x => x !== '').map(Number).filter(Number.isFinite);
       if (!a.length) return;
       out.push([mi, base, -1]); a.forEach(v => out.push([mi, base + v, -1])); base += a[a.length - 1];
     });
@@ -575,7 +575,7 @@
   }
   KA.dayLine = dayLine;
   // その人のその日の線を用意する（自分はこの端末の記録 → ランキングの line → 台ごとの記録をつなぐ）
-  async function fillDayLine(slot, pid, mid, dayKey, title, lineStrFromBoard) {
+  async function fillDayLine(slot, pid, mid, dayKey, title, lineStrFromBoard, perM) {
     let p = null, approx = false;
     const mi = mid === 'all' ? -1 : KA.MACHINES.findIndex(m => m.id === mid);
     if (mid === 'all') {
@@ -585,6 +585,8 @@
     if (!p || p.length < 2) {
       const mids = mid === 'all' ? KA.MACHINES.map(m => m.id) : [mid], by = {};
       await Promise.all(mids.map(async (id) => { try { const r = await net(`${balPath(id)}/day/${dayKey}/${encodeURIComponent(pid)}/trend.json`); if (r.ok) { const j = await r.json(); if (typeof j === 'string') by[id] = j; } } catch (e) {} }));
+      // 1日の記録が無い台（ly2.0 より前のリコリコなど）は、その日の収支だけを1本でつなぐ
+      if (mid === 'all' && perM) KA.MACHINES.forEach(m => { const b = perM[m.id]; if (!by[m.id] && b && num(b.profit)) by[m.id] = String(Math.round(num(b.profit))); });
       p = joinTrends(by); approx = mid === 'all' && Object.keys(by).length > 1;
       if (p.length && p[0][1] !== 0) p.unshift([p[0][0], 0, -1]);
     }
@@ -667,7 +669,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
     body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { RK.open = RK.open === el.dataset.open ? '' : el.dataset.open; KA.renderRanking(root, ro); });
     body.querySelectorAll('.ka-pchart').forEach(el => { const x = rows.find(q => q.id === el.dataset.pid); if (!x) return;
-      if (RK.per === 'd' || RK.per === 'y') fillDayLine(el, x.id, mid, dk, dayTitle(RK.per), x.r.line);
+      if (RK.per === 'd' || RK.per === 'y') fillDayLine(el, x.id, mid, dk, dayTitle(RK.per), x.r.line, x.r.m);
       else fillPersonChart(el, x.id, mid, RK.per, num(x.r.profit), null); });
   };
 
@@ -697,7 +699,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
 ${chart}
 <div class="ka-note ka-note2">この端末で遊んだ分の合計です。ランキングは「ランキング」の「全台」→「収支」で見られます。</div></div>`;
     root.querySelectorAll('[data-lf]').forEach(b => b.onclick = () => { LF.per = b.dataset.lf; KA.renderLife(root); });
-    const ld = root.querySelector('.ka-lfday'); if (ld) { if (okPid(KA.player.pid) && !isTest()) fillDayLine(ld, KA.player.pid, 'all', dkey, dayTitle(LF.per), null); else ld.innerHTML = emptyChart(dayTitle(LF.per)); }
+    const ld = root.querySelector('.ka-lfday'); if (ld) { if (okPid(KA.player.pid) && !isTest()) fillDayLine(ld, KA.player.pid, 'all', dkey, dayTitle(LF.per), null, t.m); else ld.innerHTML = emptyChart(dayTitle(LF.per)); }
   };
   // 台の中の「🏠 ホール」タブ（生涯収支・ランキング）
   const HP = { tab: 'life' };
