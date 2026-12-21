@@ -1,0 +1,90 @@
+// =========================================================================
+// fx.js（g1.0）: 液晶の演出（見せ方だけ。抽選・出玉には関わらない）
+//   ・Fx.bg       ：液晶の背景を切り替える（画像の名前 or null＝ふだん）
+//   ・Fx.slam     ：画像を大きく叩きつける（光と揺れつき）
+//   ・Fx.word     ：文字を叩きつける（画像の無いリーチ名など）
+//   ・Fx.band     ：横長の画像を帯で出す（上下は同じ絵をぼかして敷く）
+//   ・Fx.slide    ：キャラを横から乗り出させる
+//   ・Fx.glass    ：画面が割れる
+//   ・Fx.bloom    ：彼岸花が下から咲く ／ Fx.higan：液晶の下の彼岸花の役物を光らせる
+//   ・Fx.flash・Fx.shake・Fx.clear
+// =========================================================================
+'use strict';
+const Fx = (() => {
+  const $ = (id) => document.getElementById(id);
+  const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+  const layer = () => $('fxl');
+  const IMG = (n) => `img/${n}.webp`;
+  // 画像を先に読んでおく（初めて出す時に白くならないように）
+  const PRE = ['bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 't_climax', 'cut_kaneki_eye'];
+  function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
+
+  let bgNow = null;
+  function bg(name) {
+    if (name === bgNow) return;
+    bgNow = name;
+    const a = $('bgA'), b = $('bgB');
+    b.style.backgroundImage = name ? `url(${IMG(name)})` : '';
+    b.classList.toggle('def', !name);
+    b.style.opacity = 1;
+    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); b.style.opacity = 0; }, 260);
+  }
+  function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
+  function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }
+  function flash(col = '#fff', ms = 260, op = .85) {
+    const f = $('flash'); f.style.transition = 'none'; f.style.background = col; f.style.opacity = op;
+    requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms ease-out`; f.style.opacity = 0; });
+  }
+  function shake(power = 1) { const l = $('lcdIn'); l.classList.remove('shk', 'shk2'); void l.offsetWidth; l.classList.add(power > 1 ? 'shk2' : 'shk'); }
+  // 画像を叩きつける。w は液晶の幅に対する％、y は中心の高さ（％）
+  function slam(name, o = {}) {
+    const w = o.w || 100, y = o.y == null ? 50 : o.y;
+    const d = add(`<img src="${IMG(name)}" alt="">`, 'slam ' + (o.cls || ''));
+    d.style.cssText = `left:${50 - w / 2}%;width:${w}%;top:${y}%`;
+    if (o.flash !== false) flash(o.col || '#fff', 300, .9);
+    if (o.shake !== false) shake(o.power || 1);
+    if (typeof LySound !== 'undefined' && o.snd !== false) LySound.shot(1);
+    return d;
+  }
+  function word(text, o = {}) {
+    const d = add(`<span>${text}</span>`, 'word ' + (o.cls || ''));
+    d.style.top = (o.y == null ? 50 : o.y) + '%';
+    if (o.flash) flash(o.col || '#fff', 260, .7);
+    if (o.shake) shake(1);
+    return d;
+  }
+  function band(name, o = {}) {
+    const d = add(`<div class="bandBg" style="background-image:url(${IMG(name)})"></div><img src="${IMG(name)}" alt="">`, 'band ' + (o.cls || ''));
+    flash('#fff', 260, .6);
+    return d;
+  }
+  function slide(name, o = {}) {
+    const d = add(`<img src="${IMG(name)}" alt="">`, 'slide ' + (o.from === 'left' ? 'fromL' : 'fromR') + ' ' + (o.cls || ''));
+    return d;
+  }
+  function glass() {
+    const d = add('', 'glass'); d.style.backgroundImage = `url(${IMG('bg_break')})`;
+    flash('#fff', 200, 1); shake(2);
+    if (typeof LySound !== 'undefined') LySound.crack();
+    return d;
+  }
+  function bloom() {
+    const d = add(`<img src="${IMG('bg_higanbana')}" alt="">`, 'bloom');
+    higan(true);
+    return d;
+  }
+  function higan(on, col) {
+    const h = $('higan'); if (!h) return;
+    h.classList.toggle('on', !!on); h.classList.toggle('rb', col === 'rb');
+  }
+  // 数字の表示（出玉のカウントなど）
+  function count(el, from, to, ms) {
+    return new Promise(res => {
+      const t0 = performance.now();
+      const step = () => { const t = Math.min(1, (performance.now() - t0) / ms); el.textContent = Math.round(from + (to - from) * t).toLocaleString(); if (t < 1) requestAnimationFrame(step); else res(); };
+      step();
+    });
+  }
+  return { preload, bg, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
+})();

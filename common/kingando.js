@@ -8,12 +8,13 @@
 //   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
+//   ka2.1：グール999（301〜306、紫）を追加。回転率に scale（調子の揺れの倍率）を足した。グールはボーダーが約30回転なので、中心・揺れを約1.9倍に
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.0' };
+  const KA = window.KA = { VER: 'ka2.1' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -23,6 +24,9 @@
       units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
       units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+    // グール999：ボーダー 30.3（リゼロの約1.9倍）。中心・揺れ・下限・上限を 1.9倍（平均はボーダーを少し上回る 約31.5）
+    { id: 'ghoul', title: 'グール999', short: 'グール', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp', rank: false,
+      units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, min: 23.0, max: 45.0, scale: 1.9 } },
   ];
   const M = (id) => KA.MACHINES.find(m => m.id === id);
   const machineOfUnit = (no) => KA.MACHINES.find(m => m.units.includes(+no));
@@ -181,7 +185,7 @@
         if (no % 10 === tda % 10) extra += 0.8;
         if (isl) extra += 1.0;
         if (no === hk) extra += 2.0;
-        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, m.rate.center + x + extra));
+        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, m.rate.center + (x + extra) * (m.rate.scale || 1)));
       });
       st.prevEv = ev; st.out[key] = res;
     }
@@ -444,6 +448,7 @@
 .ka-dgn{font-size:10px;color:var(--t-mute,#d9b3b3);margin-top:3px}.ka-dgn .lg.l{color:var(--t-gold,#ffb81c)}.ka-dgn .lg.p{color:#34d399}.ka-dgn .lg.n{color:#fb7185}
 .ka-det .ka-tbl{margin-top:6px}
 .ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
+.ka-th-ghoul{--t-card:#1a0d28;--t-line:#4c2a7280;--t-ink:#f6f0ff;--t-mute:#b7a6d6;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#6d28d9,#be123c);--t-on-ink:#fff;--t-on-line:#c4b5fd;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#2e1747}
 .ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#34d399;--t-neg:#ff4d63;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
 `;
@@ -696,7 +701,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
     const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const pills = (arr, key) => `<div class="ka-pills">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
+    const machBtn = [['all', '全台']].concat(KA.MACHINES.filter(m => m.rank !== false).map(m => [m.id, m.short]));   // ka2.1：台ごとのランキングが無い台（グール）は出さない
     const metBtn = mid === 'all' ? [['bal', '収支'], ['rush', 'RUSH出玉']] : [['bal', '収支'], ['rush', 'RUSH出玉'], ['other', 'その他']];
     root.innerHTML = `<div class="ka-wrap">${fixed ? '' : seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
     root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { const key = b.dataset.rk; RK[key] = key === 'worst' ? b.dataset.v === 'true' : b.dataset.v; RK.open = ''; KA.renderRanking(root, ro); });
