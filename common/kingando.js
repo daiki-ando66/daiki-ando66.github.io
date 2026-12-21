@@ -8,11 +8,12 @@
 //   ・プレイヤー（dayan:player）・財布（dayan:wallet）・回転率の元の値・各台のまとめ（dayan:m:*）
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
+//   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka1.9' };
+  const KA = window.KA = { VER: 'ka2.0' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -241,6 +242,7 @@
     if (kind === 'spin') c.s += Math.max(0, Math.round(v || 0));
     else if (kind === 'hit') c.h += Math.max(0, Math.round(v || 1));
     else if (kind === 'rush') { c.r += 1; c.m = Math.max(c.m, Math.round(v || 0)); }
+    if (kind === 'hit') feedHit(); else if (kind === 'rush') feedRush(v, arguments[2]);
     lsSet('dayan:ud', U); udDirty = true;
     if (kind === 'rush' || c.s - udLastSpins >= 100) sendUD(false);
   };
@@ -251,6 +253,29 @@
     try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }, c.g && c.g.length >= 2 ? { g: ugStr(c.g) } : {})) }).catch(() => {}); } catch (e) {}
   }
   KA.sendUnitData = () => sendUD(false);
+  // ka2.0：みんなの履歴。当たり → RUSHになったら RUSHの終わりに「RUSH」1件、ならなかったら通常時に戻ったところで「当たり」1件
+  //   /hall/feed/{日付}/{id} = { name, mid, no, k:'h'|'r', disp, chains, ud, ts }  名前が無い人は「名無し」で送る
+  let feedPend = 0, feedIdle = 0, feedRushAt = 0;
+  function feedHit() { if (!feedPend && Date.now() - feedRushAt > 8000) { feedPend = Date.now(); feedIdle = 0; } }
+  function feedRush(disp, x) { feedPend = 0; feedRushAt = Date.now(); x = x || {}; feedSend({ k: 'r', disp: num(disp), chains: num(x.chains), ud: num(x.ud) }); }
+  function feedTick() {             // 通常時に4秒いたら「RUSHにならなかった当たり」として送る
+    if (!feedPend) return;
+    if (!isIdle()) { feedIdle = 0; return; }
+    if (++feedIdle >= 3) { feedPend = 0; feedSend({ k: 'h', disp: 0, chains: 0, ud: 0 }); }
+  }
+  function feedSend(e) {
+    if (isTest() || !KA.unit || !opts.machine || !okPid(KA.player.pid)) return;
+    const ts = Date.now(), id = KA.player.pid + '_' + ts.toString(36);
+    const v = { name: (KA.player.name || '名無し').slice(0, 12), mid: opts.machine, no: KA.unit, k: e.k, disp: Math.min(20000000, Math.max(0, Math.round(e.disp))), chains: Math.min(3000, Math.max(0, Math.round(e.chains))), ud: Math.min(1000, Math.max(0, Math.round(e.ud))), ts };
+    try { net(`/hall/feed/${jst(ts).d}/${id}.json`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) }).catch(() => {}); } catch (e2) {}
+  }
+  KA._feedTick = feedTick;
+  // ホール：今日と昨日の履歴（新しい順、最大 n 件）
+  KA.fetchFeed = async function (n) {
+    const get = async (d) => { try { const r = await net(`/hall/feed/${d}.json?orderBy=%22ts%22&limitToLast=200`); return r.ok ? (await r.json()) || {} : {}; } catch (e) { return {}; } };
+    const [a, b] = await Promise.all([get(jst().d), get(jst(Date.now() - 864e5).d)]);
+    return Object.values(Object.assign({}, b, a)).filter(x => x && num(x.ts)).sort((x, y) => y.ts - x.ts).slice(0, n || 200);
+  };
   // ka1.9：その台の今日の差玉グラフ用。座っている間の財布の収支の増減を、その台の分として時刻と一緒に記録する
   //   dayan:ud の u[台番号].g = [[0時からの分, その台での収支(円)]]、.lp = 前に見た財布の収支
   let ugReady = false;
@@ -803,6 +828,7 @@ ${chart}
     if (bz && bz.no === KA.unit) { try { localStorage.removeItem('dayan:busy'); } catch (e) {} setTimeout(() => overlay(`<h3>前回はRUSH中に中断されました</h3><div style="font-size:13px;line-height:1.7">再読み込みなどで、RUSHの残りは終わりました。<br>それまでに払い出された玉は、持ち玉に残っています。</div><button class="ka-btn">OK</button>`, (ov, close) => ov.querySelector('button').onclick = close), 600); }
     // 日付の確認・保存
     setInterval(() => { checkDay(); if (mine() && !isTest()) { W.seat.at = Date.now(); writeWallet(); } }, 3000);
+    setInterval(feedTick, 1300);
     setTimeout(checkDay, 1500);
     setTimeout(showPendingReport, 2500);
     setInterval(() => KA.pushLife(false), 60000);

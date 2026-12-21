@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.0">
+<meta name="app-version" content="hall1.1">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -76,11 +76,37 @@ button{font-family:inherit;cursor:pointer}
 .open .skip{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));font-size:12px;color:#fffa;background:#0006;border:1px solid #fff6;border-radius:999px;padding:4px 10px}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}}
 .hidden{display:none!important}
+/* hall1.1：みんなの履歴 */
+.feed{margin:16px 12px 0;background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px 8px}
+.feed h3{font-size:14px;font-weight:900;display:flex;align-items:center;gap:6px;margin-bottom:8px}
+.feed h3 small{font-weight:400;color:#8a5a5a;font-size:11px;margin-left:auto}
+.fchips{display:flex;gap:6px;margin-bottom:6px}
+.fchips button{border:1px solid #e2c9c9;background:#fff;color:#6a2a2a;border-radius:999px;font-size:12px;padding:4px 10px;font-weight:700}
+.fchips button.on{background:#c8102e;border-color:#c8102e;color:#fff}
+.fr{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px solid #f1e4e4;font-size:13px;min-width:0}
+.fr .t{font-family:ui-monospace,monospace;font-size:11px;color:#8a5a5a;flex:0 0 auto;min-width:38px}
+.fr .d{width:8px;height:8px;border-radius:50%;flex:0 0 8px}
+.fr .w{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fr .w small{color:#8a5a5a;font-size:11px;margin-left:4px}
+.fr .v{flex:0 0 auto;font-weight:900;font-family:ui-monospace,monospace;font-size:13px}
+.fr .v.big{color:#c8102e}.fr .v.h{color:#8a5a5a;font-weight:700;font-family:inherit;font-size:12px}
+.fempty{font-size:12px;color:#8a5a5a;padding:10px 0 6px;border-top:1px solid #f1e4e4}
+.fmore{display:block;width:100%;background:none;border:0;border-top:1px solid #f1e4e4;color:#c8102e;font-weight:700;font-size:13px;padding:8px 0 2px}
+/* hall1.1：はじめての名前の登録 */
+.welcome{position:fixed;inset:0;z-index:90;background:#1a0306 url(assets/interior.webp) center 30%/cover;display:flex;align-items:center;justify-content:center;padding:20px}
+.welcome:before{content:"";position:absolute;inset:0;background:#1a0306cc}
+.welcome .box{position:relative;width:100%;max-width:360px;background:#fff;color:#2a0a0a;border-radius:16px;padding:22px 18px 14px;text-align:center;box-shadow:0 10px 30px #000a}
+.welcome .sign{width:96px;height:96px;margin:-70px auto 10px;border-width:5px}
+.welcome h2{font-size:18px;font-weight:900;margin-bottom:6px}
+.welcome p{font-size:13px;color:#6a2a2a;line-height:1.6}
+.welcome input{width:100%;margin-top:14px;padding:12px;border:1px solid #d9b86a;border-radius:10px;font-size:17px;text-align:center}
+.welcome .btn{width:100%;margin-top:10px;font-size:16px;padding:12px}
+.welcome .later{display:inline-block;margin-top:10px;background:none;border:0;color:#9a7a7a;font-size:12px;padding:4px 10px}
 </style></head><body>
 <div class="bgfix"></div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs"><button data-t="home"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></i>ホール</button><button data-t="life"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 9.5l3 3.5 3-3.5M12 13v3.5M9.8 13.5h4.4"/></svg></i>生涯収支</button><button data-t="rank"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3"/><path d="M12 14v3.5M8.5 20h7M9.5 17.5h5"/></svg></i>ランキング</button></div>
-<script src="common/kingando.js?v=10"></script>
+<script src="common/kingando.js?v=11"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), esc = KA.esc, yen = KA.yen;
@@ -129,7 +155,8 @@ function home() {
 <div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 ${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
 ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
-${islands}<div style="height:20px"></div>`;
+${islands}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
+  bindFeed();
   app.querySelectorAll('[data-no]').forEach(b => b.onclick = () => detail(+b.dataset.no));
   const bs = $('#btnSettle'); let armed = 0;
   bs.onclick = () => {
@@ -143,6 +170,42 @@ ${islands}<div style="height:20px"></div>`;
 }
 function syncRezeroName(v) {     // リゼロの記録にも同じ名前を入れておく（ランキングの名前をそろえる）
   try { const d = JSON.parse(localStorage.getItem('rezero-oni2:records') || 'null'); if (d && !d.lastName) { d.lastName = v; d.nameAsked = true; localStorage.setItem('rezero-oni2:records', JSON.stringify(d)); } } catch (e) {}
+}
+// ---- hall1.1：みんなの履歴（当たるたびに1件。今日と昨日の新しいものから） ----
+let FEED = null, feedMore = false, FF = 'all';
+try { FF = localStorage.getItem('dayan:feedF') || 'all'; } catch (e) {}
+const FFS = [['all', '全部'], ['rush', 'RUSHのみ'], ['10k', '1万発以上']];
+function feedHtml() {
+  const chips = `<div class="fchips">${FFS.map(([k, l]) => `<button data-ff="${k}" class="${FF === k ? 'on' : ''}">${l}</button>`).join('')}</div>`;
+  const head = `<h3>みんなの履歴 <small>今日・昨日の当たり</small></h3>${chips}`;
+  if (FEED === null) return head + '<div class="fempty">読み込み中…</div>';
+  const list = FEED.filter(x => FF === 'all' ? true : FF === 'rush' ? x.k === 'r' : x.k === 'r' && x.disp >= 10000).slice(0, 50);
+  if (!list.length) return head + `<div class="fempty">${FF === 'all' ? 'まだ誰も当たっていません' : 'まだありません'}</div>`;
+  const today = KA.jst().d, show = feedMore ? list : list.slice(0, 10);
+  const rows = show.map(x => {
+    const m = KA.machine(x.mid) || { short: '', color: '#888' }, k = KA.jst(x.ts), dt = new Date(x.ts + 9 * 3600e3);
+    const hm = `${String(dt.getUTCHours()).padStart(2, '0')}:${String(dt.getUTCMinutes()).padStart(2, '0')}`;
+    const v = x.k === 'r' ? `<span class="v${x.disp >= 10000 ? ' big' : ''}">RUSH ${x.chains ? x.chains + '連 ' : ''}${(+x.disp || 0).toLocaleString()}発</span>` : '<span class="v h">単発</span>';
+    return `<div class="fr"><span class="t">${k.d === today ? '' : '昨日 '}${hm}</span><span class="d" style="background:${m.color}"></span><span class="w"><b>${esc(x.name)}</b><small>${esc(m.short)} ${+x.no || ''}番</small></span>${v}</div>`;
+  }).join('');
+  return head + rows + (list.length > 10 && !feedMore ? `<button class="fmore">もっと見る（${list.length}件）</button>` : '');
+}
+function bindFeed() {
+  const f = $('#feed'); if (!f) return;
+  f.querySelectorAll('[data-ff]').forEach(b => b.onclick = () => { FF = b.dataset.ff; feedMore = false; try { localStorage.setItem('dayan:feedF', FF); } catch (e) {} f.innerHTML = feedHtml(); bindFeed(); });
+  const mo = f.querySelector('.fmore'); if (mo) mo.onclick = () => { feedMore = true; f.innerHTML = feedHtml(); bindFeed(); };
+}
+async function loadFeed() { const a = await KA.fetchFeed(200); FEED = a; const f = $('#feed'); if (f) { f.innerHTML = feedHtml(); bindFeed(); } }
+// ---- hall1.1：はじめての人は名前の登録だけの画面（「あとで」を押しても、名前が決まるまで毎回出す） ----
+function welcome() {
+  if (KA.player.name || $('.welcome')) return;
+  const el = document.createElement('div'); el.className = 'welcome';
+  el.innerHTML = `<div class="box"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><h2>ようこそ KingAndoサウザンドへ</h2><p>はじめに名前を決めてください。<br>ランキングと「みんなの履歴」に出ます。</p><input id="wName" maxlength="10" placeholder="なまえ（10文字まで）" autocomplete="off"><button class="btn" id="wOk">決定</button><button class="later" id="wLater">あとで</button></div>`;
+  document.body.appendChild(el);
+  const inp = el.querySelector('#wName');
+  el.querySelector('#wOk').onclick = () => { const v = inp.value.trim(); if (!v) { KA.toast('名前を入れてください'); inp.focus(); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); el.remove(); render(); KA.toast('名前を決めました'); };
+  inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('#wOk').click(); };
+  el.querySelector('#wLater').onclick = () => el.remove();
 }
 function detail(no) {
   const m = KA.machineOfUnit(no), t = U[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 }, y = UY[no] || { h: 0, r: 0, s: 0 };
@@ -199,9 +262,11 @@ async function loadUnits() {
 }
 render();
 loadUnits(); setInterval(loadUnits, 60000);
+loadFeed(); setInterval(() => { if (!document.hidden) loadFeed(); }, 30000);
+welcome();
 setTimeout(KA.showPendingReport, 400);
 // 戻ってきたとき・画面に戻ったときは最新に
 window.addEventListener('pageshow', (e) => { if (e.persisted) { KA.initHall(); render(); loadUnits(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { KA.initHall(); if (TAB === 'home' && !document.querySelector('.sheet')) home(); KA.showPendingReport(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { KA.initHall(); if (TAB === 'home' && !document.querySelector('.sheet')) home(); KA.showPendingReport(); loadFeed(); } });
 </script>
 </body></html>
