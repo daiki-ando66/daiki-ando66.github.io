@@ -154,10 +154,11 @@ function drawSpin() {
   if (isSb(s)) R.stat('play', 'sb', hit);
   return s;
 }
-// 先バレ（見せる回転）：当たり・CHARGE・予告・ノーマル以外のリーチ・紫以上の保留。先バレは必ず、玉が入った瞬間に手が落ちる
-//   シミュで 約1/184回転、そのうち当たり（CHARGE込み）約52%・図柄揃い 約18%
+// 先バレ：図柄揃い・予告・ノーマル以外のリーチ・紫以上の保留。先バレは必ず、玉が入った瞬間に手が落ちる
+//   喰種CHARGE では手を落とさない（手が落ちて300個は絶望なので）。シミュで 約1/275回転、そのうち図柄揃い 約28%
 const WEAK_HOLD = { h_flash: 1, h_blue: 1, h_green: 1 };
-const isSb = (s) => s.k !== 'miss' || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]);
+const isSb = (s) => s.k !== 'charge' && (s.k === 'zoro' || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]));
+const isShow = (s) => s.k !== 'miss' || isSb(s);     // 見せる回転：先バレと当たり（CHARGE は手を落とさずに見せる）
 let autoMode = null, autoTimer = null, holdTimer = null;   // autoMode：HOLD（長押し）／SB（先バレオート）／HIT（当りオート）
 function randomMiss() { const a = 1 + Math.floor(rnd() * 9); let b; do { b = 1 + Math.floor(rnd() * 9); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 9), false); setReel(2, b, false); }
 function spinVisual(on) { if (on) roll([0, 1, 2]); else stopRoll(); }
@@ -169,7 +170,7 @@ function startAuto(mode) {
     const n = mode === 'HIT' ? 14 : mode === 'SB' ? 5 : 2;
     for (let i = 0; i < n; i++) {
       const s = drawSpin();
-      if (s.k !== 'miss' || (mode !== 'HIT' && isSb(s))) {
+      if (s.k !== 'miss' || (mode !== 'HIT' && isShow(s))) {
         clearInterval(autoTimer); autoTimer = null; stopRoll();
         if (s.k !== 'miss' && mode !== 'HOLD') autoMode = null;        // 当たったらオートは止める
         spinNormal(s).then(() => { drawAll(); if (autoMode === mode && phase === 'NORMAL') startAuto(mode); else if (!spinning) { spinVisual(false); randomMiss(); } });
@@ -183,7 +184,7 @@ async function oneSpin() {
   if (phase !== 'NORMAL' || spinning) return;
   if (autoMode) stopAuto();
   const s = drawSpin();
-  if (isSb(s)) { await spinNormal(s); drawAll(); return; }
+  if (isShow(s)) { await spinNormal(s); drawAll(); return; }
   spinVisual(true); await new Promise(r => setTimeout(r, 110)); spinVisual(false); randomMiss(); drawAll();
 }
 
@@ -208,8 +209,10 @@ async function spinNormal(s) {
   Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
   const hand = s.yokoku.find(id => id === 'y_hand' || id === 'y_hand2');
   // 先バレ：玉が入った瞬間に手が落ちる。喰MAXハンド落下（予告）のときは手が赤く光る（落下音・低音つきは濃厚）
-  Yaku.tint(hand ? 'red' : null);
-  await yakuDrop('hand', { low: hand === 'y_hand2' }); await wait(hand ? 650 : 450); await Yaku.rise(300); Yaku.tint(null);
+  if (isSb(s)) {
+    Yaku.tint(hand ? 'red' : null);
+    await yakuDrop('hand', { low: hand === 'y_hand2' }); await wait(hand ? 650 : 450); await Yaku.rise(300); Yaku.tint(null);
+  }
   roll([0, 1, 2]);
   if (s.hold && s.hold !== 'h_flash') S('holdUp', { h_blue: 'blue', h_green: 'green', h_purple: 'blue', h_red: 'red', h_gold: 'gold', h_rb: 'sp' }[s.hold] || 'blue');
   const base = 1400;
@@ -502,7 +505,7 @@ function paneEnshutsu() {
   let s = head + simCtl;
   GSpec.GROUPS.forEach(g => {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
-    if (g.id === 'yokoku') s += tr({ id: 'sb', name: '先バレ（手落下）', r: 0.184, note: '約18%（推定）' });
+    if (g.id === 'yokoku') s += tr({ id: 'sb', name: '先バレ（手落下）', r: 0.278, note: '約28%（推定）' });
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
     if (g.id === 'judge') s += tr({ id: 'c_up', name: '喰種CHARGE 昇格', r: SPEC.CHARGE_UP, note: '約0.5%' });
     if (g.id === 'rreach') s += tr({ id: 'loop', name: '喰MAXループ（1回以上）', r: SPEC.LOOP });
