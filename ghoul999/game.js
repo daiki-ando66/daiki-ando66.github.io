@@ -151,14 +151,28 @@ function drawSpin() {
   s.yokoku.forEach(id => R.stat('play', id, hit));
   if (s.reach) R.stat('play', s.reach, hit);
   if (s.tenpai === 7) R.stat('play', 't7', hit);
-  if (isSb(s)) R.stat('play', 'sb', hit);
+  if (s.drop == null) s.drop = decideDrop(s);
+  if (s.drop) R.stat('play', 'drop_' + dropCustom(), hit);
   return s;
 }
-// 先バレ：図柄揃い・予告・ノーマル以外のリーチ・紫以上の保留。先バレは必ず、玉が入った瞬間に手が落ちる
-//   喰種CHARGE では手を落とさない（手が落ちて300個は絶望なので）。シミュで 約1/275回転、そのうち図柄揃い 約28%
+// ---- 先役物落下（保留入賞時＝玉が入った瞬間に手が落ちる）。実機の「通常時 先役物落下カスタム」 ----
+//   解析（超デカ超一撃ver）：OFF／25%／50%／99%／EX（RUSH突入大当り濃厚）。信頼度＝落ちたときに図柄揃いになる割合
+//   図柄揃いのうち落ちる割合（DROP_SHARE）は解析に無いので推定。ハズレで落ちる割合は「信頼度が解析の値になる」ように逆算する
+//   喰種CHARGE では落とさない。見せ方だけの抽選なので、当たる確率・RUSH・出玉は変わらない
+const DROP_CUSTOM = { off: { name: 'OFF' }, p25: { name: '25%', r: 0.25 }, p50: { name: '50%', r: 0.50 }, p99: { name: '99%', r: 0.99 }, ex: { name: 'EX', r: 1, ex: 1 } };
+const DROP_SHARE = 0.5;
+const dropCustom = () => (DROP_CUSTOM[R.data.set.drop] ? R.data.set.drop : 'p50');
+function decideDrop(s) {
+  const c = DROP_CUSTOM[dropCustom()];
+  if (!c.r || s.k === 'charge') return false;
+  if (c.ex) return s.k === 'zoro' && !!s.rush && rnd() < DROP_SHARE;
+  if (s.k === 'zoro') return rnd() < DROP_SHARE;
+  return rnd() < SPEC.ZORO * DROP_SHARE * (1 - c.r) / c.r / (1 - SPEC.ZORO - SPEC.CHARGE);
+}
+// 見せる回転（先バレオートで止まる）：当たり・先役物落下・予告・ノーマル以外のリーチ・紫以上の保留
 const WEAK_HOLD = { h_flash: 1, h_blue: 1, h_green: 1 };
-const isSb = (s) => s.k !== 'charge' && (s.k === 'zoro' || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]));
-const isShow = (s) => s.k !== 'miss' || isSb(s);     // 見せる回転：先バレと当たり（CHARGE は手を落とさずに見せる）
+const isSb = (s) => !!s.drop || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]);
+const isShow = (s) => s.k !== 'miss' || isSb(s);
 let autoMode = null, autoTimer = null, holdTimer = null;   // autoMode：HOLD（長押し）／SB（先バレオート）／HIT（当りオート）
 function randomMiss() { const a = 1 + Math.floor(rnd() * 9); let b; do { b = 1 + Math.floor(rnd() * 9); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 9), false); setReel(2, b, false); }
 function spinVisual(on) { if (on) roll([0, 1, 2]); else stopRoll(); }
@@ -207,17 +221,13 @@ const isHot = (e) => e && e.r >= .7;
 async function spinNormal(s) {
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
   Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
-  const hand = s.yokoku.find(id => id === 'y_hand' || id === 'y_hand2');
-  // 先バレ：玉が入った瞬間に手が落ちる。喰MAXハンド落下（予告）のときは手が赤く光る（落下音・低音つきは濃厚）
-  if (isSb(s)) {
-    Yaku.tint(hand ? 'red' : null);
-    await yakuDrop('hand', { low: hand === 'y_hand2' }); await wait(hand ? 650 : 450); await Yaku.rise(300); Yaku.tint(null);
-  }
+  // 先役物落下：玉が入った瞬間に手が落ちる
+  if (s.drop) { await yakuDrop('hand'); await wait(450); await Yaku.rise(300); }
   roll([0, 1, 2]);
   if (s.hold && s.hold !== 'h_flash') S('holdUp', { h_blue: 'blue', h_green: 'green', h_purple: 'blue', h_red: 'red', h_gold: 'gold', h_rb: 'sp' }[s.hold] || 'blue');
   const base = 1400;
   let dropped = false;
-  for (const id of s.yokoku) { if (id === hand) continue; const d = await yokoku(id, s); if (d) dropped = true; }
+  for (const id of s.yokoku) { const d = await yokoku(id, s); if (d) dropped = true; }
   if (s.k === 'charge') {
     await wait(base * 0.5); setReel(0, s.digits[0]); await wait(260); setReel(2, s.digits[2]); await wait(260); setReel(1, s.digits[1]);
     await wait(300);
@@ -252,10 +262,10 @@ async function yokoku(id, s) {
     const d = Fx.slide('c_lize', { cls: 'zoom' }); Fx.word('誘惑のリゼ', { cls: 'sm', y: 86 }); Fx.flash('#c026d3', 260, .5);
     await wait(1700); d.classList.add('out'); Fx.clear(); bigFx(false); return false;
   }
-  if (id === 'y_hand' || id === 'y_hand2') {
-    Yaku.tint(id === 'y_hand2' ? 'red' : 'orange');
+  if (id === 'y_hand' || id === 'y_hand2') {        // 変動中の喰MAXハンド落下（約72%。落下音・低音は濃厚）
+    await wait(500); Yaku.tint('red');
     await yakuDrop('hand', { low: id === 'y_hand2' });
-    await wait(650); await Yaku.rise(320); Yaku.tint(null); return false;
+    await wait(700); await Yaku.rise(320); Yaku.tint(null); return false;
   }
   if (id === 'y_mask' || id === 'y_mask2') {
     bigFx(true); hideReels(true); Fx.bg('bg_mask_close'); S('puchun'); await wait(900);
@@ -505,7 +515,7 @@ function paneEnshutsu() {
   let s = head + simCtl;
   GSpec.GROUPS.forEach(g => {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
-    if (g.id === 'yokoku') s += tr({ id: 'sb', name: '先バレ（手落下）', r: 0.278, note: '約28%（推定）' });
+    if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); });
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
     if (g.id === 'judge') s += tr({ id: 'c_up', name: '喰種CHARGE 昇格', r: SPEC.CHARGE_UP, note: '約0.5%' });
     if (g.id === 'rreach') s += tr({ id: 'loop', name: '喰MAXループ（1回以上）', r: SPEC.LOOP });
@@ -524,7 +534,7 @@ function runSim(n) {
     const m = Math.min(CH, n - done);
     for (let i = 0; i < m; i++) {
       const s = GSpec.drawNormal(rnd), hit = s.k === 'zoro';
-      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); if (isSb(s)) add('sb', hit);
+      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); if (s.drop) add('drop_' + dropCustom(), hit);
       if (hit) { add(s.judge.op, s.rush); if (s.judge.prem) add(s.judge.prem, s.rush); }
       if (s.k === 'charge') add('c_up', s.up);
       if (i % 7 === 0) { const r = GSpec.drawRush(rnd); if (r.hold) add(r.hold, r.hit); if (r.reach) add(r.reach, r.hit); if (r.hit) add('loop', GSpec.drawRushPay(rnd).loops > 0); }
@@ -624,6 +634,7 @@ function testMenu() {
   const js = GSpec.JUDGE.map(e => btn('j:' + e.id, e.name.replace('ジャッジメント', 'J')) ).join('') + GSpec.JUDGE_PREM.map(e => btn('jp:' + e.id, e.name, 'rb')).join('');
   $('testBox').innerHTML = `
 <h4 style="margin:10px 0 6px">当たり</h4><div class="tgrid">${btn('k:rush', '図柄揃い → RUSH', 'rb')}${btn('k:lose', '図柄揃い → 3000')}${btn('k:charge', '喰種CHARGE')}${btn('k:chargeUp', 'CHARGE 昇格', 'rb')}${btn('k:t7', '7テンパイ', 'rb')}</div>
+<h4 style="margin:10px 0 6px">先役物落下（次の1回転）</h4><div class="tgrid">${btn('d:hit', '落下 → 図柄揃い', 'hot')}${btn('d:miss', '落下 → ハズレ')}</div>
 <h4 style="margin:10px 0 6px">役物（いますぐ）</h4><div class="tgrid">${btn('a:hand', '手だけ落ちる')}${btn('a:all', '全部落ちる')}</div>
 <h4 style="margin:10px 0 6px">予告・リーチの結果</h4><div class="seg" id="wantRow"><button data-w="any">どちらでも</button><button data-w="hit">当たり</button><button data-w="miss">ハズレ</button></div>
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
@@ -643,6 +654,7 @@ function testPick(code) {
     if (id === 'shuku') { const orig = GSpec.drawRushPay; GSpec.drawRushPay = (r) => { GSpec.drawRushPay = orig; const loops = 1 + (r() < .5 ? 1 : 0); return { loops, shuku: true, disp: SPEC.PAY.RUSH3000 + loops * SPEC.PAY.UP3000 }; }; }
     closeAll(); return toast('次の RUSH の1回転を当たりにしました');
   }
+  if (t === 'd') return queue(() => { const s = id === 'hit' ? sample('zoro') : sample('miss'); s.drop = true; return s; }, '先役物落下');
   if (t === 'k') {
     const m = { rush: () => sample('zoro', s => s.rush), lose: () => sample('zoro', s => !s.rush), charge: () => sample('charge', s => !s.up), chargeUp: () => { const s = sample('charge'); s.up = true; s.rush = true; return s; }, t7: () => sample('zoro', s => s.tenpai === 7) }[id];
     return queue(m, { rush: '図柄揃い（RUSH）', lose: '図柄揃い（3000）', charge: '喰種CHARGE', chargeUp: 'CHARGE 昇格', t7: '7テンパイ' }[id]);
@@ -662,6 +674,7 @@ function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.cl
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
   document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', (+b.dataset.ap === 1) === !!R.data.set.autoPush));
+  document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
 function press() {      // 右下のボタン
@@ -694,6 +707,7 @@ function bind() {
   };
   $('pane').oninput = (e) => { if (e.target.id === 'calcRate') calcDraw(); };
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
+  $('dropRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.drop = b.dataset.dc; R.flush(); drawSet(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
