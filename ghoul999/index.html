@@ -172,7 +172,8 @@
   .dg button:active, .dg button.pressed { transform:translateY(3px) scale(.97); filter:brightness(.85); box-shadow:none; }
   .bHandle { background:linear-gradient(180deg,#d4f54a,#a6c80f 55%,#6f8a06) !important; color:#132000 !important; border-color:#f0ffb0 !important; touch-action:none; }
   .bHandle.active { filter:brightness(1.2); box-shadow:0 0 14px #c6e81a !important; }
-  #bAuto.on { background:linear-gradient(180deg,#e11d48,#7f1030); border-color:#ff9ab0; }
+  #bSb { background:linear-gradient(180deg,#ff7a2a,#b3260f); } #bHit { background:linear-gradient(180deg,#8b5cf6,#4c1d95); }
+  #bSb.on, #bHit.on { background:#3a0a14; border-color:#ff9ab0; }
   #bHomeD { background:#101a44; }
   #busyNotice { display:none; text-align:center; font-size:12px; font-weight:900; color:#ffd0d8; padding:12px 0; }
   body.busy #busyNotice { display:block; } body.busy .dg { display:none; }
@@ -265,9 +266,9 @@
     <div class="dg">
       <button class="bHandle" id="bHandle" style="grid-column:span 2">✋ 長押しハンドル</button>
       <button id="bOne">1回転</button>
-      <button id="bAuto">⚡ 自動</button>
+      <button id="bSb">🔥 先バレオート</button>
+      <button id="bHit">⚡ 当りオート</button>
       <button id="bHomeD" style="display:none">🏠 ホール</button>
-      <button id="bSkip">⏩ 早送り</button>
     </div>
     <div id="busyNotice">🔥 演出中…液晶にご注目ください 🔥</div>
   </div>
@@ -295,7 +296,7 @@
     <tr><th>RUSH中の当たり</th><td>3000個。50%で 3000個ずつ上乗せが続く（喰MAXループ）</td></tr>
   </table></div>
   <div class="set"><h4>🔁 ゲームの流れ</h4><ol class="howL">
-    <li><b>通常時</b>：長押しハンドルで打ちます。図柄がそろえば当たり。</li>
+    <li><b>通常時</b>：長押しハンドルで打ちます。何も起きない回転は一瞬で終わり、先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せます。</li>
     <li><b>役物</b>：金木の手がガシャーンと落ちたらチャンス。全身が落ちたら当たり。</li>
     <li><b>HYPER喰種BONUS</b>：3000個のボーナス中にジャッジメント。ボタンで決着。</li>
     <li><b>勝利</b>：4500 → 6000 → PREMIUM 7500 BONUS。そのまま HYPER喰種RUSH へ。</li>
@@ -304,7 +305,8 @@
   <div class="set"><h4>🎮 ボタン</h4><table class="howT">
     <tr><th>長押しハンドル</th><td>押している間、打ち続ける</td></tr>
     <tr><th>1回転</th><td>1回分だけ打つ</td></tr>
-    <tr><th>自動</th><td>押すまで打ち続ける（リザルトで止まる）</td></tr>
+    <tr><th>先バレオート</th><td>先バレか当たりまで高速で回す（先バレを見たら続ける）</td></tr>
+    <tr><th>当りオート</th><td>当たりまで高速で回す（先バレは飛ばす）</td></tr>
     <tr><th>ボタン（右下）</th><td>光ったら押す。設定で「自動で押す」にもできる</td></tr>
   </table></div>
 </div></div>

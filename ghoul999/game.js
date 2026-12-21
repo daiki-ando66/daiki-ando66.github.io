@@ -5,6 +5,7 @@
 //   ・強い演出は当たりでしか出さない：役物の「全部落下」・7テンパイ・V-コン・赫眼ランプ・虹 など
 //   ・ホールとのつなぎは hall-link.js（このファイルの G・R・phase・testMode などをそのまま使う）
 //   ・g1.0（2026-12-22）：リコリコの作りを土台に画面を作り直し。役物・素材の画像・効果音・テストメニュー
+//     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
 const APP_VERSION = 'g1.0';
@@ -49,7 +50,7 @@ let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, max
 let phase = 'NORMAL';           // NORMAL / BONUS / RUSH / RESULT / END
 let testMode = false;
 let resultClose = false;
-let firing = false, handleOn = false, holds = [], spinning = false, acc = 0, rateNow = SPEC.BORDER + 1, rateBase = SPEC.BORDER + 1, rateBalls = 0;
+let holds = [], spinning = false, acc = 0, rateNow = SPEC.BORDER + 1, rateBase = SPEC.BORDER + 1, rateBalls = 0;
 let pushWaiter = null, skipNow = null, curHold = null, costAcc = 0, forceNext = null;
 const rnd = Math.random;
 
@@ -113,10 +114,11 @@ function drawStats() {
   const p = sessionDiff() * SPEC.YEN_PER_BALL, el = $('dBal'); el.textContent = yen(p) + '円'; el.className = 'num ' + (p > 0 ? 'pos' : p < 0 ? 'neg' : '');
   $('dInv').textContent = fmt(G.invest) + '円'; $('dBalls').textContent = fmt(G.balls) + '発';
   $('hudSpin').textContent = fmt(G.cur);
-  $('bAuto').classList.toggle('on', !!R.data.set.auto && firing);
-  $('bHandle').classList.toggle('active', handleOn);
+  $('bSb').classList.toggle('on', autoMode === 'SB'); $('bSb').textContent = autoMode === 'SB' ? '⏹ 停止' : '🔥 先バレオート';
+  $('bHit').classList.toggle('on', autoMode === 'HIT'); $('bHit').textContent = autoMode === 'HIT' ? '⏹ 停止' : '⚡ 当りオート';
+  $('bHandle').classList.toggle('active', autoMode === 'HOLD');
   $('endBox').style.display = phase === 'END' ? 'block' : 'none';
-  if (phase === 'NORMAL' && !spinning && !holds.length && !firing && !handleOn) lcdStatus(G.spins ? '' : 'STANDBY', G.spins ? '' : '長押しハンドルか自動で開始');
+  if (phase === 'NORMAL' && !spinning && !autoMode) lcdStatus(G.spins ? '' : 'STANDBY', G.spins ? '' : '長押しハンドルかオートで開始');
   else if (phase === 'END') lcdStatus('COMPLETE', '今日はここまでです');
   else lcdStatus('');
   setBusy();
@@ -137,23 +139,49 @@ function spend(cost) {
   R.add('profit', -cost * SPEC.YEN_PER_BALL);
   rateBalls += cost; if (rateBalls >= SPEC.BALLS_PER_1K) { rateBalls -= SPEC.BALLS_PER_1K; wobble(); }
 }
-function addHold() {
-  if (holds.length >= 4) return false;
-  spend(SPEC.BALLS_PER_1K / rateNow);
-  let s = null;
-  if (forceNext) { s = forceNext(); forceNext = null; }
-  holds.push(s || GSpec.drawNormal(rnd));
-  return true;
-}
-
-// ---- 打つ（1秒に約1.67発。入賞はその日の回転率で） ----
-function fireTick(dtMs) {
-  const on = (firing || handleOn) && phase === 'NORMAL';
-  if (!on || holds.length >= 4) return;
+// ---- 1回転を引く（リコリコと同じく、何も起きない回転は一瞬で終わる） ----
+function drawSpin() {
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
-  acc += dtMs * speed() * (100 / 60000) * (rateNow / SPEC.BALLS_PER_1K);
-  while (acc >= 1 && holds.length < 4) { acc -= 1; addHold(); }
-  if (holds.length >= 4) acc = 0;
+  spend(SPEC.BALLS_PER_1K / rateNow);
+  let s = null; if (forceNext) { s = forceNext(); forceNext = null; }
+  s = s || GSpec.drawNormal(rnd);
+  G.spins++; G.cur++; R.add('spins', 1);
+  const hit = s.k === 'zoro';                       // 演出の記録は、見せなかった回転（当りオートで飛ばした分）も数える
+  if (s.hold) R.stat('play', s.hold, hit);
+  s.yokoku.forEach(id => R.stat('play', id, hit));
+  if (s.reach) R.stat('play', s.reach, hit);
+  if (s.tenpai === 7) R.stat('play', 't7', hit);
+  return s;
+}
+// 見せる回転（先バレ）：当たり・CHARGE・予告・ノーマル以外のリーチ・色のついた保留
+const isSb = (s) => s.k !== 'miss' || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || !!s.hold;
+let autoMode = null, autoTimer = null, holdTimer = null;   // autoMode：HOLD（長押し）／SB（先バレオート）／HIT（当りオート）
+function randomMiss() { const a = 1 + Math.floor(rnd() * 9); let b; do { b = 1 + Math.floor(rnd() * 9); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 9), false); setReel(2, b, false); }
+function spinVisual(on) { if (on) roll([0, 1, 2]); else stopRoll(); }
+function startAuto(mode) {
+  if (phase !== 'NORMAL' || spinning) return;
+  clearInterval(autoTimer); autoMode = mode; spinVisual(true); lcdStatus(''); drawStats();
+  autoTimer = setInterval(() => {
+    if (phase !== 'NORMAL' || spinning) return;
+    const n = mode === 'HIT' ? 14 : mode === 'SB' ? 5 : 2;
+    for (let i = 0; i < n; i++) {
+      const s = drawSpin();
+      if (s.k !== 'miss' || (mode !== 'HIT' && isSb(s))) {
+        clearInterval(autoTimer); autoTimer = null; stopRoll();
+        if (s.k !== 'miss' && mode !== 'HOLD') autoMode = null;        // 当たったらオートは止める
+        spinNormal(s).then(() => { drawAll(); if (autoMode === mode && phase === 'NORMAL') startAuto(mode); else if (!spinning) { spinVisual(false); randomMiss(); } });
+        return;
+      }
+    }
+    $('hudSpin').textContent = fmt(G.cur); $('dCur').textContent = fmt(G.cur);
+  }, mode === 'HOLD' ? 60 : 36);
+}
+async function oneSpin() {
+  if (phase !== 'NORMAL' || spinning) return;
+  if (autoMode) stopAuto();
+  const s = drawSpin();
+  if (isSb(s)) { await spinNormal(s); drawAll(); return; }
+  spinVisual(true); await new Promise(r => setTimeout(r, 110)); spinVisual(false); randomMiss(); drawAll();
 }
 
 // =========================================================================
@@ -172,13 +200,14 @@ async function yakuDrop(mode, opt = {}) {
 const isHot = (e) => e && e.r >= .7;
 async function spinNormal(s) {
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
-  G.spins++; G.cur++; R.add('spins', 1);
   Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
+  const hand = s.yokoku.find(id => id === 'y_hand' || id === 'y_hand2');
+  if (hand) await yokoku(hand, s);                 // 先バレ：玉が入った瞬間に手が落ちる
   roll([0, 1, 2]);
   if (s.hold && s.hold !== 'h_flash') S('holdUp', { h_blue: 'blue', h_green: 'green', h_purple: 'blue', h_red: 'red', h_gold: 'gold', h_rb: 'sp' }[s.hold] || 'blue');
-  const base = holds.length >= 2 ? 1700 : 3800;
+  const base = 1400;
   let dropped = false;
-  for (const id of s.yokoku) { const d = await yokoku(id, s); if (d) dropped = true; }
+  for (const id of s.yokoku) { if (id === hand) continue; const d = await yokoku(id, s); if (d) dropped = true; }
   if (s.k === 'charge') {
     await wait(base * 0.5); setReel(0, s.digits[0]); await wait(260); setReel(2, s.digits[2]); await wait(260); setReel(1, s.digits[1]);
     await wait(300);
@@ -191,11 +220,6 @@ async function spinNormal(s) {
     await wait(base * 0.55); setReel(0, s.digits[0], false); await wait(base * 0.15); setReel(2, s.digits[2], false); await wait(base * 0.18); setReel(1, s.digits[1], false); S('stop');
   }
   stopRoll(); Fx.clear(); Fx.bg(null); smallReels(false); bigFx(false);
-  const hit = s.k === 'zoro';
-  if (s.hold) R.stat('play', s.hold, hit);
-  s.yokoku.forEach(id => R.stat('play', id, hit));
-  if (s.reach) R.stat('play', s.reach, hit);
-  if (s.tenpai === 7) R.stat('play', 't7', hit);
   spinning = false;
   if (s.k === 'zoro') await bonusZoro(s, dropped);
   else if (s.k === 'charge') await bonusCharge(s);
@@ -221,8 +245,7 @@ async function yokoku(id, s) {
   if (id === 'y_hand' || id === 'y_hand2') {
     Yaku.tint(id === 'y_hand2' ? 'red' : 'orange');
     await yakuDrop('hand', { low: id === 'y_hand2' });
-    Fx.word('喰MAXハンド', { cls: 'sm', y: 84 });
-    await wait(900); Fx.clear(); await Yaku.rise(380); Yaku.tint(null); return false;
+    await wait(650); await Yaku.rise(320); Yaku.tint(null); return false;
   }
   if (id === 'y_mask' || id === 'y_mask2') {
     bigFx(true); hideReels(true); Fx.bg('bg_mask_close'); S('puchun'); await wait(900);
@@ -256,7 +279,7 @@ async function reach(s) {
   const art = SP_ART[id] || {};
   if (!re.sp) {            // ロング・キャラ：背景を変えて名前を出す
     Fx.bg('bg_swirl'); Fx.word(re.name.replace(/^.*（|）$/g, ''), { cls: 'title', y: 24, flash: true }); Fx.word(re.name.split('（')[0], { cls: 'xs', y: 36 });
-    await wait(3600); Fx.clear();
+    await wait(2400); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     bigFx(true);
     if (art.band) { Fx.band(art.band); S('slash'); await wait(1600); Fx.clear(); }
@@ -264,7 +287,7 @@ async function reach(s) {
     Fx.bg(art.bg || 'bg_fire'); smallReels(true);
     Fx.word(re.name.replace(/^.*（|）$/g, ''), { cls: 'title', y: 40, flash: true, shake: true }); Fx.word(re.name.split('（')[0], { cls: 'xs', y: 54 });
     S('judge');
-    await wait(re.sp === 2 ? 5200 : 3800); Fx.clear();
+    await wait(re.sp === 2 ? 3600 : 2600); Fx.clear();
     Fx.word('決着', { cls: 'title', y: 44 }); await waitPush(900); Fx.clear();
   }
   if (hit) {
@@ -288,8 +311,8 @@ async function bonusZoro(s, dropped) {
   Fx.flash('#fff', 400, 1); await wait(700); Yaku.rise(); Fx.higan(false);
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
-  Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(2200); Fx.clear();
-  pay(1500); await bonusCounter(0, 1500, 2600);
+  Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(1600); Fx.clear();
+  pay(1500); await bonusCounter(0, 1500, 1500);
   // ---- ジャッジメント ----
   const j = s.judge, op = ALL[j.op];
   Fx.bg('bg_judge_kaneki'); S('puchun'); await wait(600);
@@ -300,7 +323,7 @@ async function bonusZoro(s, dropped) {
   if (prem === 'jp_lamp') { $('cab').classList.add('lampRed'); S('alarm'); }
   if (prem === 'jp_rl') Fx.word('ルーレット 右 → 左', { cls: 'xs', y: 84 });
   if (prem === 'jp_all') Fx.word('ルーレット 全部 クロナ＆ナシロ', { cls: 'xs', y: 84 });
-  await wait(1700);
+  await wait(1100);
   Fx.word('ボタンで決着', { cls: 'xs', y: 84 });
   await waitPush(1100, { vcon: prem === 'jp_vcon' });
   $('cab').classList.remove('lampRed'); Fx.clear();
@@ -345,7 +368,7 @@ async function bonusCharge(s) {
 }
 function afterBonus() {
   phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
-  if (phase === 'END') { firing = false; holds = []; }
+  if (phase === 'END') stopAuto();
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
 }
 
@@ -357,7 +380,7 @@ async function rush(startDisp, chains) {
   phase = 'RUSH'; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   Fx.bg('bg_swirl'); Fx.bloom(); Fx.word('HYPER喰種RUSH', { cls: 'title', y: 40, flash: true, shake: true }); S('rushStart');
-  await wait(2000); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
+  await wait(1500); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
     let s = null; if (forceNext && forceNext.rush) { s = forceNext.rush(); forceNext = null; }
@@ -391,7 +414,7 @@ async function spinRush(s) {
       await wait(re.sp ? 3400 : 1900);
       if (re.sp) { Fx.clear(); Fx.word('決着', { cls: 'title', y: 44 }); await waitPush(800); }
     }
-  } else await wait(1100);
+  } else await wait(450);
   Fx.clear();
   if (s.hit) { await yakuDrop('hand', { col: '#ff2a2a' }); }
   smallReels(false); Fx.bg('bg_swirl');
@@ -428,20 +451,12 @@ async function rushEnd() {
   const total = RS.total, chains = RS.chains;
   G.maxOne = Math.max(G.maxOne, total); R.max('maxTotal', total);
   if (typeof Hall !== 'undefined') Hall.rushDone(total, chains, RS.loops);
-  if (R.data.set.auto) firing = false;          // 自動の時はリザルトで止める
   bigFx(true); hideReels(true); Fx.bg('bg_fire'); S('result');
   Fx.add(`<div class="h">RESULT</div><div class="n num">${fmt(total)}</div><div class="s">${chains}連　喰MAXループ ${RS.loops}回</div><div class="s">ボタンで閉じる</div>`, 'res');
   await waitPush(0, { manual: true });          // リザルトは押すまで閉じない
   resultClose = false; Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); hideReels(false); afterBonus();
 }
 
-// ---- 1つずつ回すループ ----
-async function loop() {
-  for (;;) {
-    if (phase === 'NORMAL' && holds.length && !spinning) { await spinNormal(holds.shift()); continue; }
-    await new Promise(r => setTimeout(r, 60));
-  }
-}
 
 // =========================================================================
 // データのタブ
@@ -587,7 +602,7 @@ function sample(kind, pred, tries = 3e6) {
 function queue(maker, label) {
   if (!testMode) return toast('先にテストモードを ON にしてください');
   if (phase !== 'NORMAL') return toast('通常時に使えます');
-  forceNext = maker; closeAll(); addHold(); toast(label + ' を次の1回転に入れました');
+  stopAuto(); forceNext = maker; closeAll(); oneSpin(); toast(label);
 }
 const want = () => testWant === 'hit' ? 'zoro' : testWant === 'miss' ? 'miss' : (rnd() < .5 ? 'zoro' : 'miss');
 function testMenu() {
@@ -643,14 +658,14 @@ function press() {      // 右下のボタン
   if (pushWaiter) pushWaiter(); else if (skipNow) skipNow();
 }
 function bind() {
-  // 長押しハンドル
+  // 長押しハンドル（単押し＝1回転、押し続けると連続で回る）
   const h = $('bHandle');
-  const on = (e) => { e.preventDefault(); S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); handleOn = true; drawStats(); };
-  const off = () => { if (!handleOn) return; handleOn = false; drawStats(); };
+  const on = (e) => { e.preventDefault(); S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); if (phase !== 'NORMAL' || spinning) return; if (autoMode) stopAuto(); oneSpin(); clearTimeout(holdTimer); holdTimer = setTimeout(() => startAuto('HOLD'), 320); };
+  const off = () => { clearTimeout(holdTimer); if (autoMode === 'HOLD') stopAuto(); };
   h.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.addEventListener(ev, off));
-  $('bOne').onclick = () => { S('unlock'); if (phase !== 'NORMAL') return; if (!addHold()) toast('保留がいっぱいです'); drawAll(); };
-  $('bAuto').onclick = () => { S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); firing = !firing; R.data.set.auto = firing; R.flush(); drawStats(); toast(firing ? '自動で打ちます（リザルトで止まります）' : '自動を止めました'); };
-  $('bSkip').onclick = () => { if (skipNow) skipNow(); };
+  $('bOne').onclick = () => { S('unlock'); oneSpin(); };
+  $('bSb').onclick = () => { S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); if (autoMode === 'SB') stopAuto(); else startAuto('SB'); };
+  $('bHit').onclick = () => { S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); if (autoMode === 'HIT') stopAuto(); else startAuto('HIT'); };
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   $('lcd').onclick = () => { if (pushWaiter) return; if (skipNow) skipNow(); };
@@ -681,11 +696,11 @@ function bind() {
   window.addEventListener('keydown', (e) => {
     if (e.code !== 'Space' || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     e.preventDefault(); if (pushWaiter) return press();
-    if (!e.repeat && phase === 'NORMAL') { handleOn = true; drawStats(); }
+    if (!e.repeat && phase === 'NORMAL' && !spinning) { if (autoMode) stopAuto(); oneSpin(); clearTimeout(holdTimer); holdTimer = setTimeout(() => startAuto('HOLD'), 320); }
   });
-  window.addEventListener('keyup', (e) => { if (e.code === 'Space') { handleOn = false; drawStats(); } });
+  window.addEventListener('keyup', (e) => { if (e.code === 'Space') { clearTimeout(holdTimer); if (autoMode === 'HOLD') stopAuto(); } });
   window.addEventListener('pagehide', () => R.flush());
-  document.addEventListener('visibilitychange', () => { if (document.hidden) { handleOn = false; R.flush(); } });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (autoMode === 'HOLD') stopAuto(); R.flush(); } });
 }
 function start() {
   R.load();
@@ -693,16 +708,12 @@ function start() {
   if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: G.cur, hits: 0, rushes: 0, maxOne: 0, sday: R.dayOf() }); }
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
   phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
-  firing = false; R.data.set.auto = false;
   newDayRate();
   $('verPill').textContent = APP_VERSION;
   Yaku.mount($('cab')); Fx.preload();
   bind(); drawAll();
-  let last = performance.now();
-  setInterval(() => { const now = performance.now(); fireTick(now - last); last = now; if (!spinning) drawHolds(); }, 100);
   setInterval(() => { drawStats(); }, 500);
   setInterval(() => { R.flush(); if (typeof Hall !== 'undefined') Hall.sync(); }, 1000);
-  loop();
 }
-function stopAuto() { firing = false; handleOn = false; try { drawStats(); } catch (e) {} }
+function stopAuto() { clearInterval(autoTimer); autoTimer = null; clearTimeout(holdTimer); autoMode = null; try { if (!spinning && phase === 'NORMAL') { spinVisual(false); randomMiss(); } drawStats(); } catch (e) {} }
 document.addEventListener('DOMContentLoaded', start);

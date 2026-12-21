@@ -116,7 +116,7 @@ const Yaku = (() => {
   // 手の光の色（null で消す）。画像は増やさず、色をかける
   const TINT = {
     red: 'sepia(1) saturate(9) hue-rotate(-50deg) brightness(.95) drop-shadow(0 0 10px #ff2a2a)',
-    orange: 'sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.1) drop-shadow(0 0 10px #ff8a1a)',
+    orange: 'sepia(1) saturate(8) hue-rotate(-28deg) brightness(1) drop-shadow(0 0 10px #ff6a1a)',
     green: 'sepia(1) saturate(4) hue-rotate(70deg) brightness(1.05) drop-shadow(0 0 10px #2bff7a)',
     blue: 'sepia(1) saturate(4) hue-rotate(170deg) brightness(1.05) drop-shadow(0 0 10px #3aa0ff)',
     pink: 'sepia(1) saturate(5) hue-rotate(-75deg) brightness(1.1) drop-shadow(0 0 10px #ff3ad0)',
