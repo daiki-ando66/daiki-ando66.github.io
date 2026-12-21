@@ -153,20 +153,23 @@ function drawSpin() {
   if (s.tenpai === 7) R.stat('play', 't7', hit);
   if (s.drop == null) s.drop = decideDrop(s);
   if (s.drop) R.stat('play', 'drop_' + dropCustom(), hit);
+  if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) R.stat('play', 'suri', s.rush);   // すり抜け（手が落ちない図柄揃い）→ RUSH
   return s;
 }
 // ---- 先役物落下（保留入賞時＝玉が入った瞬間に手が落ちる）。実機の「通常時 先役物落下カスタム」 ----
 //   解析（超デカ超一撃ver）：OFF／25%／50%／99%／EX（RUSH突入大当り濃厚）。信頼度＝落ちたときに図柄揃いになる割合
-//   図柄揃いのうち落ちる割合（DROP_SHARE）は解析に無いので推定。ハズレで落ちる割合は「信頼度が解析の値になる」ように逆算する
+//   図柄揃いはほぼ手が落ちる（97%）。落ちない「すり抜け」は 3% だけで、すり抜けは RUSH 確定（作者の決め）
+//     → RUSH なしの図柄揃いは必ず落ちる、RUSH ありは 94% で落ちる（0.5×100% + 0.5×94% = 97%）
+//   ハズレで落ちる割合は「信頼度が解析の値になる」ように逆算する
 //   喰種CHARGE では落とさない。見せ方だけの抽選なので、当たる確率・RUSH・出玉は変わらない
 const DROP_CUSTOM = { off: { name: 'OFF' }, p25: { name: '25%', r: 0.25 }, p50: { name: '50%', r: 0.50 }, p99: { name: '99%', r: 0.99 }, ex: { name: 'EX', r: 1, ex: 1 } };
-const DROP_SHARE = 0.5;
+const DROP_SHARE = 0.97, SURI_RUSH = 0.06;          // 図柄揃いで落ちる割合／RUSH の当たりで落ちない割合
 const dropCustom = () => (DROP_CUSTOM[R.data.set.drop] ? R.data.set.drop : 'p50');
 function decideDrop(s) {
   const c = DROP_CUSTOM[dropCustom()];
   if (!c.r || s.k === 'charge') return false;
-  if (c.ex) return s.k === 'zoro' && !!s.rush && rnd() < DROP_SHARE;
-  if (s.k === 'zoro') return rnd() < DROP_SHARE;
+  if (c.ex) return s.k === 'zoro' && !!s.rush && rnd() >= SURI_RUSH;
+  if (s.k === 'zoro') return !s.rush || rnd() >= SURI_RUSH;
   return rnd() < SPEC.ZORO * DROP_SHARE * (1 - c.r) / c.r / (1 - SPEC.ZORO - SPEC.CHARGE);
 }
 // 見せる回転（先バレオートで止まる）：当たり・先役物落下・予告・ノーマル以外のリーチ・紫以上の保留
@@ -515,7 +518,7 @@ function paneEnshutsu() {
   let s = head + simCtl;
   GSpec.GROUPS.forEach(g => {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
-    if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); });
+    if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); }); if (g.id === 'yokoku') s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' });
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
     if (g.id === 'judge') s += tr({ id: 'c_up', name: '喰種CHARGE 昇格', r: SPEC.CHARGE_UP, note: '約0.5%' });
     if (g.id === 'rreach') s += tr({ id: 'loop', name: '喰MAXループ（1回以上）', r: SPEC.LOOP });
@@ -534,7 +537,7 @@ function runSim(n) {
     const m = Math.min(CH, n - done);
     for (let i = 0; i < m; i++) {
       const s = GSpec.drawNormal(rnd), hit = s.k === 'zoro';
-      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); if (s.drop) add('drop_' + dropCustom(), hit);
+      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); if (s.drop) add('drop_' + dropCustom(), hit); if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) add('suri', s.rush);
       if (hit) { add(s.judge.op, s.rush); if (s.judge.prem) add(s.judge.prem, s.rush); }
       if (s.k === 'charge') add('c_up', s.up);
       if (i % 7 === 0) { const r = GSpec.drawRush(rnd); if (r.hold) add(r.hold, r.hit); if (r.reach) add(r.reach, r.hit); if (r.hit) add('loop', GSpec.drawRushPay(rnd).loops > 0); }
