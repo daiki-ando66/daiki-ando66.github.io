@@ -189,6 +189,7 @@ async function oneSpin() {
 // =========================================================================
 async function yakuDrop(mode, opt = {}) {
   await Yaku.drop(mode, () => {
+    if (opt.rb) Fx.bg('bg_rainbow');         // 当たりの落下：着地の瞬間に虹の背景
     S('gashan'); Fx.flash(opt.col || '#ff3030', 320, .7); Fx.shake(2);
     if (opt.low) setTimeout(() => S('alarm'), 120);
   });
@@ -219,7 +220,7 @@ async function spinNormal(s) {
   } else {
     await wait(base * 0.55); setReel(0, s.digits[0], false); await wait(base * 0.15); setReel(2, s.digits[2], false); await wait(base * 0.18); setReel(1, s.digits[1], false); S('stop');
   }
-  stopRoll(); Fx.clear(); Fx.bg(null); smallReels(false); bigFx(false);
+  stopRoll(); Fx.clear(); if (s.k !== 'zoro') Fx.bg(null); smallReels(false); bigFx(false);   // 当たりは虹の背景のまま BONUS へ
   spinning = false;
   if (s.k === 'zoro') await bonusZoro(s, dropped);
   else if (s.k === 'charge') await bonusCharge(s);
@@ -274,7 +275,7 @@ async function reach(s) {
   if (id === 'r_zenkai') {
     bigFx(true); Fx.bg('bg_swirl'); Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); S('fanfare');
     for (let i = 0; i < 14; i++) { const d = 1 + (i % 9); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
-    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff' }); await wait(600); return true;
+    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1 }); await wait(600); return true;
   }
   const art = SP_ART[id] || {};
   if (!re.sp) {            // ロング・キャラ：背景を変えて名前を出す
@@ -292,7 +293,7 @@ async function reach(s) {
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
-    await yakuDrop('all', { col: '#fff' }); Fx.bloom(); S('hit', true);
+    await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.bloom(); S('hit', true);
     smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
     return true;
   }
@@ -307,8 +308,8 @@ function firstHit(charge) { G.hits++; R.add(charge ? 'charges' : 'hits', 1); R.m
 async function bonusCounter(from, to, ms) { await Fx.count($('bonusNow'), from, to, ms / speed()); }
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
-  if (!dropped) { await yakuDrop('all', { col: '#fff' }); S('hit', true); }
-  Fx.flash('#fff', 400, 1); await wait(700); Yaku.rise(); Fx.higan(false);
+  if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
+  Fx.flash('#fff', 400, 1); await wait(900); Yaku.rise(); Fx.higan(false);
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
   Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(1600); Fx.clear();
@@ -357,7 +358,7 @@ async function bonusCharge(s) {
   pay(300); await bonusCounter(0, 300, 1800);
   R.stat('play', 'c_up', s.up);
   if (s.up) {
-    Fx.clear(); await yakuDrop('all', { col: '#fff' }); Fx.glass(); await wait(500); Fx.clear(); Fx.bloom(); Fx.higan(true, 'rb');
+    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.glass(); await wait(500); Fx.clear(); Fx.bloom(); Fx.higan(true, 'rb');
     Fx.word('昇格！', { cls: 'title rb', y: 30 }); S('fanfare'); await wait(900);
     Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
@@ -367,6 +368,7 @@ async function bonusCharge(s) {
   } else { await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
+  Fx.setNormal(Fx.normal === 'bg_bar' ? 'bg_bar_touka' : 'bg_bar');   // ステージチェンジ（当たりのたびに入れ替え。信頼度には関係なし）
   phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
   if (phase === 'END') stopAuto();
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
@@ -416,7 +418,7 @@ async function spinRush(s) {
     }
   } else await wait(450);
   Fx.clear();
-  if (s.hit) { await yakuDrop('hand', { col: '#ff2a2a' }); }
+  if (s.hit) { await yakuDrop('hand', { col: '#fff', rb: 1 }); }
   smallReels(false); Fx.bg('bg_swirl');
   setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll(); await wait(350);
   if (s.hold) R.stat('play', s.hold, s.hit); if (s.reach) R.stat('play', s.reach, s.hit);
@@ -710,7 +712,7 @@ function start() {
   phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
   newDayRate();
   $('verPill').textContent = APP_VERSION;
-  Yaku.mount($('cab')); Fx.preload();
+  Yaku.mount($('cab')); Fx.preload(); Fx.bg(null);
   bind(); drawAll();
   setInterval(() => { drawStats(); }, 500);
   setInterval(() => { R.flush(); if (typeof Hall !== 'undefined') Hall.sync(); }, 1000);

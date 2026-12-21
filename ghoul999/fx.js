@@ -1,6 +1,6 @@
 // =========================================================================
 // fx.js（g1.0）: 液晶の演出（見せ方だけ。抽選・出玉には関わらない）
-//   ・Fx.bg       ：液晶の背景を切り替える（画像の名前 or null＝ふだん）
+//   ・Fx.bg       ：液晶の背景を切り替える（画像の名前 or null＝通常時のステージ。Fx.setNormal で変える）
 //   ・Fx.slam     ：画像を大きく叩きつける（光と揺れつき）
 //   ・Fx.word     ：文字を叩きつける（画像の無いリーチ名など）
 //   ・Fx.band     ：横長の画像を帯で出す（上下は同じ絵をぼかして敷く）
@@ -16,12 +16,14 @@ const Fx = (() => {
   const layer = () => $('fxl');
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
-  const PRE = ['bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
+  const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
     't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
-  let bgNow = null;
+  let bgNow = null, normal = 'bg_bar';
+  function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
   function bg(name) {
+    name = name || normal;              // null＝通常時の背景（ステージ）
     if (name === bgNow) return;
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
@@ -86,5 +88,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { preload, bg, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
+  return { preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
 })();
