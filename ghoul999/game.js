@@ -798,7 +798,7 @@ function paneSpec() {
 
 
 // =========================================================================
-// テストメニュー（パスワード 0218。テスト中は財布・記録・ホールに書かない）
+// テストメニュー（公開までパスワードなし。テスト中は財布・記録・ホールに書かない）
 // =========================================================================
 let testSnap = null, testWant = 'any';
 function setTest(on) {
@@ -911,7 +911,7 @@ function bind() {
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
-  $('bTpOk').onclick = () => { if ($('tpIn').value === '0218') { $('testGate').style.display = 'none'; $('testSet').style.display = ''; testMenu(); } else toast('パスワードが違います'); };
+  testMenu();                                   // 公開まではパスワードなしで開いておく
   $('bTest').onclick = () => setTest(!testMode);
   $('gsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || typeof GS === 'undefined') return; const [fn, arg] = b.dataset.gs.split(':'); GS.unlock(); GS[fn](arg === undefined ? undefined : (isNaN(+arg) ? arg : +arg)); };
   $('testBox').onclick = (e) => {
