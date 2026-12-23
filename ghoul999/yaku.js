@@ -35,7 +35,8 @@ const Yaku = (() => {
     el.body = mk('img', 'ykPart', 'img/yaku_body.webp');
     el.head = mk('img', 'ykPart', 'img/yaku_head.webp');
     el.hand = mk('img', 'ykPart ykHand', 'img/yaku_hand.webp');
-    el.box.append(el.body, el.head, el.hand);
+    el.eye = mk('div', 'ykPart ykEye');                    // 赫眼：顔の画像の目（374,405）に重ねる赤い光
+    el.box.append(el.body, el.head, el.eye, el.hand);
     // 寝そべった胴体は枠の下、関節つきの役物は枠の上
     const frame = cab.querySelector('.cabFrame');
     cab.insertBefore(el.rest, frame);
@@ -47,6 +48,7 @@ const Yaku = (() => {
     const Sw = { x: p.wx - p.s * (c * dx - sn * dy), y: p.wy - p.s * (sn * dx + c * dy) };   // 袖の玉が (wx,wy) に来るように首を置く
     place(el.body, S, Sw, p.r, p.s, p.fx);
     place(el.head, H, Sw, p.ha, p.s * p.hk, 1);
+    place(el.eye, H, Sw, p.ha, p.s * p.hk, 1);
     place(el.hand, J, hq || { x: p.wx, y: p.wy }, HAND_ROT, p.k, 1);
     const rest = p.rest > .5;
     el.body.style.opacity = rest ? 0 : 1;
@@ -113,6 +115,27 @@ const Yaku = (() => {
       requestAnimationFrame(step);
     });
   }
+  // 赫眼が光る（ms だけ。0 で消す）
+  function eye(ms = 900) { el.eye.classList.remove('on'); void el.eye.offsetWidth; if (ms > 0) { el.eye.classList.add('on'); clearTimeout(eye.t); eye.t = setTimeout(() => el.eye.classList.remove('on'), ms); } }
+  // 金属音の時：役物ごと小さく揺れる（落ちない）
+  function jolt() {
+    const t0 = performance.now(), seq = [[0, 4], [-3, -2], [2, 1], [-1, 0], [0, 0]];
+    const step = () => { const i = Math.floor((performance.now() - t0) / 40); if (i >= seq.length) { el.box.style.transform = ''; return; } el.box.style.transform = `translate(${seq[i][0]}px,${seq[i][1]}px)`; requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  // 弱落下：手が少しだけ下がって戻る（ガコッ）
+  function twitch(down = 70, ms = 320) {
+    if (state !== 'up') return Promise.resolve();
+    return new Promise((res) => {
+      const t0 = performance.now();
+      const step = () => {
+        const t = cl((performance.now() - t0) / ms), y = t < .3 ? (t / .3) ** 2 : 1 - ((t - .3) / .7) ** .6;
+        apply(UP, { x: UP.wx, y: UP.wy + down * y });
+        if (t < 1) requestAnimationFrame(step); else { apply(UP); res(); }
+      };
+      requestAnimationFrame(step);
+    });
+  }
   // 手の光の色（null で消す）。画像は増やさず、色をかける
   const TINT = {
     red: 'sepia(1) saturate(9) hue-rotate(-50deg) brightness(.95) drop-shadow(0 0 10px #ff2a2a)',
@@ -123,5 +146,5 @@ const Yaku = (() => {
     rb: 'saturate(1.4) drop-shadow(0 0 12px #fff)'
   };
   function tint(c) { el.hand.style.filter = c ? (TINT[c] || '') : ''; el.hand.classList.toggle('rb', c === 'rb'); }
-  return { mount, drop, rise, tint, get state() { return state; }, FALL };
+  return { mount, drop, rise, tint, jolt, twitch, eye, get state() { return state; }, FALL };
 })();

@@ -83,8 +83,21 @@
   #hud b { font-size:1.35em; }
   #rushBox, #bonusBox { position:absolute; right:3%; bottom:2.2%; z-index:7; text-align:right; display:none; text-shadow:0 1px 4px #000,0 0 8px #000; font-weight:900; }
   #lcd.rush #rushBox { display:block; } #lcd.rush #hud, #lcd.bonus #hud { display:none; } #lcd.bonus #bonusBox { display:block; }
-  #rushBox .l { font-size:min(3.2cqh,4.6cqw); color:#ffd0d8; } #rushBox .l b { font-size:1.7em; color:#fff; }
-  #rushBox .t { font-size:min(3.6cqh,5cqw); color:var(--gold); }
+  #rushBox { left:3%; right:3%; bottom:2%; display:none; align-items:flex-end; justify-content:space-between; }
+  #lcd.rush #rushBox { display:flex; }
+  #rushBox .rl { display:flex; align-items:baseline; gap:4px; color:#ffd0d8; font-size:min(3.4cqh,4.8cqw); }
+  #rushBox .rl b { font-size:min(13cqh,19cqw); line-height:.9; color:#fff; font-family:"Times New Roman",serif; font-style:italic; text-shadow:0 0 10px #ff1a3c,0 0 24px #e11d48,0 3px 0 #300; }
+  #rushBox .rl.last b { color:#ffe27a; animation:tenp .5s ease-in-out infinite; }
+  #rushBox .rr { text-align:right; }
+  #rushBox .rc { font-size:min(3.2cqh,4.6cqw); color:#ffd0d8; }
+  #rushMode { pointer-events:auto; padding:1px 8px; border-radius:999px; border:1px solid #ff8aa0; background:#000a; }
+  #rushBox .t { font-size:min(4.4cqh,6.2cqw); color:var(--gold); font-family:"Times New Roman",serif; font-style:italic; }
+  .fx.cnt { left:0; right:0; top:50%; transform:translateY(-50%); text-align:center; font-family:"Times New Roman",serif; font-style:italic; font-weight:900; font-size:min(30cqh,42cqw); color:#fff; text-shadow:0 0 16px #e11d48,0 0 40px #e11d48,0 5px 0 #300; animation:cntIn .25s ease-out both; }
+  @keyframes cntIn { from { transform:translateY(-50%) scale(1.8); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
+  .fx.white { inset:0; background:#fff; animation:infraF 1.3s ease-out both; }
+  @keyframes infraF { 0% { opacity:1; } 30% { opacity:1; } 100% { opacity:0; } }
+  .fx.rbf { inset:0; background:conic-gradient(from 0deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); mix-blend-mode:screen; animation:rbF 1.1s ease-out both; }
+  @keyframes rbF { 0% { opacity:.95; } 100% { opacity:0; } }
   #bonusBox { font-size:min(4.4cqh,6cqw); color:var(--gold); font-family:"Times New Roman",serif; font-style:italic; }
   #lcdStatus { position:absolute; left:0; right:0; top:68%; text-align:center; z-index:8; pointer-events:none; transition:opacity .3s; }
   #lcdStatus b { display:block; font-size:min(7cqh,10cqw); letter-spacing:.06em; text-shadow:0 0 12px #e11d48,0 2px 0 #000; }
@@ -151,6 +164,9 @@
   .ykRest { position:absolute; left:0; top:0; width:122.56%; transform-origin:0 0; z-index:3; pointer-events:none; }
   .ykBox { position:absolute; inset:0; z-index:8; pointer-events:none; }
   .ykPart { position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:0 0; }
+  .ykEye { opacity:0; pointer-events:none; background:radial-gradient(circle at 40.96% 37.22%, #fff 0, #ff2a2a 1.2%, rgba(255,0,0,.75) 2.4%, rgba(255,0,0,.25) 5%, rgba(255,0,0,0) 9%); transition:opacity .08s; mix-blend-mode:screen; }
+  .ykEye.on { opacity:1; animation:eyeP .18s ease-in-out 4; }
+  @keyframes eyeP { 50% { opacity:.55; } }
   .ykHand.rb { animation:handRb .7s linear infinite; }
   @keyframes handRb { 0% { filter:sepia(1) saturate(5) hue-rotate(0deg) drop-shadow(0 0 10px #fff); } 100% { filter:sepia(1) saturate(5) hue-rotate(360deg) drop-shadow(0 0 10px #fff); } }
 
@@ -182,6 +198,13 @@
   #btnWrap.pressed, #btnWrap:active { transform:translateY(4px) scale(.93); filter:brightness(.85); }
   #btnWrap.push { animation:pushPulse .5s ease-in-out infinite; }
   @keyframes pushPulse { 50% { transform:scale(1.07); box-shadow:0 0 0 4px #2a0a14, 0 6px 0 #000, 0 0 34px #ff3a5c; } }
+  #btnWrap.lever { background:radial-gradient(circle at 50% 35%,#e9ff7a,#a6c80f 55%,#3c4a00); border-color:#f0ffb0; box-shadow:0 0 0 4px #1d2400, 0 6px 0 #000, 0 0 18px rgba(198,232,26,.6); }
+  #btnWrap.lever span { color:#132000; text-shadow:none; font-size:14px; }
+  #btnWrap.blurW { animation:blurV .06s linear infinite; box-shadow:0 0 0 4px #1d2400, 0 0 30px 8px #fff !important; }
+  #btnWrap.blurR { animation:blurV .05s linear infinite; background:radial-gradient(circle at 50% 35%,#ff9a9a,#e11d48 55%,#4a0010) !important; box-shadow:0 0 0 4px #2a0a14, 0 0 36px 10px #ff1a1a !important; }
+  @keyframes blurV { 0% { transform:translate(-2px,1px) rotate(-2deg); } 50% { transform:translate(2px,-1px) rotate(2deg); } 100% { transform:translate(-1px,0); } }
+  #lcd.freeze #lcdIn { filter:brightness(.25) saturate(.4); transition:filter .08s; }
+  #lcd.freeze .reel { animation-play-state:paused !important; }
   #btnWrap.vcon { background:conic-gradient(#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); border-color:#fff; animation:spin 1.4s linear infinite; }
   #btnWrap.vcon span { animation:spin 1.4s linear infinite reverse; }
 
@@ -238,7 +261,7 @@
         <div id="reels"><div class="reel" id="r0">1</div><div class="reel" id="r1">5</div><div class="reel" id="r2">9</div></div>
         <div id="holds"></div>
         <div id="hud"><b class="num" id="hudSpin">0</b> 回転</div>
-        <div id="rushBox"><div class="l">残り <b class="num" id="rushLeft">5</b> 回転　<span id="rushChain">1</span>連</div><div class="t">TOTAL <span class="num" id="rushTotal">0</span></div></div>
+        <div id="rushBox"><div class="rl"><span>残り</span><b class="num" id="rushLeft">5</b></div><div class="rr"><div class="rc"><span id="rushChain">1</span>連　<span id="rushMode" title="タップでモードを変える">デフォルト</span></div><div class="t">TOTAL <span class="num" id="rushTotal">0</span></div></div></div>
         <div id="bonusBox"><span class="num" id="bonusNow">0</span> / <span class="num" id="bonusMax">3000</span></div>
         <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドルか自動で開始</span></div>
         <div id="fxl"></div>
@@ -316,8 +339,25 @@
   <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
   <div class="set"><h4>🔊 音</h4>
     <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
+    <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
+    <div class="tgrid" id="gsRow">
+      <button data-gs="drop:n">手の落下（通常）</button><button data-gs="drop:hi">手の落下（高音）</button>
+      <button data-gs="drop:lo">手の落下（低音＝濃厚）</button><button data-gs="dropAll">全部落下</button>
+      <button data-gs="clank">金属音</button><button data-gs="twitch">弱落下</button>
+      <button data-gs="glint">手の点滅</button><button data-gs="lever:w">レバブル（白）</button>
+      <button data-gs="lever:r">レバブル（赤）</button><button data-gs="vcon">V-コン</button>
+      <button data-gs="infra">インパクトフラッシュ</button><button data-gs="lize">リゼ</button>
+      <button data-gs="chain">鎖（巻く）</button><button data-gs="chainBreak">鎖（切れる）</button>
+      <button data-gs="judgeHit">ジャッジメント（入り）</button><button data-gs="judgeWin">ジャッジメント（勝ち）</button>
+      <button data-gs="judgeLose">ジャッジメント（負け）</button><button data-gs="eye">赫眼</button>
+      <button data-gs="rTick">RUSH 回転</button><button data-gs="count:3">カウント</button>
+      <button data-gs="rHit">RUSH 当たり</button><button data-gs="uwanose">上乗せ</button>
+      <button data-gs="last">LAST</button><button data-gs="scream">月山絶叫</button>
+      <button data-gs="rainbow">虹フラッシュ</button>
+    </div>
   </div>
   <div class="set"><h4>⏩ 演出の速さ</h4><div class="seg" id="speedRow"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button data-sp="10">×10</button></div></div>
+  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button><button data-rm="tsuki">月山絶叫</button></div><p class="dim">デフォルト：赫眼が光れば当たり／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり／月山絶叫：絶叫のあと虹なら当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
   <div class="set"><h4>✋ 先役物落下カスタム</h4><div class="seg" id="dropRow"><button data-dc="off">OFF</button><button data-dc="p25">25%</button><button data-dc="p50">50%</button><button data-dc="p99">99%</button><button data-dc="ex">EX</button></div><p class="dim">玉が入った瞬間に手が落ちる信頼度（図柄揃いになる割合）。図柄揃いは97%で手が落ちます。落ちない当たり（すり抜け）は RUSH 確定。EX は落ちたら RUSH 突入の当たり濃厚。喰種CHARGE では落ちません。</p></div>
   <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="1">自動で押す</button></div><p class="dim">「自動で押す」は約1秒で押します。リザルトは押すまで閉じません。</p></div>
   <div class="set"><h4>🧪 テストメニュー</h4>
@@ -334,12 +374,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g1.0g"></script>
-<script src="studio.js?v=g1.0g"></script>
-<script src="sound.js?v=g1.0g"></script>
-<script src="fx.js?v=g1.0g"></script>
-<script src="yaku.js?v=g1.0g"></script>
-<script src="game.js?v=g1.0g"></script>
-<script src="hall-link.js?v=g1.0g"></script>
+<script src="spec.js?v=g1.1b"></script>
+<script src="studio.js?v=g1.1b"></script>
+<script src="sound.js?v=g1.1b"></script>
+<script src="gsound.js?v=g1.1b"></script>
+<script src="fx.js?v=g1.1b"></script>
+<script src="yaku.js?v=g1.1b"></script>
+<script src="game.js?v=g1.1b"></script>
+<script src="hall-link.js?v=g1.1b"></script>
 </body>
 </html>
