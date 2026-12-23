@@ -101,6 +101,7 @@ function reachTxt(on) { $('reachTxt').classList.toggle('on', !!on && Fx.showWord
 function smallReels(on) { $('lcd').classList.toggle('small', !!on); }
 function bigFx(on) { document.body.classList.toggle('bigfx', !!on); }
 function hideReels(on) { $('lcd').classList.toggle('hideReels', !!on); }
+function clean(on) { $('lcd').classList.toggle('clean', !!on); }      // 絵だけ見せる（図柄・保留・数字・RUSHの表示を消す）
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 function setBusy() { document.body.classList.toggle('busy', phase === 'BONUS' || phase === 'RUSH' || phase === 'RESULT'); }
 function drawHolds() {
@@ -235,8 +236,8 @@ async function oneSpin() {
 // =========================================================================
 async function yakuDrop(mode, opt = {}) {
   await Yaku.drop(mode, () => {
-    if (opt.rb) Fx.bg('bg_rainbow');         // 全落ち：着地の瞬間に虹（宇宙）の背景
-    if (opt.omedeto) Fx.bg('c_omedeto');     // RUSH の手落ち：着地の瞬間に「おめでとう」（手が上がるまで）
+    if (opt.rb) { Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
+    if (opt.omedeto) { Fx.bg('c_omedeto'); Fx.clear(); clean(true); }    // RUSH の手落ち：「おめでとう」だけ（手が上がるまで）
     if (opt.glass) Fx.glass();               // 手が落ちて画面が割れる
     if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
     Fx.flash(opt.snd === 'lo' || opt.low ? '#ff0000' : (opt.col || '#ff3030'), 320, .75); Fx.shake(2);
@@ -387,7 +388,8 @@ let chargeSkip = false;
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
   if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
-  Fx.flash('#fff', 400, 1); await wait(900); Yaku.rise(); Fx.higan(false);
+  Fx.flash('#fff', 400, 1); await wait(1100); await Yaku.rise(520); Fx.higan(false);
+  smallReels(false); hideReels(false); clean(false); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); Fx.flash('#fff', 260, .6); await wait(1300);   // そろった図柄（虹の背景の上に）
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
   Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(1600); Fx.clear();
@@ -450,6 +452,7 @@ async function bonusCharge(s) {
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
+  clean(false);
   Fx.setNormal(Fx.normal === 'bg_bar' ? 'bg_bar_touka' : 'bg_bar');   // ステージチェンジ（当たりのたびに入れ替え。信頼度には関係なし）
   phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
   if (phase === 'END') stopAuto();
@@ -501,6 +504,7 @@ async function rushAnnounce(when, m) {       // when：'early'（入賞時）／
 async function omedetoDrop() {
   await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
   await wait(1600); await Yaku.rise(450);
+  Fx.bg('bg_swirl'); clean(false);
 }
 async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = true; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
