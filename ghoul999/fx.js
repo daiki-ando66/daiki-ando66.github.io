@@ -74,11 +74,7 @@ const Fx = (() => {
     if (typeof LySound !== 'undefined') LySound.crack();
     return d;
   }
-  function bloom() {
-    const d = add(`<img src="${IMG('bg_higanbana')}" alt="">`, 'bloom');
-    higan(true);
-    return d;
-  }
+  function bloom() { return null; }      // 彼岸花が上から出る演出はやめた（邪魔なので）
   function higan(on, col) {
     const h = $('higan'); if (!h) return;
     h.classList.toggle('on', !!on); h.classList.toggle('rb', col === 'rb');

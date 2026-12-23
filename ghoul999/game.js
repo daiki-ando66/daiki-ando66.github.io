@@ -317,6 +317,8 @@ async function yokoku(id, s) {
     await wait(1700); d.classList.add('out'); Fx.clear(); bigFx(false); focus(false); return false;
   }
   if (id === 'y_hand' || id === 'y_hand2') {        // 変動中の喰MAXハンド落下（約72%。落下音・低音は濃厚）
+    if (s.drop || s._hand) return false;             // この回転でもう手が落ちていたら、もう一度は落とさない
+    s._hand = true;
     await wait(500); Yaku.tint('red');
     await yakuDrop('hand', { snd: id === 'y_hand2' ? 'lo' : 'n' });
     await wait(700); await Yaku.rise(320); Yaku.tint(null); return false;
@@ -358,7 +360,7 @@ async function reach(s) {
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     bigFx(true); focus(true);
     if (art.band) { Fx.band(art.band); S('slash'); await wait(1600); Fx.clear(); }
-    else if ((re.sp === 1 || art.glass) && !s.drop) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
+    else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { const d = Fx.slide(art.cut, { cls: 'zoom' }); S('slash'); await wait(1300); d.remove(); }
     Fx.bg(art.bg || 'bg_fire'); smallReels(true);
     sideTitle(re.name, true);
@@ -369,7 +371,7 @@ async function reach(s) {
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
-    await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.bloom(); S('hit', true);
+    await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true);
     smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
     return true;
   }
@@ -416,7 +418,7 @@ async function bonusZoro(s, dropped) {
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
   if (s.rush) {
-    gs('judgeWin'); await yakuDrop('hand', { glass: 1, col: '#fff' }); await wait(500); Fx.clear(); Yaku.rise(300); Fx.bloom();
+    gs('judgeWin'); await yakuDrop('hand', { glass: 1, col: '#fff' }); await wait(500); Fx.clear(); Yaku.rise(300);
     Fx.word('勝利', { cls: 'title', y: 40 }); await wait(1000); Fx.clear();
     pay(1500); bonusCounter(1500, 3000, 900);
     $('bonusMax').textContent = '7500';
@@ -448,7 +450,7 @@ async function bonusCharge(s) {
   skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up);
   if (s.up) {
-    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear(); Fx.bloom();
+    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear();
     Fx.word('昇格！', { cls: 'title rb', y: 30 }); S('fanfare'); await wait(900);
     Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
@@ -515,7 +517,7 @@ async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = true; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); S('rushStart'); await wait(1600);
-  Fx.bg('bg_swirl'); Fx.bloom(); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1700); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
+  Fx.bg('bg_swirl'); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1700); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
   clean(false);
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
@@ -658,7 +660,7 @@ async function upJudge(ok) {
   return false;
 }
 async function rushBonus(p) {
-  R.add('rushHits', 1); bigFx(true); hideReels(true); Fx.bloom();
+  R.add('rushHits', 1); bigFx(true); hideReels(true);
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 48, power: 2 }); S('stHit');
   await wait(1300); Fx.clear(); Fx.higan(false);
   if (Yaku.state !== 'up') await Yaku.rise();
