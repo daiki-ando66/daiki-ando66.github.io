@@ -484,9 +484,13 @@ function rushPlan(s, m) {
   return o;
 }
 async function rushAnnounce(when, m) {       // when：'early'（入賞時）／'end'（テンパイのあと）　m：この回転の告知の形
-  if (when === 'early' && m === 'lize') {          // リゼ襲来：入賞の瞬間にリゼの目が点滅 → 虹のリゼ（凸当たり）
-    for (let i = 0; i < 2; i++) { Fx.bg('bg_kakugan'); Fx.flash('#ff0000', 160, .8); gs('lize'); await wait(260); Fx.bg('bg_swirl'); await wait(160); }
-    Fx.bg('c_lize_rb'); Fx.flash('#fff', 300, 1); gs('rainbow'); await wait(1600);
+  if (when === 'early' && m === 'lize') {          // リゼ襲来（凸当たり）：入賞の瞬間に
+    hideReels(true);
+    for (let i = 0; i < 4; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(70); }   // 目フラッシュ（2枚を高速で）
+    Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
+    Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
+    gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
+    hideReels(false);
     return;
   }
   if (m === 'def') { Yaku.eye(1600); gs('eye'); await wait(1500); }     // 違和感：役物の金木の目が赤く光る
