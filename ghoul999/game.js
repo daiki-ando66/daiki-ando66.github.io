@@ -78,7 +78,7 @@ function waitPush(autoMs, opt = {}) {
   b.querySelector('span').textContent = opt.vcon ? 'V-コン' : opt.lever ? 'レバー' : 'PUSH';
   const img = opt.noImg ? null : (opt.img || (opt.vcon ? null : opt.lever ? 'btn_lever' : 'btn_push'));
   const lb = img ? Fx.add(`<img src="img/${img}.webp" alt="">`, 'lbtn ' + (/lever/.test(img) ? 'lv' : '')) : null;
-  S('chance');
+  gs('beat');                     // ボタンが出た合図（中立の音。当たりの音は結果が出てから）
   return new Promise(res => {
     let t = null;
     const done = () => { clearTimeout(t); pushWaiter = null; if (lb) lb.remove(); b.classList.remove('push', 'vcon', 'lever'); b.querySelector('span').textContent = 'PUSH'; S('pushOk'); res(); };
@@ -443,7 +443,7 @@ async function bonusZoro(s, dropped) {
   pay(1500); await bonusCounter(0, 1500, 1500);
   // ---- ジャッジメント ----
   const j = s.judge, op = ALL[j.op];
-  Fx.bg('c_judgement'); S('puchun'); Fx.flash('#fff', 300, .8); Fx.shake(2); gs('judgeHit'); gs('chain', 1.2); await wait(2000); Fx.clear(); gs('tension', true);
+  Fx.bg('c_judgement'); S('puchun'); Fx.flash('#fff', 300, .8); Fx.shake(2); gs('chain', 1.2); await wait(2000); Fx.clear(); gs('tension', true);
   Fx.bg('c_judge4'); Fx.flash('#fff', 200, .7); S('slash');
   const prem = j.prem;
   if (prem === 'jp_lamp') { $('cab').classList.add('lampRed'); S('alarm'); }
@@ -493,7 +493,7 @@ async function judgeRoulette(op, prem) {
   show(op); Fx.flash('#fff', 160, .6);
   lit.remove();
   ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark'); d.style.clipPath = `polygon(${J4[k]})`; });
-  gs('judgeHit'); await wait(1000);
+  S('slash'); await wait(1000);          // 相手が決まった音（勝ち負けはまだ）
 }
 // ---- 喰種CHARGE：2R 300個。0.5%で 7500＋RUSH に昇格 ----
 async function bonusCharge(s) {
@@ -580,7 +580,7 @@ async function rush(startDisp, chains) {
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
     let s = null; if (forceNext && forceNext.rush) { s = forceNext.rush(); forceNext = null; }
-    if (!s && testRush) { const T = testRush; let x; do { x = GSpec.drawRush(rnd); } while (x.hit !== !!T.hit || (T.reach && !x.reach)); s = x; if (T.last) RS.left = 1; }
+    if (!s && testRush) { const T = testRush; let x; do { x = GSpec.drawRush(rnd); } while (x.hit !== !!T.hit || (T.reach && !x.reach) || (T.sp && !(x.reach && ALL[x.reach].sp))); s = x; if (T.last) RS.left = 1; }
     s = s || GSpec.drawRush(rnd);
     if (!rushAuto) await waitRushSpin();          // ST 1回転を押すまで待つ
     RS.left--; drawRushBox();                     // 実機どおり、回り始めで残りが減る（最後の回転は「残り0」で LAST）
@@ -610,13 +610,12 @@ function drawCtrl() {
   else { $('bHit').classList.toggle('on', autoMode === 'HIT'); $('bHit').textContent = autoMode === 'HIT' ? '⏹ 停止' : '⚡ 当りオート'; }
   $('bHandle').classList.toggle('active', autoMode === 'HOLD');
 }
-function waitRushSpin() {
+function waitRushSpin() {          // 押すまで待つだけ（レバーは LAST の時だけ）
   return new Promise(r => {
-    const p = waitPush(0, { manual: true, lever: true });          // 液晶にレバーのボタン（どこをタップしても回る）
-    const hint = Fx.word('ボタンか液晶タップで次の回転', { cls: 'xs', y: 27 });
-    rushGo = () => { if (pushWaiter) pushWaiter(); };
+    const hint = Fx.word('ST 1回転・ボタン・液晶タップで回す', { cls: 'xs', y: 27 });
+    const go = () => { hint.remove(); rushGo = null; pushWaiter = null; drawCtrl(); r(); };
+    rushGo = go; pushWaiter = go;
     drawCtrl();
-    p.then(() => { hint.remove(); rushGo = null; drawCtrl(); r(); });
   });
 }
 // 終わりかと思いきや手が落ちる（最後の1回転の当たりだけ。出方は推定）
@@ -636,6 +635,7 @@ function drawRushBox() {
 }
 async function spinRush(s) {
   spinning = true; G.spins++; R.add('spins', 1);
+  if (!s.hit && s.reach && s.digits[0] === 7) { const d = 1 + Math.floor(rnd() * 6); s.digits = [d, d === 1 ? 2 : 1, d]; }   // 7テンパイはガセなし
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
   const T = testRush; testRush = null;
   if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; }
@@ -682,8 +682,13 @@ async function spinRush(s) {
         const gold = s.hit ? rnd() < MAMORU_G_HIT : rnd() < MAMORU_G_MISS;
         hideReels(true); await cut(1); Fx.bg('c_minna'); Fx.flash('#b46bff', 220, .6); await wait(1000);
         await cut(1, 50, 30); Fx.bg(gold ? 'c_mamoru_g' : 'c_mamoru_p'); Fx.flash(gold ? '#ffd54a' : '#b46bff', 260, .8); Fx.shake(gold ? 2 : 1);
-        await waitPush(800, { img: gold ? 'btn_lever_kagune' : 'btn_push' }); hideReels(false);
+        await waitPush(800, { img: gold ? 'btn_lever_kagune' : 'btn_push' });
         R.stat('play', gold ? 'r_mamoru_g' : 'r_mamoru_p', s.hit);
+        Fx.clear();
+        if (s.hit) { await omedetoDrop(); told = true; }              // 押した瞬間に手が落ちる
+        else { Fx.add('', 'blk'); await wait(250); Fx.clear(); }
+        hideReels(false); smallReels(false);
+        setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll();
       }
     }
   } else await wait(last ? 900 : 420);
@@ -710,7 +715,7 @@ async function upNumber(now) {
 }
 async function upJudge(ok) {
   const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
-  await cut(1); Fx.bg('c_uwa_title'); Fx.flash('#fff', 220, .8); gs('judgeHit'); await wait(1200); await cut(1); Fx.bg('c_uwa_bg');    // 上乗せ3000ジャッジ → リゼの背景でカウント
+  await cut(1); Fx.bg('c_uwa_title'); Fx.flash('#fff', 220, .8); gs('beat'); await wait(1200); await cut(1); Fx.bg('c_uwa_bg');    // 上乗せ3000ジャッジ → リゼの背景でカウント
   if (how === 'infra') { Fx.add('', 'white'); gs('infra'); await wait(1200); return true; }
   if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
   if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
@@ -923,7 +928,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
 <h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('dv:1', '発展演出（開眼）→ 当たり', 'rb')}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
-<h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}</div>
+<h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}${btn('x:spHit', 'SP（守りたい）→ 当たり', 'hot')}${btn('x:spMiss', 'SP（守りたい）→ ハズレ')}</div>
 <h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:infra', 'インパクトフラッシュ', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
 <p class="dim">RUSH の項目は、通常時に押すと「図柄揃い → RUSH」も一緒に入り、RUSH の最初の1回転に出ます。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
   document.querySelectorAll('#wantRow button').forEach(b => b.classList.toggle('on', b.dataset.w === testWant));
@@ -934,7 +939,7 @@ function testPick(code) {
   if (t === 'x' || t === 'u') {
     if (!testMode) return toast('先にテストモードを ON にしてください');
     const X = { rushHit: { hit: 1 }, def: { hit: 1, m: 'def', o: { early: true } }, totsu: { hit: 1, m: 'totsu', o: { early: true } }, lize: { hit: 1, m: 'lize', o: { early: true } },
-      tsukiHit: { hit: 1, m: 'tsuki', o: { scream: true, early: false } }, tsukiMiss: { hit: 0, m: 'tsuki', o: { scream: true } },
+      tsukiHit: { hit: 1, m: 'tsuki', o: { scream: true, early: false } }, spHit: { hit: 1, sp: 1, o: { early: false, scream: false, aori: null } }, spMiss: { hit: 0, sp: 1, o: { scream: false, aori: null } }, tsukiMiss: { hit: 0, m: 'tsuki', o: { scream: true } },
       aoriOk: { hit: 1, o: { aori: 'ok', early: false } }, aoriNg: { hit: 0, o: { aori: 'ng' } }, revive: { hit: 1, last: 1, revive: 1, o: { early: false, scream: false, aori: null } }, shuku: { hit: 1 } };
     testRush = t === 'u' ? { hit: 1, o: { early: false }, up: id === 'none' ? null : id, loops: id === 'none' ? 0 : 1 } : X[id];
     if (phase !== 'RUSH') { queue(() => sample('zoro', s => s.rush), '図柄揃い（RUSH）'); }
