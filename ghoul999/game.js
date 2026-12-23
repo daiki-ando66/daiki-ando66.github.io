@@ -235,7 +235,8 @@ async function oneSpin() {
 // =========================================================================
 async function yakuDrop(mode, opt = {}) {
   await Yaku.drop(mode, () => {
-    if (opt.rb) Fx.bg('c_omedeto');          // 当たりの落下：着地の瞬間に「おめでとう」
+    if (opt.rb) Fx.bg('bg_rainbow');         // 全落ち：着地の瞬間に虹（宇宙）の背景
+    if (opt.omedeto) Fx.bg('c_omedeto');     // RUSH の手落ち：着地の瞬間に「おめでとう」（手が上がるまで）
     if (opt.glass) Fx.glass();               // 手が落ちて画面が割れる
     if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
     Fx.flash(opt.snd === 'lo' || opt.low ? '#ff0000' : (opt.col || '#ff3030'), 320, .75); Fx.shake(2);
@@ -482,12 +483,20 @@ function rushPlan(s, m) {
   if (aori) o.aori = s.hit ? (rnd() < AORI_OK * 0.70 / AORI_R ? 'ok' : 'ng') : (rnd() < AORI_OK * 0.30 / (1 - AORI_R) ? 'ok' : 'ng');
   return o;
 }
-async function rushAnnounce(when, m) {       // when：'early'（回転の頭）／'end'（止まる前）　m：この回転の告知の形
-  if (m === 'def') { Yaku.eye(1600); gs('eye'); await wait(1500); }     // 違和感：役物の金木の目が赤く光るだけ（光や揺れは足さない）
-  else if (m === 'totsu') { await yakuDrop('hand', { col: '#fff', snd: 'hi' }); await wait(700); Yaku.rise(300); }
-  else if (m === 'lize') { Fx.bg('c_lize_rb'); Fx.flash('#fff', 260, .9); gs('lize'); gs('rainbow'); await wait(1500); }     // リゼ襲来：虹のリゼ
-  else { Fx.add('', 'rbf'); gs('rainbow'); await wait(900); }
-  Fx.bg('c_omedeto');
+async function rushAnnounce(when, m) {       // when：'early'（入賞時）／'end'（テンパイのあと）　m：この回転の告知の形
+  if (when === 'early' && m === 'lize') {          // リゼ襲来：入賞の瞬間にリゼの目が点滅 → 虹のリゼ（凸当たり）
+    for (let i = 0; i < 2; i++) { Fx.bg('bg_kakugan'); Fx.flash('#ff0000', 160, .8); gs('lize'); await wait(260); Fx.bg('bg_swirl'); await wait(160); }
+    Fx.bg('c_lize_rb'); Fx.flash('#fff', 300, 1); gs('rainbow'); await wait(1600);
+    return;
+  }
+  if (m === 'def') { Yaku.eye(1600); gs('eye'); await wait(1500); }     // 違和感：役物の金木の目が赤く光る
+  if (when === 'end') await wait(600);                                     // テンパイのあと、間を置いて
+  await omedetoDrop();
+}
+// RUSH の当たり：手が落ちるのと同時に「おめでとう」。手が上がるまでそのまま
+async function omedetoDrop() {
+  await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
+  await wait(1600); await Yaku.rise(450);
 }
 async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = true; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
@@ -525,7 +534,14 @@ function drawCtrl() {
   else { $('bHit').classList.toggle('on', autoMode === 'HIT'); $('bHit').textContent = autoMode === 'HIT' ? '⏹ 停止' : '⚡ 当りオート'; }
   $('bHandle').classList.toggle('active', autoMode === 'HOLD');
 }
-function waitRushSpin() { drawCtrl(); return new Promise(r => { rushGo = () => { rushGo = null; r(); }; }); }
+function waitRushSpin() {
+  return new Promise(r => {
+    const p = waitPush(0, { manual: true, lever: true });          // 液晶にレバーのボタン（どこをタップしても回る）
+    rushGo = () => { if (pushWaiter) pushWaiter(); };
+    drawCtrl();
+    p.then(() => { rushGo = null; drawCtrl(); r(); });
+  });
+}
 // 終わりかと思いきや手が落ちる（最後の1回転の当たりだけ。出方は推定）
 const LAST_REVIVE = 0.08;
 async function fakeEnd() {
@@ -557,7 +573,7 @@ async function spinRush(s) {
   if (plan.scream && !told) {
     Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('scream'); await wait(800);
     await waitPush(700); Fx.clear();
-    if (s.hit) { Fx.add('', 'rbf'); gs('rainbow'); Fx.bg('c_omedeto'); told = true; await wait(900); } else { Fx.flash('#000', 500, .7); await wait(500); Fx.clear(); }
+    if (s.hit) { Fx.add('', 'rbf'); gs('rainbow'); await wait(700); await omedetoDrop(); told = true; } else { Fx.flash('#000', 500, .7); await wait(500); Fx.clear(); }
     R.stat('play', 'r_scream', s.hit);
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
@@ -869,7 +885,7 @@ function bind() {
   $('bHit').onclick = () => { S('unlock'); if (phase === 'RUSH') { rushAuto = !rushAuto; drawCtrl(); if (rushAuto && rushGo) rushGo(); return; } if (phase === 'END') return toast('今日はコンプリートに達しました'); if (autoMode === 'HIT') stopAuto(); else startAuto('HIT'); };
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
-  $('lcd').onclick = () => { if (pushWaiter) return; if (skipNow) skipNow(); };
+  $('lcd').onclick = () => { if (pushWaiter) { if (rushGo) rushGo(); return; } if (skipNow) skipNow(); };
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
