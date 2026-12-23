@@ -407,15 +407,19 @@ async function bonusZoro(s, dropped) {
   if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
   // 初当たり：全部落ち（虹の背景）→ 僕は → 喰種 → 虹の背景 → 役物が戻る
   Fx.flash('#fff', 400, 1); await wait(800);
-  Fx.bg('c_boku_card'); Fx.flash('#ff1a3c', 200, .6); S('puchun'); await wait(1000);
-  Fx.bg('bg_fire'); Fx.slam('t_ghoul', { w: 92, y: 50, col: '#ff2a2a', power: 2 }); gs('judgeHit'); await wait(1100); Fx.clear();
+  // 「僕は」「喰種」は1文字ずつ、落ちた役物に隠れない上の帯に出す
+  Fx.bg('bg_blood'); S('puchun');
+  for (const c of ['t_boku1', 't_ha1']) { Fx.clear(); Fx.slam(c, { w: 34, y: 17, power: 1, snd: false }); await wait(480); }
+  Fx.bg('bg_kakugan'); gs('judgeHit');
+  for (const c of ['t_kui', 't_shu']) { Fx.clear(); Fx.slam(c, { w: 46, y: 18, col: '#ff2a2a', power: 2, snd: false }); await wait(520); }
+  Fx.clear();
   Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
   await Yaku.rise(520); Fx.higan(false);
   // 役物が戻ったらすぐ手が落ちて画面が割れる → リゼ → 3000獲得
   await wait(150);
   await yakuDrop('hand', { glass: 1, col: '#fff' });
-  const lz = Fx.slide('c_lize', { cls: 'zoom' }); gs('lize'); await wait(1400);
-  lz.remove(); Fx.clear(); await Yaku.rise(320);
+  Fx.bg('c_lize'); gs('lize'); await wait(1400);          // リゼは動かさずに出す
+  Fx.clear(); await Yaku.rise(320);
   smallReels(false); hideReels(false); clean(false);
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
