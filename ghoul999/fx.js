@@ -17,7 +17,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
@@ -28,9 +28,9 @@ const Fx = (() => {
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
     b.style.backgroundImage = name ? `url(${IMG(name)})` : '';
-    b.classList.toggle('def', !name);
+    b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
     b.style.opacity = 1;
-    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); b.style.opacity = 0; }, 260);
+    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; b.style.opacity = 0; }, 260);
   }
   function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
   function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }
@@ -69,7 +69,7 @@ const Fx = (() => {
     return d;
   }
   function glass() {
-    const d = add('', 'glass'); d.style.backgroundImage = `url(${IMG('bg_break')})`;
+    const d = add('', 'glass'); d.style.backgroundImage = `url(${IMG('fx_glass')})`; d.style.mixBlendMode = 'normal';
     flash('#fff', 200, 1); shake(2);
     if (typeof LySound !== 'undefined') LySound.crack();
     return d;
