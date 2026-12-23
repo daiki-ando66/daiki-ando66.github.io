@@ -17,7 +17,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
@@ -49,11 +49,14 @@ const Fx = (() => {
     if (typeof LySound !== 'undefined' && o.snd !== false) LySound.shot(1);
     return d;
   }
+  // 文字は基本出さない（展開は絵・光・音で分かるように）。確かめる時だけ設定で表示する。光・揺れはそのまま
+  let showWords = false;
   function word(text, o = {}) {
-    const d = add(`<span>${text}</span>`, 'word ' + (o.cls || ''));
-    d.style.top = (o.y == null ? 50 : o.y) + '%';
     if (o.flash) flash(o.col || '#fff', 260, .7);
     if (o.shake) shake(1);
+    if (!showWords) return document.createElement('div');
+    const d = add(`<span>${text}</span>`, 'word ' + (o.cls || ''));
+    d.style.top = (o.y == null ? 50 : o.y) + '%';
     return d;
   }
   function band(name, o = {}) {
@@ -88,5 +91,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
+  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
 })();
