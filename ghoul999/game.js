@@ -339,6 +339,7 @@ async function yokoku(id, s) {
 }
 
 // ---- リーチ（返り値：役物が全部落ちたら true） ----
+const KAKUGO = 0.4;       // 喰種クライマックスSP のうち「覚悟の証明」から入る割合（推定）
 const SP_ART = {          // リーチの見せ方：背景・入り方
   r_yamori: { band: 't_climax', bg: 'bg_fire' }, r_amon: { band: 't_climax', bg: 'bg_fire' },
   r_hankaku: { glass: 1, bg: 'bg_fire' }, r_fukoroshi: { glass: 1, bg: 'bg_space1' },
@@ -359,6 +360,14 @@ async function reach(s) {
     await wait(2400); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     bigFx(true); focus(true);
+    // 覚悟の証明：出たら喰種クライマックスSP へ発展（解析）。当たり・ハズレに同じ割合で付けるので、クライマックスの信頼度は変わらない
+    if ((id === 'r_yamori' || id === 'r_amon') && (s._kakugo || rnd() < KAKUGO)) {
+      hideReels(true); Fx.bg('c_miushinawanai'); Fx.flash('#fff', 260, .8); S('puchun'); await wait(1100);
+      Fx.bg('bg_kakugan'); Yaku.eye(900); gs('eye'); await wait(700);
+      Fx.bg('bg_blood'); Fx.flash('#fff', 180, 1); Fx.shake(2); await wait(220);
+      Fx.bg('c_kakugo'); gs('judgeHit'); await wait(1500); hideReels(false);
+      R.stat('play', 'r_kakugo', hit);
+    }
     if (art.band) { Fx.band(art.band); S('slash'); await wait(1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { const d = Fx.slide(art.cut, { cls: 'zoom' }); S('slash'); await wait(1300); d.remove(); }
@@ -396,7 +405,12 @@ let chargeSkip = false;
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
   if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
-  Fx.flash('#fff', 400, 1); await wait(1100); await Yaku.rise(520); Fx.higan(false);
+  // 初当たり：全部落ち（虹の背景）→ 僕は → 喰種 → 虹の背景 → 役物が戻る
+  Fx.flash('#fff', 400, 1); await wait(800);
+  Fx.bg('c_boku_card'); Fx.flash('#ff1a3c', 200, .6); S('puchun'); await wait(1000);
+  Fx.bg('bg_fire'); Fx.slam('t_ghoul', { w: 92, y: 50, col: '#ff2a2a', power: 2 }); gs('judgeHit'); await wait(1100); Fx.clear();
+  Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
+  await Yaku.rise(520); Fx.higan(false);
   smallReels(false); hideReels(false); clean(false); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); Fx.flash('#fff', 260, .6); await wait(1300);   // そろった図柄（虹の背景の上に）
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
@@ -729,6 +743,7 @@ function paneEnshutsu() {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
     if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); }); if (g.id === 'yokoku') { s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' }); s += tr({ id: 'snd_hi', name: '落下音・高音', r: R_HI, note: '推定' }); s += tr({ id: 'snd_lo', name: '落下音・低音', r: 1, note: '当たり濃厚' }); for (const k in TEASE) s += tr({ id: 'tz_' + k, name: `前ぶれ：${TEASE[k].name}（→ 手が落ちる）`, r: TEASE[k].r, note: k === 'twitch' ? '前作の値' : '' }); }
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
+    if (g.id === 'reach') s += tr({ id: 'r_kakugo', name: '覚悟の証明（→ 喰種クライマックスSP）', r: null, note: 'クライマックスと同じ' });
     if (g.id === 'rreach') { s += tr({ id: 'r_aori', name: '赫眼あおり', r: AORI_R }); s += tr({ id: 'r_aori_ok', name: '赫眼あおり（成功）', r: 0.70 }); s += tr({ id: 'r_aori_ng', name: '赫眼あおり（失敗）', r: 0.46 }); s += tr({ id: 'r_revive', name: '終わりかと思いきや手が落ちる（LAST）', r: 1 }); s += tr({ id: 'r_scream', name: '月山絶叫（月山絶叫モード）', r: TSUKI_R }); }
     if (g.id === 'judge') s += tr({ id: 'c_up', name: '喰種CHARGE 昇格', r: SPEC.CHARGE_UP, note: '約0.5%' });
     if (g.id === 'rreach') s += tr({ id: 'loop', name: '喰MAXループ（1回以上）', r: SPEC.LOOP });
@@ -851,7 +866,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">役物（いますぐ）</h4><div class="tgrid">${btn('a:hand', '手だけ落ちる')}${btn('a:all', '全部落ちる')}</div>
 <h4 style="margin:10px 0 6px">予告・リーチの結果</h4><div class="seg" id="wantRow"><button data-w="any">どちらでも</button><button data-w="hit">当たり</button><button data-w="miss">ハズレ</button></div>
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
-<h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}</div>
+<h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('kk:r_yamori', '覚悟の証明 → ヤモリ', 'hot')}${btn('kk:r_amon', '覚悟の証明 → 亜門', 'hot')}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
 <h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}</div>
 <h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:infra', 'インパクトフラッシュ', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
@@ -880,6 +895,7 @@ function testPick(code) {
   if (t === 'y') { const k = e.r >= 1 ? 'zoro' : want(); return queue(() => sample(k, s => s.yokoku.includes(id)), name); }
   if (t === 'r') { const k = e.r >= 1 ? 'zoro' : want(); return queue(() => sample(k, s => s.reach === id), name); }
   if (t === 'j') return queue(() => sample('zoro', s => s.judge && s.judge.op === id && !s.judge.prem && (testWant === 'any' || s.rush === (testWant === 'hit'))), name);
+  if (t === 'kk') { const k = want(); return queue(() => { const x = sample(k, q => q.reach === id); x._kakugo = true; return x; }, '覚悟の証明'); }
   if (t === 'jp') return queue(() => sample('zoro', s => s.judge && s.judge.prem === id), name);
 }
 

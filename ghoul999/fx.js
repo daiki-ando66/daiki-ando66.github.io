@@ -17,7 +17,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
