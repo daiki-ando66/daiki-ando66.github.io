@@ -76,7 +76,7 @@ function wait(ms) {
 function waitPush(autoMs, opt = {}) {
   const b = $('btnWrap'); b.classList.add('push'); if (opt.vcon) b.classList.add('vcon'); if (opt.lever) b.classList.add('lever');
   b.querySelector('span').textContent = opt.vcon ? 'V-コン' : opt.lever ? 'レバー' : 'PUSH';
-  const img = opt.img || (opt.vcon ? null : opt.lever ? 'btn_lever' : 'btn_push');
+  const img = opt.noImg ? null : (opt.img || (opt.vcon ? null : opt.lever ? 'btn_lever' : 'btn_push'));
   const lb = img ? Fx.add(`<img src="img/${img}.webp" alt="">`, 'lbtn ' + (/lever/.test(img) ? 'lv' : '')) : null;
   S('chance');
   return new Promise(res => {
@@ -270,9 +270,9 @@ async function entryDrop(s) {
   $('lcd').classList.add('freeze');                     // 一瞬すべてが止まる（無音）
   await wait(s.dropSnd === 'lo' ? 420 : 240);
   $('lcd').classList.remove('freeze');
-  await yakuDrop('hand', { snd: s.dropSnd || 'n' });
-  await wait(s.dropSnd === 'lo' ? 1000 : 650);
-  await Yaku.rise(300);
+  await yakuDrop('hand', { snd: s.dropSnd || 'n', glass: 1 });
+  await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
+  Fx.bg(null); await Yaku.rise(300);
 }
 async function spinNormal(s) {
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
@@ -436,11 +436,6 @@ async function bonusZoro(s, dropped) {
   yakuTone(null); Fx.clear();
   Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
   await Yaku.rise(520); Fx.higan(false);
-  // 役物が戻ったらすぐ手が落ちて画面が割れる → リゼ → 3000獲得
-  await wait(150);
-  await yakuDrop('hand', { col: '#fff' });
-  Fx.bg('c_lize_hit'); Fx.flash('#fff', 200, 1); Fx.shake(2); gs('lize'); await wait(1500);   // 結晶を割ってリゼ（割れは絵に入っている）
-  Fx.clear(); await Yaku.rise(320);
   smallReels(false); hideReels(false); clean(false);
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
@@ -454,7 +449,8 @@ async function bonusZoro(s, dropped) {
   if (prem === 'jp_lamp') { $('cab').classList.add('lampRed'); S('alarm'); }
   await wait(800);
   await judgeRoulette(j.op, prem);
-  if (j.op === 'j_shachi') { await cut(1); Fx.clear(); Fx.bg('c_shachi'); Fx.flash('#fff', 220, .9); Fx.shake(2); S('slash'); await wait(1400); }
+  const OPC = { j_shachi: 'c_shachi', j_yamori: 'c_unknown_blond', j_ayato: 'c_ayato_cut' }[j.op];
+  if (OPC) { await cut(1); Fx.clear(); Fx.bg(OPC); Fx.flash('#fff', 220, .9); Fx.shake(2); S('slash'); await wait(1400); }
   else { await wait(500); }
   // 7500 を鎖で縛って PUSH
   await cut(1); Fx.clear(); Fx.bg('c_7500'); const ch = Fx.add('', 'chain'); gs('chain', 1.2); await wait(700);
@@ -464,15 +460,17 @@ async function bonusZoro(s, dropped) {
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
   if (s.rush) {
-    gs('judgeWin'); await yakuDrop('hand', { glass: 1, col: '#fff' }); await wait(450); Fx.clear();
-    await cut(2); Fx.bg('c_kakusei'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); Yaku.rise(300); await wait(1300);   // 覚醒
+    gs('judgeWin'); await yakuDrop('hand', { col: '#fff' }); $('bonusBox').classList.add('fallOut'); await wait(700);   // 手が落ちて、払い出しの数字ごと枠の外へ
+    Fx.clear(); Fx.bg('c_lize_hit'); Fx.flash('#fff', 240, 1); Fx.shake(2); gs('lize'); await wait(1300);
+    $('bonusBox').classList.remove('fallOut'); Yaku.rise(300);
+    Fx.slam('n_3000', { w: 116, y: 50 }); S('plus'); await wait(900); Fx.clear();
     pay(1500); bonusCounter(1500, 3000, 900);
     $('bonusMax').textContent = '7500';
     Fx.slam('n_4500', { w: 116, y: 50 }); S('plus'); await wait(1000); Fx.clear();
     pay(1500); bonusCounter(3000, 4500, 900);
     Fx.slam('n_6000', { w: 116, y: 50 }); S('plus'); await wait(1000); Fx.clear();
     pay(1500); bonusCounter(4500, 6000, 900);
-    Fx.clear(); Fx.bg('c_7500'); Fx.flash('#ffd54a', 300, .9); Fx.shake(2); S('ud'); await wait(1900);
+    Fx.slam('logo_7500', { w: 132, y: 50, power: 2 }); S('ud'); await wait(1900);
     pay(1500); await bonusCounter(6000, 7500, 1200);
     Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
@@ -511,7 +509,7 @@ async function bonusCharge(s) {
   if (s.up) {
     Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear();
     Fx.word('昇格！', { cls: 'title rb', y: 30 }); S('fanfare'); await wait(900);
-    Fx.bg('c_7500'); Fx.flash('#ffd54a', 300, .9); S('ud'); $('bonusMax').textContent = '7500';
+    Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
     await bonusCounter(300, 7500, 2400); Yaku.rise(); Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
@@ -574,7 +572,7 @@ async function omedetoDrop() {
   Fx.bg('bg_swirl'); clean(false);
 }
 async function rush(startDisp, chains) {
-  phase = 'RUSH'; rushAuto = true; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
+  phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); S('rushStart'); await wait(1600);
   Fx.bg('bg_swirl'); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1700); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
@@ -600,7 +598,7 @@ async function rush(startDisp, chains) {
 // RUSH の操作：ST 1回転／RUSHオート（5回転のショートなのでスキップは無し）
 //   RUSHオートは、赫眼あおり・月山絶叫が出た回転で止まる。LAST はレバーで回す
 // =========================================================================
-let rushAuto = true, rushGo = null;
+let rushAuto = false, rushGo = null;
 let testRush = null, testUp = null, testLoops = null;     // テスト用：{ hit, m（告知の形）, o（rushPlan の上書き）, revive, up（上乗せの見せ方）, loops }
 function drawCtrl() {
   const R2 = phase === 'RUSH';
@@ -645,8 +643,8 @@ async function spinRush(s) {
   let told = false;
   Fx.clear(); Fx.bg('bg_swirl'); smallReels(false);
   if (last) {                                    // 最後の1回転：レバーで回す
-    hideReels(true); Fx.word('LAST', { cls: 'title gold', y: 50 }); Fx.flash('#ffd54a', 380, .8); gs('last'); await wait(700);
-    Fx.word('レバーで回す', { cls: 'xs', y: 64 }); await waitPush(700, { lever: true }); Fx.clear(); hideReels(false);
+    hideReels(true); Fx.slam('t_last', { w: 92, y: 46, power: 2, snd: false }); gs('last'); await wait(900);
+    await waitPush(700, { lever: true }); Fx.clear(); hideReels(false);
   }
   gs('rTick'); roll([0, 1, 2]);
   // 回転の頭：保留・一発告知
@@ -712,13 +710,13 @@ async function upNumber(now) {
 }
 async function upJudge(ok) {
   const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
-  Fx.bg('bg_fire'); Fx.slam('t_uwanose', { w: 110, y: 46, power: 1, snd: false }); gs('judgeHit'); await wait(1000); Fx.clear();    // 上乗せ3000ジャッジのタイトル
+  await cut(1); Fx.bg('c_uwa_title'); Fx.flash('#fff', 220, .8); gs('judgeHit'); await wait(1200); await cut(1); Fx.bg('c_uwa_bg');    // 上乗せ3000ジャッジ → リゼの背景でカウント
   if (how === 'infra') { Fx.add('', 'white'); gs('infra'); await wait(1200); return true; }
   if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
   if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
   const silent = how === 'silent', dropAt = how === 'count' && ok ? 1 + Math.floor(rnd() * 3) : 0;   // 何カウント目で落ちるか
-  for (let n = 3; n >= 1; n--) {
-    const c = Fx.add(`<img src="img/d${n}.webp" alt="">`, 'cnt'); if (!silent) gs('count', n);
+  for (let n = 4; n >= 1; n--) {     // 4 は LAST
+    const c = Fx.add(`<img src="img/${n === 4 ? 'cnt3' : n === 3 ? 'cnt2' : n === 2 ? 'cnt1' : 't_last_neon'}.webp" alt="">`, 'cnt' + (n === 1 ? ' last' : '')); if (!silent) gs('count', n);
     Yaku.jolt();
     await wait(560);
     if (dropAt && 4 - n === dropAt) { c.remove(); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
@@ -753,10 +751,12 @@ async function rushEnd() {
   const total = RS.total, chains = RS.chains;
   G.maxOne = Math.max(G.maxOne, total); R.max('maxTotal', total);
   if (typeof Hall !== 'undefined') Hall.rushDone(total, chains, RS.loops);
-  bigFx(true); hideReels(true); Fx.bg('bg_fire'); S('result');
-  Fx.add(`<div class="h">RESULT</div><div class="n num">${fmt(total)}</div><div class="s">${chains}連　喰MAXループ ${RS.loops}回</div><div class="s">ボタンで閉じる</div>`, 'res');
-  await waitPush(0, { manual: true });          // リザルトは押すまで閉じない
-  resultClose = false; Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); hideReels(false); afterBonus();
+  bigFx(true); hideReels(true); clean(true);
+  await cut(1); Fx.bg('c_bonus_end'); Fx.flash('#fff', 220, .7); S('end'); await wait(1600);     // BONUS 終了
+  await cut(1); Fx.bg('c_result'); S('result');                                                  // リザルト（白い絵に回数と獲得を重ねる）
+  Fx.add(`<div class="rb1">× ${chains}</div><div class="rb2">${total}</div>`, 'res2');
+  await waitPush(0, { manual: true, noImg: true });          // リザルトは押すまで閉じない（液晶にボタンの絵は出さない）
+  resultClose = false; Fx.clear(); Fx.bg(null); clean(false); lcdMode(null); bigFx(false); hideReels(false); afterBonus();
 }
 
 
@@ -985,7 +985,7 @@ function bind() {
   $('bHit').onclick = () => { S('unlock'); if (phase === 'RUSH') { rushAuto = !rushAuto; drawCtrl(); if (rushAuto && rushGo) rushGo(); return; } if (autoMode === 'HIT') stopAuto(); else startAuto('HIT'); };
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
-  $('lcd').onclick = () => { if (pushWaiter) { if (rushGo) rushGo(); return; } if (skipNow) skipNow(); };
+  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (skipNow) skipNow(); };   // 液晶のどこをタップしてもボタンを押したことに
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
@@ -1003,6 +1003,7 @@ function bind() {
   $('cstopRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.chargeStop = b.dataset.cst === 'on'; R.flush(); drawSet(); };
   $('cskipRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.cskip = b.dataset.cs === 'on'; R.flush(); drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
+  $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
   $('dropRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.drop = b.dataset.dc; R.flush(); drawSet(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
