@@ -50,7 +50,7 @@ const Fx = (() => {
     return d;
   }
   // 文字は基本出さない（展開は絵・光・音で分かるように）。確かめる時だけ設定で表示する。光・揺れはそのまま
-  let showWords = false;
+  let showWords = true;                 // 素材がそろうまでは出す（設定で切り替え）
   function word(text, o = {}) {
     if (o.flash) flash(o.col || '#fff', 260, .7);
     if (o.shake) shake(1);

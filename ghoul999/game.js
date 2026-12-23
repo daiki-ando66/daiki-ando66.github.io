@@ -100,6 +100,11 @@ function lcdStatus(a, b) { $('stTitle').textContent = a || ''; $('stSub').textCo
 function reachTxt(on) { $('reachTxt').classList.toggle('on', !!on && Fx.showWords); }   // 文字を出さない時は図柄の点滅だけ
 function smallReels(on) { $('lcd').classList.toggle('small', !!on); }
 function bigFx(on) { document.body.classList.toggle('bigfx', !!on); }
+function sideTitle(name, big) {
+  const m = name.match(/^(.*?)（(.*)）$/), main = m ? m[2] : name, sub = m ? m[1] : '';
+  Fx.word(main, { cls: 'title side', flash: true, shake: !!big });
+  if (sub) Fx.word(sub, { cls: 'xs side2' });
+}
 function hideReels(on) { $('lcd').classList.toggle('hideReels', !!on); }
 function clean(on) { $('lcd').classList.toggle('clean', !!on); }      // 絵だけ見せる（図柄・保留・数字・RUSHの表示を消す）
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
@@ -259,7 +264,6 @@ async function entryDrop(s) {
   await wait(s.dropSnd === 'lo' ? 420 : 240);
   $('lcd').classList.remove('freeze');
   await yakuDrop('hand', { snd: s.dropSnd || 'n' });
-  Fx.higan(true);                                       // 落ちたら、この回転の間は彼岸花が赤く光る
   await wait(s.dropSnd === 'lo' ? 1000 : 650);
   await Yaku.rise(300);
 }
@@ -345,7 +349,7 @@ async function reach(s) {
   }
   const art = SP_ART[id] || {};
   if (!re.sp) {            // ロング・キャラ：背景を変えて名前を出す
-    Fx.bg('bg_swirl'); Fx.word(re.name.replace(/^.*（|）$/g, ''), { cls: 'title', y: 24, flash: true }); Fx.word(re.name.split('（')[0], { cls: 'xs', y: 36 });
+    Fx.bg('bg_swirl'); sideTitle(re.name);
     await wait(2400); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     bigFx(true);
@@ -353,7 +357,7 @@ async function reach(s) {
     else if (re.sp === 1 || art.glass) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }
     if (art.cut) { const d = Fx.slide(art.cut, { cls: 'zoom' }); S('slash'); await wait(1300); d.remove(); }
     Fx.bg(art.bg || 'bg_fire'); smallReels(true);
-    Fx.word(re.name.replace(/^.*（|）$/g, ''), { cls: 'title', y: 40, flash: true, shake: true }); Fx.word(re.name.split('（')[0], { cls: 'xs', y: 54 });
+    sideTitle(re.name, true);
     S('judge');
     await wait(re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
@@ -409,7 +413,7 @@ async function bonusZoro(s, dropped) {
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
   if (s.rush) {
     gs('judgeWin'); await yakuDrop('hand', { glass: 1, col: '#fff' }); await wait(500); Fx.clear(); Yaku.rise(300); Fx.bloom();
-    Fx.word('勝利', { cls: 'title', y: 40 }); await wait(1000); Fx.clear(); Fx.higan(true, 'rb');
+    Fx.word('勝利', { cls: 'title', y: 40 }); await wait(1000); Fx.clear();
     pay(1500); bonusCounter(1500, 3000, 900);
     $('bonusMax').textContent = '7500';
     Fx.slam('n_4500', { w: 116, y: 50 }); S('plus'); await wait(1000); Fx.clear();
@@ -440,7 +444,7 @@ async function bonusCharge(s) {
   skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up);
   if (s.up) {
-    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear(); Fx.bloom(); Fx.higan(true, 'rb');
+    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear(); Fx.bloom();
     Fx.word('昇格！', { cls: 'title rb', y: 30 }); S('fanfare'); await wait(900);
     Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
@@ -594,15 +598,16 @@ async function spinRush(s) {
     else { Fx.flash('#000', 300, .6); Fx.bg('bg_swirl'); await wait(250); }
     Fx.clear(); R.stat('play', 'r_aori', s.hit); R.stat('play', 'r_aori_' + plan.aori, s.hit);
   }
-  if (s.reach) {
+  if (told && plan.m === 'lize') {                // リゼ襲来の凸当たり：テンパイの煽りはせず、そのまま揃える
+    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); stopRoll(); await wait(500);
+  } else if (s.reach) {
     const re = ALL[s.reach];
     await wait(500); setReel(0, s.digits[0]); setReel(2, s.digits[2]); reachTxt(true); S('reach');
     await wait(500); reachTxt(false);
     if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
       if (re.sp) { Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); smallReels(true); Fx.bg('bg_fire'); }   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
-      Fx.word(re.name.replace(/（.*）/, ''), { cls: 'title', y: re.sp ? 40 : 26, flash: true });
-      const m = re.name.match(/（(.*)）/); if (m) Fx.word(m[1], { cls: 'sm', y: re.sp ? 54 : 38 });
+      sideTitle(re.name, !!re.sp);
       await wait(re.sp ? 3000 : 1600);
       if (re.sp) { Fx.clear(); const lb = s.hit && rnd() < 0.3 ? 'w' : null; if (lb) await doLever(lb); Fx.word('決着', { cls: 'title', y: 44 }); await waitPush(800, { lever: true }); }
     }
@@ -923,6 +928,7 @@ function bind() {
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
   testMenu();                                   // 公開まではパスワードなしで開いておく
+  Fx.showWords = R.data.set.words !== false;     // 起動の時から設定どおりに
   $('bTest').onclick = () => setTest(!testMode);
   $('gsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || typeof GS === 'undefined') return; const [fn, arg] = b.dataset.gs.split(':'); GS.unlock(); GS[fn](arg === undefined ? undefined : (isNaN(+arg) ? arg : +arg)); };
   $('testBox').onclick = (e) => {
