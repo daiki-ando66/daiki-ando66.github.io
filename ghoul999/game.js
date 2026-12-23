@@ -380,7 +380,9 @@ function firstHit(charge) { G.hits++; R.add(charge ? 'charges' : 'hits', 1); R.m
 // =========================================================================
 // 図柄揃い：HYPER喰種BONUS（3000）→ 途中でジャッジメント → 勝てば 7500＋RUSH
 // =========================================================================
-async function bonusCounter(from, to, ms) { await Fx.count($('bonusNow'), from, to, ms / speed()); }
+async function bonusCounter(from, to, ms, skip) { await Fx.count($('bonusNow'), from, to, ms / speed(), skip); }
+// 喰種CHARGE を飛ばす：液晶をタップ（設定で「自動で飛ばす」も）。昇格の時は 300 の払い出しだけ飛ばして、昇格は見せる
+let chargeSkip = false;
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
   if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
@@ -430,8 +432,12 @@ async function bonusZoro(s, dropped) {
 async function bonusCharge(s) {
   phase = 'BONUS'; firstHit(true); setBusy(); drawHolds();
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '300'; $('bonusNow').textContent = '0';
+  chargeSkip = !!R.data.set.cskip;
+  const prev = skipNow; skipNow = () => { chargeSkip = true; };
   Fx.bg('bg_swirl'); Fx.slam('t_ghoul', { w: 78, y: 44, col: '#ff2a2a' }); Fx.word('CHARGE', { cls: 'gold', y: 78 }); S('stHit');
-  pay(300); await bonusCounter(0, 300, 1800);
+  const hint = Fx.word('タップでスキップ', { cls: 'xs', y: 90 });
+  pay(300); await bonusCounter(0, 300, 1800, () => chargeSkip);
+  skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up);
   if (s.up) {
     Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear(); Fx.bloom(); Fx.higan(true, 'rb');
@@ -441,7 +447,7 @@ async function bonusCharge(s) {
     await bonusCounter(300, 7500, 2400); Yaku.rise(); Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
-  } else { await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
+  } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
   Fx.setNormal(Fx.normal === 'bg_bar' ? 'bg_bar_touka' : 'bg_bar');   // ステージチェンジ（当たりのたびに入れ替え。信頼度には関係なし）
@@ -815,6 +821,7 @@ function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.cl
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
   document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', (+b.dataset.ap === 1) === !!R.data.set.autoPush));
+  document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
   document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
@@ -849,6 +856,7 @@ function bind() {
   };
   $('pane').oninput = (e) => { if (e.target.id === 'calcRate') calcDraw(); };
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
+  $('cskipRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.cskip = b.dataset.cs === 'on'; R.flush(); drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
   $('dropRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.drop = b.dataset.dc; R.flush(); drawSet(); };

@@ -16,10 +16,12 @@ const Yaku = (() => {
   const HAND_ROT = 4;                                    // 手の向き（画面に対して）。落ちる間も変えない＝真下に落ちる
   // wx,wy：袖の玉の画面上の位置　r：胴体の傾き　s：胴体の大きさ　fx：胴体の左右反転（-1＝うつ伏せ）
   // ha：顔の角度（画面に対して）　hk：顔の大きさ（胴体に対して）　k：手の大きさ（画面に対して）
-  const UP = { rest: 1, wx: 600, wy: 225, r: -130, s: .62, fx: -1, ha: -40, hk: .80, k: .48 };
-  const DROP = { rest: 0, wx: 555, wy: 640, r: -30, s: .58, fx: 1, ha: 0, hk: .88, k: .62 };
+  const UP = { rest: 1, rr: 0, wx: 600, wy: 225, r: -130, s: .62, fx: -1, ha: -40, hk: .80, k: .48 };
+  const DROP = { rest: 0, rr: 30, wx: 555, wy: 640, r: -30, s: .58, fx: 1, ha: 0, hk: .88, k: .62 };
   const HAND_ONLY = { x: 575, y: 640, k: .62 };
-  const BR = { x: -120, y: 90, sc: 1.1 };                // 寝そべった胴体（1119×896 の絵）の置き場所
+  const BR = { x: -120, y: 90, sc: 1.1 };
+  const NR = { x: 427, y: 75 };                          // 寝そべった胴体の絵の首の輪
+  let OFF = null;                                        // 通常時の首の位置と、寝そべった胴体の首の輪のずれ（最初に一度だけ測る）                // 寝そべった胴体（1119×896 の絵）の置き場所
   const FALL = 220;                                      // 玉が入ってから着地まで（ms）
   const SHAKE = [[0, 9], [-6, -5], [5, 4], [-3, -2], [2, 1], [0, 0]];   // 着地の揺れ（画面の px）
 
@@ -50,10 +52,12 @@ const Yaku = (() => {
     place(el.head, H, Sw, p.ha, p.s * p.hk, 1);
     place(el.eye, H, Sw, p.ha, p.s * p.hk, 1);
     place(el.hand, J, hq || { x: p.wx, y: p.wy }, HAND_ROT, p.k, 1);
-    const rest = p.rest > .5;
-    el.body.style.opacity = rest ? 0 : 1;
-    el.rest.style.opacity = rest ? 1 : 0;
-    el.rest.style.transform = `translate(${BR.x / 1119 * 100}%,${BR.y / 896 * 100}%) scale(${BR.sc})`;
+    // 胴体は通常時の絵（寝そべった胴体）のまま。首について一緒に動く＝落ちても服が変わらない
+    if (!OFF) OFF = { x: BR.x + BR.sc * NR.x - Sw.x, y: BR.y + BR.sc * NR.y - Sw.y };
+    el.body.style.opacity = 0;
+    el.rest.style.opacity = 1;
+    const rx = Sw.x + OFF.x, ry = Sw.y + OFF.y;
+    el.rest.style.transform = `translate(${rx / 1119 * 100}%,${ry / 896 * 100}%) rotate(${p.rr || 0}deg) scale(${BR.sc}) translate(${-NR.x / 1119 * 100}%,${-NR.y / 896 * 100}%)`;
     cur = Object.assign({}, p); handQ = hq || null;
   }
   // 落ちる途中のポーズ（ms は玉が入ってから）

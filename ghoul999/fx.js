@@ -81,10 +81,10 @@ const Fx = (() => {
     h.classList.toggle('on', !!on); h.classList.toggle('rb', col === 'rb');
   }
   // 数字の表示（出玉のカウントなど）
-  function count(el, from, to, ms) {
+  function count(el, from, to, ms, skip) {      // skip()：true を返したら最後の数字まで飛ばす
     return new Promise(res => {
       const t0 = performance.now();
-      const step = () => { const t = Math.min(1, (performance.now() - t0) / ms); el.textContent = Math.round(from + (to - from) * t).toLocaleString(); if (t < 1) requestAnimationFrame(step); else res(); };
+      const step = () => { const t = (skip && skip()) ? 1 : Math.min(1, (performance.now() - t0) / ms); el.textContent = Math.round(from + (to - from) * t).toLocaleString(); if (t < 1) requestAnimationFrame(step); else res(); };
       step();
     });
   }
