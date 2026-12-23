@@ -115,7 +115,8 @@ const GSpec = (() => {
 
   const pickIdx = (ws, rnd) => { let r = rnd(), i = 0; for (; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return -1; };
   const pickMiss = (list, rnd) => { let r = rnd(); for (const e of list) { r -= e.miss; if (r < 0) return e; } return null; };
-  const digit = (rnd, not) => { let d; do { d = 1 + Math.floor(rnd() * 9); } while (d === not); return d; };
+  // 図柄は 1〜8（見た目だけ。当たりの確率には関係なし）
+  const digit = (rnd, not) => { let d; do { d = 1 + Math.floor(rnd() * 8); } while (d === not); return d; };
 
   // ---- 通常時の1回転（入賞した時に全部決める＝先読みできる） ----
   //   戻り値 { k:'miss'|'zoro'|'charge', rush, up, hold, yokoku:[], reach, tenpai, digits:[l,c,r], judge }

@@ -88,11 +88,11 @@ function waitPush(autoMs, opt = {}) {
 // ---- 画面の部品 ----
 let rollTimer = null;
 const reelEl = (i) => $('r' + i);
-function setReel(i, d, snd = true) { const el = reelEl(i); el.classList.remove('roll', 'tenpai'); el.textContent = d; el.classList.toggle('d7', d === 7); el.classList.remove('stop'); void el.offsetWidth; el.classList.add('stop'); if (snd) S('stop'); }
+function setReel(i, d, snd = true) { const el = reelEl(i); el.classList.remove('roll', 'tenpai'); el.dataset.d = d; el.classList.toggle('d7', d === 7); el.classList.remove('stop'); void el.offsetWidth; el.classList.add('stop'); if (snd) S('stop'); }
 function roll(which) {
   clearInterval(rollTimer);
   which.forEach(i => { const el = reelEl(i); el.classList.add('roll'); el.classList.remove('d7', 'tenpai', 'stop'); });
-  rollTimer = setInterval(() => which.forEach(i => { const el = reelEl(i); if (el.classList.contains('roll')) el.textContent = 1 + Math.floor(rnd() * 9); }), 60);
+  rollTimer = setInterval(() => which.forEach(i => { const el = reelEl(i); if (el.classList.contains('roll')) el.dataset.d = 1 + Math.floor(rnd() * 8); }), 60);
 }
 function stopRoll() { clearInterval(rollTimer); rollTimer = null; }
 function lcdMode(m) { const l = $('lcd'); l.classList.remove('rush', 'bonus'); if (m) l.classList.add(m); }
@@ -204,7 +204,7 @@ const WEAK_HOLD = { h_flash: 1, h_blue: 1, h_green: 1 };
 const isSb = (s) => !!s.drop || !!s.tease || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]);
 const isShow = (s) => s.k !== 'miss' || isSb(s);
 let autoMode = null, autoTimer = null, holdTimer = null;   // autoMode：HOLD（長押し）／SB（先バレオート）／HIT（当りオート）
-function randomMiss() { const a = 1 + Math.floor(rnd() * 9); let b; do { b = 1 + Math.floor(rnd() * 9); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 9), false); setReel(2, b, false); }
+function randomMiss() { const a = 1 + Math.floor(rnd() * 8); let b; do { b = 1 + Math.floor(rnd() * 8); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 8), false); setReel(2, b, false); }
 function spinVisual(on) { if (on) roll([0, 1, 2]); else stopRoll(); }
 function startAuto(mode) {
   if (phase !== 'NORMAL' || spinning) return;
@@ -334,6 +334,7 @@ async function yokoku(id, s) {
 const SP_ART = {          // リーチの見せ方：背景・入り方
   r_yamori: { band: 't_climax', bg: 'bg_fire' }, r_amon: { band: 't_climax', bg: 'bg_fire' },
   r_hankaku: { glass: 1, bg: 'bg_fire' }, r_fukoroshi: { glass: 1, bg: 'bg_swirl' },
+  r_nishio: { cut: 'c_nishio', bg: 'bg_fire' },
   r_family: { bg: 'bg_swirl' }, r_kyoteki: { glass: 1, bg: 'bg_fire' }
 };
 async function reach(s) {
@@ -341,7 +342,7 @@ async function reach(s) {
   if (id === 'r_normal') { await wait(1800); setReel(1, s.digits[1]); if (!hit) S('end'); return false; }
   if (id === 'r_zenkai') {
     bigFx(true); Fx.bg('bg_swirl'); Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); S('fanfare');
-    for (let i = 0; i < 14; i++) { const d = 1 + (i % 9); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
+    for (let i = 0; i < 14; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
     [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1 }); await wait(600); return true;
   }
   const art = SP_ART[id] || {};
@@ -352,6 +353,7 @@ async function reach(s) {
     bigFx(true);
     if (art.band) { Fx.band(art.band); S('slash'); await wait(1600); Fx.clear(); }
     else if (re.sp === 1 || art.glass) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }
+    if (art.cut) { const d = Fx.slide(art.cut, { cls: 'zoom' }); S('slash'); await wait(1300); d.remove(); }
     Fx.bg(art.bg || 'bg_fire'); smallReels(true);
     Fx.word(re.name.replace(/^.*（|）$/g, ''), { cls: 'title', y: 40, flash: true, shake: true }); Fx.word(re.name.split('（')[0], { cls: 'xs', y: 54 });
     S('judge');
@@ -434,7 +436,7 @@ async function bonusCharge(s) {
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '300'; $('bonusNow').textContent = '0';
   chargeSkip = !!R.data.set.cskip;
   const prev = skipNow; skipNow = () => { chargeSkip = true; };
-  Fx.bg('bg_swirl'); Fx.slam('t_ghoul', { w: 78, y: 44, col: '#ff2a2a' }); Fx.word('CHARGE', { cls: 'gold', y: 78 }); S('stHit');
+  Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); S('stHit');
   const hint = Fx.word('タップでスキップ', { cls: 'xs', y: 90 });
   pay(300); await bonusCounter(0, 300, 1800, () => chargeSkip);
   skipNow = prev; hint && hint.remove && hint.remove();
@@ -545,7 +547,7 @@ async function spinRush(s) {
     const re = ALL[s.reach];
     await wait(500); setReel(0, s.digits[0]); setReel(2, s.digits[2]); reachTxt(true); S('reach');
     await wait(500); reachTxt(false);
-    if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 9); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
+    if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
       if (re.sp) { await yakuDrop('hand', { glass: 1 }); await wait(450); Fx.clear(); Yaku.rise(300); smallReels(true); Fx.bg('bg_fire'); }
       Fx.word(re.name.replace(/（.*）/, ''), { cls: 'title', y: re.sp ? 40 : 26, flash: true });

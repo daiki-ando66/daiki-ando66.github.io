@@ -53,6 +53,18 @@
           color:#e9edf5; background:linear-gradient(180deg,#ffffff 0%,#c9d2e0 45%,#7d8899 55%,#eef2f8 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
           filter:drop-shadow(0 0 2px #000) drop-shadow(0 2px 6px rgba(0,0,0,.9)) drop-shadow(0 0 10px rgba(180,60,255,.5)); transition:transform .12s; }
   #lcd.small .reel { width:auto; font-size:min(7cqh,9cqw); padding:0 1.5%; }
+  /* 図柄 1〜8（絵）。数字の文字は使わない */
+  .reel { font-size:0 !important; background:none !important; -webkit-text-fill-color:initial; }
+  .reel::before { content:''; display:block; width:100%; height:100%; background:center/contain no-repeat; }
+  #lcd.small .reel { width:9%; }
+  .reel[data-d="1"]::before { background-image:url(img/d1.webp); }
+  .reel[data-d="2"]::before { background-image:url(img/d2.webp); }
+  .reel[data-d="3"]::before { background-image:url(img/d3.webp); }
+  .reel[data-d="4"]::before { background-image:url(img/d4.webp); }
+  .reel[data-d="5"]::before { background-image:url(img/d5.webp); }
+  .reel[data-d="6"]::before { background-image:url(img/d6.webp); }
+  .reel[data-d="7"]::before { background-image:url(img/d7.webp); }
+  .reel[data-d="8"]::before { background-image:url(img/d8.webp); }
   .reel.roll { filter:blur(1.5px) drop-shadow(0 0 2px #000); opacity:.85; animation:rollY .08s linear infinite; }
   @keyframes rollY { from { transform:translateY(-6%); } to { transform:translateY(6%); } }
   .reel.stop { animation:stopB .18s ease-out; }
@@ -258,7 +270,7 @@
       <div id="lcdIn">
         <div class="bgL def" id="bgA"></div><div class="bgL def" id="bgB"></div>
         <div id="reachTxt">リーチ</div>
-        <div id="reels"><div class="reel" id="r0">1</div><div class="reel" id="r1">5</div><div class="reel" id="r2">9</div></div>
+        <div id="reels"><div class="reel" id="r0" data-d="1"></div><div class="reel" id="r1" data-d="5"></div><div class="reel" id="r2" data-d="8"></div></div>
         <div id="holds"></div>
         <div id="hud"><b class="num" id="hudSpin">0</b> 回転</div>
         <div id="rushBox"><div class="rl"><span>残り</span><b class="num" id="rushLeft">5</b></div><div class="rr"><div class="rc"><span id="rushChain">1</span>連　<span id="rushMode" title="タップでモードを変える">デフォルト</span></div><div class="t">TOTAL <span class="num" id="rushTotal">0</span></div></div></div>
@@ -375,13 +387,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g1.1c"></script>
-<script src="studio.js?v=g1.1c"></script>
-<script src="sound.js?v=g1.1c"></script>
-<script src="gsound.js?v=g1.1c"></script>
-<script src="fx.js?v=g1.1c"></script>
-<script src="yaku.js?v=g1.1c"></script>
-<script src="game.js?v=g1.1c"></script>
-<script src="hall-link.js?v=g1.1c"></script>
+<script src="spec.js?v=g1.2a"></script>
+<script src="studio.js?v=g1.2a"></script>
+<script src="sound.js?v=g1.2a"></script>
+<script src="gsound.js?v=g1.2a"></script>
+<script src="fx.js?v=g1.2a"></script>
+<script src="yaku.js?v=g1.2a"></script>
+<script src="game.js?v=g1.2a"></script>
+<script src="hall-link.js?v=g1.2a"></script>
 </body>
 </html>
