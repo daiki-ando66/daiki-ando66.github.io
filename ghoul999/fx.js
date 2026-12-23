@@ -17,7 +17,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
@@ -43,7 +43,7 @@ const Fx = (() => {
   function slam(name, o = {}) {
     const w = o.w || 100, y = o.y == null ? 50 : o.y;
     const d = add(`<img src="${IMG(name)}" alt="">`, 'slam ' + (o.cls || ''));
-    d.style.cssText = `left:${50 - w / 2}%;width:${w}%;top:${y}%`;
+    d.style.cssText = `left:${(o.x == null ? 50 : o.x) - w / 2}%;width:${w}%;top:${y}%`;   // x：横の中心（%）
     if (o.flash !== false) flash(o.col || '#fff', 300, .9);
     if (o.shake !== false) shake(o.power || 1);
     if (typeof LySound !== 'undefined' && o.snd !== false) LySound.shot(1);
