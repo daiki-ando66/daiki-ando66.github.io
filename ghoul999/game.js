@@ -117,9 +117,7 @@ function drawStats() {
   $('dInv').textContent = fmt(G.invest) + '円'; $('dBalls').textContent = fmt(G.balls) + '発';
   $('hudSpin').textContent = fmt(G.cur);
   drawCtrl();
-  $('endBox').style.display = phase === 'END' ? 'block' : 'none';
   if (phase === 'NORMAL' && !spinning && !autoMode) lcdStatus(G.spins ? '' : 'STANDBY', G.spins ? '' : '長押しハンドルかオートで開始');
-  else if (phase === 'END') lcdStatus('COMPLETE', '今日はここまでです');
   else lcdStatus('');
   setBusy();
   const hb = $('bHome'); $('bHomeD').style.display = hb && hb.style.display !== 'none' && window.KA && KA.unit ? '' : 'none';
@@ -452,10 +450,9 @@ async function bonusCharge(s) {
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
-  clean(false);
+  clean(false); randomMiss();          // 当たりのあと、揃った図柄を残さない
   Fx.setNormal(Fx.normal === 'bg_bar' ? 'bg_bar_touka' : 'bg_bar');   // ステージチェンジ（当たりのたびに入れ替え。信頼度には関係なし）
-  phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
-  if (phase === 'END') stopAuto();
+  phase = 'NORMAL';
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
 }
 
@@ -522,7 +519,6 @@ async function rush(startDisp, chains) {
       const p = GSpec.drawRushPay(rnd);
       await rushBonus(p);
       RS.chains++; RS.total += p.disp; RS.loops += p.loops; RS.left = SPEC.ST;
-      if (G.dayOut >= SPEC.COMPLETE) break;
     }
   }
   await rushEnd();
@@ -545,9 +541,10 @@ function drawCtrl() {
 function waitRushSpin() {
   return new Promise(r => {
     const p = waitPush(0, { manual: true, lever: true });          // 液晶にレバーのボタン（どこをタップしても回る）
+    const hint = Fx.word('ボタンか液晶タップで次の回転', { cls: 'xs', y: 88 });
     rushGo = () => { if (pushWaiter) pushWaiter(); };
     drawCtrl();
-    p.then(() => { rushGo = null; drawCtrl(); r(); });
+    p.then(() => { hint.remove(); rushGo = null; drawCtrl(); r(); });
   });
 }
 // 終わりかと思いきや手が落ちる（最後の1回転の当たりだけ。出方は推定）
@@ -569,7 +566,7 @@ async function spinRush(s) {
   let told = false;
   Fx.clear(); Fx.bg('bg_swirl'); smallReels(false);
   if (last) {                                    // 最後の1回転：レバーで回す
-    Fx.flash('#ffd54a', 380, .8); gs('last'); await wait(700);
+    Fx.word('LAST', { cls: 'title gold', y: 40 }); Fx.flash('#ffd54a', 380, .8); gs('last'); await wait(700);
     Fx.word('レバーで回す', { cls: 'xs', y: 56 }); await waitPush(700, { lever: true }); Fx.clear();
   }
   gs('rTick'); roll([0, 1, 2]);
@@ -579,14 +576,14 @@ async function spinRush(s) {
   if (rushAuto && (plan.scream || plan.aori)) { rushAuto = false; drawCtrl(); }   // アツい所で RUSHオートを止める（次の回転は自分で回す）
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
-    Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('scream'); await wait(800);
+    Fx.word('月山絶叫', { cls: 'title', y: 34 }); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('scream'); await wait(800);
     await waitPush(700); Fx.clear();
     if (s.hit) { Fx.add('', 'rbf'); gs('rainbow'); await wait(700); await omedetoDrop(); told = true; } else { Fx.flash('#000', 500, .7); await wait(500); Fx.clear(); }
     R.stat('play', 'r_scream', s.hit);
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
   if (plan.aori && !told) {
-    Yaku.eye(500); gs('eye'); Fx.bg('bg_kakugan'); Fx.flash('#ff0000', 200, .4); await wait(700);
+    Yaku.eye(500); gs('eye'); Fx.bg('bg_kakugan'); Fx.flash('#ff0000', 200, .4); Fx.word('赫眼あおり', { cls: 'sm', y: 80 }); await wait(700);
     if (plan.aori === 'ok') { Yaku.eye(800); Fx.flash('#ff0000', 400, .8); Fx.shake(2); await wait(900); }
     else { Fx.flash('#000', 300, .6); Fx.bg('bg_swirl'); await wait(250); }
     Fx.clear(); R.stat('play', 'r_aori', s.hit); R.stat('play', 'r_aori_' + plan.aori, s.hit);
@@ -597,7 +594,7 @@ async function spinRush(s) {
     await wait(500); reachTxt(false);
     if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb', y: 30, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
-      if (re.sp) { await yakuDrop('hand', { glass: 1 }); await wait(450); Fx.clear(); Yaku.rise(300); smallReels(true); Fx.bg('bg_fire'); }
+      if (re.sp) { Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); smallReels(true); Fx.bg('bg_fire'); }   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
       Fx.word(re.name.replace(/（.*）/, ''), { cls: 'title', y: re.sp ? 40 : 26, flash: true });
       const m = re.name.match(/（(.*)）/); if (m) Fx.word(m[1], { cls: 'sm', y: re.sp ? 54 : 38 });
       await wait(re.sp ? 3000 : 1600);
@@ -658,7 +655,7 @@ async function rushBonus(p) {
     const ok = left > 0;
     const shown = await upJudge(ok); Fx.clear();
     if (shown) { left--; now += 3000; pay(SPEC.PAY.UP3000); await upNumber(now); $('rushTotal').textContent = fmt(RS.total + now); }
-    else { Fx.flash('#000', 700, .75); S('end'); await wait(900); Fx.clear(); break; }
+    else { Fx.flash('#000', 700, .75); Fx.word('上乗せならず', { cls: 'sm lose', y: 46 }); S('end'); await wait(900); Fx.clear(); break; }
   }
   R.stat('play', 'loop', p.loops > 0);
   await wait(400); Fx.clear(); Fx.bg('bg_swirl'); bigFx(false); hideReels(false);
@@ -796,7 +793,7 @@ function paneSpec() {
 <tr><td>HYPER喰種RUSH</td><td>1/7.7 × 5回転（継続 約50%）</td></tr>
 <tr><td>RUSH中の当たり</td><td>3,000個 ＋ 50%ループで3,000個ずつ上乗せ</td></tr>
 <tr><td>初当りからのRUSH突入</td><td>約17.8%</td></tr><tr><td>ボーダー（等価）</td><td>30.3回転 / 1,000円</td></tr>
-<tr><td>コンプリート</td><td>1日 95,000個</td></tr></table>
+</table>
 <p class="dim">出典：nana-press「e東京喰種 超デカ超一撃ver.」・p-town・ちょんぼりすた・P-WORLD（2026-12-21 調査、元は HAZUSE の解析）。サイトの間で数値が違うもの（RUSH中 瞬間決着SPヤモリ 約2%／約20%）は p-town の値を使っています。</p>`;
 }
 
@@ -871,7 +868,7 @@ function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.cl
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
   document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', (+b.dataset.ap === 1) === !!R.data.set.autoPush));
-  Fx.showWords = !!R.data.set.words; document.querySelectorAll('#wordsRow button').forEach(b => b.classList.toggle('on', (b.dataset.w === 'on') === !!R.data.set.words));
+  Fx.showWords = R.data.set.words !== false; document.querySelectorAll('#wordsRow button').forEach(b => b.classList.toggle('on', (b.dataset.w === 'on') === Fx.showWords));
   document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
   document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
@@ -885,12 +882,12 @@ function press() {      // 右下のボタン
 function bind() {
   // 長押しハンドル（単押し＝1回転、押し続けると連続で回る）
   const h = $('bHandle');
-  const on = (e) => { e.preventDefault(); S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); if (phase !== 'NORMAL' || spinning) return; if (autoMode) stopAuto(); oneSpin(); clearTimeout(holdTimer); holdTimer = setTimeout(() => startAuto('HOLD'), 320); };
+  const on = (e) => { e.preventDefault(); S('unlock'); if (phase !== 'NORMAL' || spinning) return; if (autoMode) stopAuto(); oneSpin(); clearTimeout(holdTimer); holdTimer = setTimeout(() => startAuto('HOLD'), 320); };
   const off = () => { clearTimeout(holdTimer); if (autoMode === 'HOLD') stopAuto(); };
   h.addEventListener('pointerdown', on); ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => h.addEventListener(ev, off));
   $('bOne').onclick = () => { S('unlock'); if (phase === 'RUSH') { if (rushGo) rushGo(); return; } oneSpin(); };
-  $('bSb').onclick = () => { S('unlock'); if (phase === 'END') return toast('今日はコンプリートに達しました'); if (autoMode === 'SB') stopAuto(); else startAuto('SB'); };
-  $('bHit').onclick = () => { S('unlock'); if (phase === 'RUSH') { rushAuto = !rushAuto; drawCtrl(); if (rushAuto && rushGo) rushGo(); return; } if (phase === 'END') return toast('今日はコンプリートに達しました'); if (autoMode === 'HIT') stopAuto(); else startAuto('HIT'); };
+  $('bSb').onclick = () => { S('unlock'); if (autoMode === 'SB') stopAuto(); else startAuto('SB'); };
+  $('bHit').onclick = () => { S('unlock'); if (phase === 'RUSH') { rushAuto = !rushAuto; drawCtrl(); if (rushAuto && rushGo) rushGo(); return; } if (autoMode === 'HIT') stopAuto(); else startAuto('HIT'); };
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   $('lcd').onclick = () => { if (pushWaiter) { if (rushGo) rushGo(); return; } if (skipNow) skipNow(); };
@@ -907,7 +904,7 @@ function bind() {
   };
   $('pane').oninput = (e) => { if (e.target.id === 'calcRate') calcDraw(); };
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
-  $('wordsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.words = b.dataset.w === 'on'; Fx.showWords = R.data.set.words; R.flush(); drawSet(); };
+  $('wordsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.words = b.dataset.w === 'on'; Fx.showWords = R.data.set.words !== false; R.flush(); drawSet(); };
   $('cskipRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.cskip = b.dataset.cs === 'on'; R.flush(); drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
@@ -938,7 +935,7 @@ function start() {
   if (R.data.G) Object.assign(G, R.data.G);
   if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: G.cur, hits: 0, rushes: 0, maxOne: 0, sday: R.dayOf() }); }
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
-  phase = G.dayOut >= SPEC.COMPLETE ? 'END' : 'NORMAL';
+  phase = 'NORMAL';
   newDayRate();
   $('verPill').textContent = APP_VERSION;
   Yaku.mount($('cab')); Fx.preload(); Fx.bg(null);

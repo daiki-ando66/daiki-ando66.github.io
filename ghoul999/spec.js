@@ -20,7 +20,6 @@ const GSpec = (() => {
     PAY: { BONUS3000: 3000, BONUS7500: 7500, CHARGE: 300, RUSH3000: 3000, UP3000: 3000 },
     NET: 14 / 15,
     BALLS_PER_1K: 250, YEN_PER_BALL: 4,
-    COMPLETE: 95000,          // コンプリート機能：1日 95,000個で終了
     BORDER: 30.3              // 等価ボーダー（1,000円あたり）
   };
   const Z = SPEC.ZORO, C = SPEC.CHARGE, QZ = 1 - Z, QM = 1 - Z - C;

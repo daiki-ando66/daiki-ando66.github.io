@@ -46,17 +46,17 @@
   #flash { position:absolute; inset:0; opacity:0; pointer-events:none; z-index:30; }
 
   /* 図柄 */
-  #reels { position:absolute; left:0; right:0; top:44%; height:22%; display:flex; justify-content:center; align-items:center; gap:2%; z-index:4; transition:top .3s, transform .3s, opacity .3s; }
-  #lcd.small #reels { top:auto; bottom:2.5%; height:8%; justify-content:flex-start; padding-left:4%; }
+  #reels { position:absolute; left:0; right:0; top:36%; height:36%; display:flex; justify-content:center; align-items:center; gap:2%; z-index:4; transition:top .3s, transform .3s, opacity .3s; }
+  #lcd.small #reels { top:auto; bottom:2.5%; height:12%; justify-content:flex-start; padding-left:4%; }
   #lcd.hideReels #reels, #lcd.bonus #reels { opacity:0; }
-  .reel { width:28%; height:100%; display:flex; align-items:center; justify-content:center; font-size:min(30cqh,30cqw); font-weight:900; font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-style:italic;
+  .reel { width:33%; height:100%; display:flex; align-items:center; justify-content:center; font-size:min(30cqh,30cqw); font-weight:900; font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-style:italic;
           color:#e9edf5; background:linear-gradient(180deg,#ffffff 0%,#c9d2e0 45%,#7d8899 55%,#eef2f8 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
           filter:drop-shadow(0 0 2px #000) drop-shadow(0 2px 6px rgba(0,0,0,.9)) drop-shadow(0 0 10px rgba(180,60,255,.5)); transition:transform .12s; }
   #lcd.small .reel { width:auto; font-size:min(7cqh,9cqw); padding:0 1.5%; }
   /* 図柄 1〜8（絵）。数字の文字は使わない */
   .reel { font-size:0 !important; background:none !important; -webkit-text-fill-color:initial; }
   .reel::before { content:''; display:block; width:100%; height:100%; background:center/contain no-repeat; }
-  #lcd.small .reel { width:9%; }
+  #lcd.small .reel { width:13%; }
   .reel[data-d="1"]::before { background-image:url(img/d1.webp); }
   .reel[data-d="2"]::before { background-image:url(img/d2.webp); }
   .reel[data-d="3"]::before { background-image:url(img/d3.webp); }
@@ -316,7 +316,6 @@
     <div class="sc"><i>総投資</i><b class="num" id="dInv" style="color:#ff8a9e">0円</b></div>
     <div class="sc"><i>持ち玉</i><b class="num" id="dBalls" style="color:#d4f54a">0発</b></div>
   </section>
-  <div class="end" id="endBox">コンプリート（1日 95,000個）に達しました。今日はここまでです</div>
   <p class="note">液晶をタップで早送り。ボタン（右下）は演出で押すとき光ります。PC：Space＝ハンドル（長押しで連続）・ボタン。確率と出玉は解析サイトの値です（📊 データのスペックに出典）。</p>
 </div>
 
@@ -394,7 +393,7 @@
   </div>
   <div class="set"><h4>⏩ 演出の速さ</h4><div class="seg" id="speedRow"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button data-sp="10">×10</button></div></div>
   <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="mix">ミックス</button><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button><button data-rm="tsuki">月山絶叫</button></div><p class="dim">ミックス（おすすめ）：回転ごとに4つのどれかの告知／デフォルト：役物の金木の目が赤く光れば当たり／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり／月山絶叫：絶叫のあと虹なら当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
-  <div class="set"><h4>🔤 演出の文字（確認用）</h4><div class="seg" id="wordsRow"><button data-w="off">出さない</button><button data-w="on">出す</button></div><p class="dim">ふだんは出しません。どの演出が出たか確かめる時だけ「出す」にしてください。</p></div>
+  <div class="set"><h4>🔤 演出の文字</h4><div class="seg" id="wordsRow"><button data-w="on">出す</button><button data-w="off">出さない</button></div><p class="dim">素材がそろうまでは「出す」にしています。</p></div>
   <div class="set"><h4>⏩ 喰種CHARGE を飛ばす</h4><div class="seg" id="cskipRow"><button data-cs="off">タップで飛ばす</button><button data-cs="on">いつも自動で飛ばす</button></div><p class="dim">CHARGE の 300個の払い出しを飛ばします。昇格（7500 BONUS）する時は昇格の演出は見せます。</p></div>
   <div class="set"><h4>✋ 先役物落下カスタム</h4><div class="seg" id="dropRow"><button data-dc="off">OFF</button><button data-dc="p25">25%</button><button data-dc="p50">50%</button><button data-dc="p99">99%</button><button data-dc="ex">EX</button></div><p class="dim">玉が入った瞬間に手が落ちる信頼度（図柄揃いになる割合）。図柄揃いは97%で手が落ちます。落ちない当たり（すり抜け）は RUSH 確定。EX は落ちたら RUSH 突入の当たり濃厚。喰種CHARGE では落ちません。</p></div>
   <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="1">自動で押す</button></div><p class="dim">「自動で押す」は約1秒で押します。リザルトは押すまで閉じません。</p></div>
@@ -411,13 +410,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g1.5d"></script>
-<script src="studio.js?v=g1.5d"></script>
-<script src="sound.js?v=g1.5d"></script>
-<script src="gsound.js?v=g1.5d"></script>
-<script src="fx.js?v=g1.5d"></script>
-<script src="yaku.js?v=g1.5d"></script>
-<script src="game.js?v=g1.5d"></script>
-<script src="hall-link.js?v=g1.5d"></script>
+<script src="spec.js?v=g1.6a"></script>
+<script src="studio.js?v=g1.6a"></script>
+<script src="sound.js?v=g1.6a"></script>
+<script src="gsound.js?v=g1.6a"></script>
+<script src="fx.js?v=g1.6a"></script>
+<script src="yaku.js?v=g1.6a"></script>
+<script src="game.js?v=g1.6a"></script>
+<script src="hall-link.js?v=g1.6a"></script>
 </body>
 </html>
