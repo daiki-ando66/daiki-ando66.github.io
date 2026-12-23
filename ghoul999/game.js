@@ -511,12 +511,14 @@ async function rush(startDisp, chains) {
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
     let s = null; if (forceNext && forceNext.rush) { s = forceNext.rush(); forceNext = null; }
+    if (!s && testRush) { const T = testRush; let x; do { x = GSpec.drawRush(rnd); } while (x.hit !== !!T.hit || (T.reach && !x.reach)); s = x; if (T.last) RS.left = 1; }
     s = s || GSpec.drawRush(rnd);
     if (!rushAuto) await waitRushSpin();          // ST 1回転を押すまで待つ
     RS.left--; drawRushBox();                     // 実機どおり、回り始めで残りが減る（最後の回転は「残り0」で LAST）
     await spinRush(s);
     if (s.hit) {
       const p = GSpec.drawRushPay(rnd);
+      if (testLoops != null) { p.loops = testLoops; p.shuku = false; p.disp = SPEC.PAY.RUSH3000 + p.loops * SPEC.PAY.UP3000; testLoops = null; }
       await rushBonus(p);
       RS.chains++; RS.total += p.disp; RS.loops += p.loops; RS.left = SPEC.ST;
     }
@@ -528,6 +530,7 @@ async function rush(startDisp, chains) {
 //   RUSHオートは、赫眼あおり・月山絶叫が出た回転で止まる。LAST はレバーで回す
 // =========================================================================
 let rushAuto = true, rushGo = null;
+let testRush = null, testUp = null, testLoops = null;     // テスト用：{ hit, m（告知の形）, o（rushPlan の上書き）, revive, up（上乗せの見せ方）, loops }
 function drawCtrl() {
   const R2 = phase === 'RUSH';
   document.body.classList.toggle('rushCtl', R2);
@@ -562,7 +565,10 @@ function drawRushBox() {
 }
 async function spinRush(s) {
   spinning = true; G.spins++; R.add('spins', 1);
-  const plan = rushPlan(s, spinMode()), last = RS.left === 0;
+  let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
+  const T = testRush; testRush = null;
+  if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; }
+  const forceRevive = !!(T && T.revive);
   let told = false;
   Fx.clear(); Fx.bg('bg_swirl'); smallReels(false);
   if (last) {                                    // 最後の1回転：レバーで回す
@@ -602,7 +608,7 @@ async function spinRush(s) {
     }
   } else await wait(last ? 900 : 420);
   Fx.clear();
-  if (s.hit && !told && last && rnd() < LAST_REVIVE) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
+  if (s.hit && !told && last && (forceRevive || rnd() < LAST_REVIVE)) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
   if (s.hit && !told) await rushAnnounce('end', plan.m);
   if (s.hit) gs('rHit');
   smallReels(false); if (!s.hit) Fx.bg('bg_swirl');
@@ -623,7 +629,7 @@ async function upNumber(now) {
   await wait(1200); Fx.clear();
 }
 async function upJudge(ok) {
-  const how = ok ? upShow() : 'count';
+  const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
   Fx.bg('bg_fire'); Fx.slam('t_uwanose', { w: 110, y: 46, power: 1, snd: false }); gs('judgeHit'); await wait(1000); Fx.clear();    // 上乗せ3000ジャッジのタイトル
   if (how === 'infra') { Fx.add('', 'white'); gs('infra'); await wait(1200); return true; }
   if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
@@ -834,19 +840,23 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
 <h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
-<h4 style="margin:10px 0 6px">RUSH中</h4><div class="tgrid">${btn('x:rushHit', 'RUSH 次で当たり')}${btn('x:shuku', '当たり＋6000祝福', 'rb')}</div>
-<p class="dim">「RUSH中」は RUSH 中に押すと次の1回転に入ります。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
+<h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}</div>
+<h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:infra', 'インパクトフラッシュ', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
+<p class="dim">RUSH の項目は、通常時に押すと「図柄揃い → RUSH」も一緒に入り、RUSH の最初の1回転に出ます。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
   document.querySelectorAll('#wantRow button').forEach(b => b.classList.toggle('on', b.dataset.w === testWant));
 }
 function testPick(code) {
   const [t, id] = code.split(':');
   if (t === 'a') { closeAll(); if (Yaku.state !== 'up') return; yakuDrop(id).then(() => wait(900)).then(() => Yaku.rise()); return; }
-  if (t === 'x') {
+  if (t === 'x' || t === 'u') {
     if (!testMode) return toast('先にテストモードを ON にしてください');
-    if (phase !== 'RUSH') return toast('RUSH 中に使えます');
-    forceNext = { rush: () => { const s = GSpec.drawRush(rnd, true); return s; } };
+    const X = { rushHit: { hit: 1 }, def: { hit: 1, m: 'def', o: { early: true } }, totsu: { hit: 1, m: 'totsu', o: { early: true } }, lize: { hit: 1, m: 'lize', o: { early: true } },
+      tsukiHit: { hit: 1, m: 'tsuki', o: { scream: true, early: false } }, tsukiMiss: { hit: 0, m: 'tsuki', o: { scream: true } },
+      aoriOk: { hit: 1, o: { aori: 'ok', early: false } }, aoriNg: { hit: 0, o: { aori: 'ng' } }, revive: { hit: 1, last: 1, revive: 1, o: { early: false, scream: false, aori: null } }, shuku: { hit: 1 } };
+    testRush = t === 'u' ? { hit: 1, o: { early: false }, up: id === 'none' ? null : id, loops: id === 'none' ? 0 : 1 } : X[id];
+    if (phase !== 'RUSH') { queue(() => sample('zoro', s => s.rush), '図柄揃い（RUSH）'); }
     if (id === 'shuku') { const orig = GSpec.drawRushPay; GSpec.drawRushPay = (r) => { GSpec.drawRushPay = orig; const loops = 1 + (r() < .5 ? 1 : 0); return { loops, shuku: true, disp: SPEC.PAY.RUSH3000 + loops * SPEC.PAY.UP3000 }; }; }
-    closeAll(); return toast('次の RUSH の1回転を当たりにしました');
+    closeAll(); return toast(phase === 'RUSH' ? '次の RUSH の1回転に入れました' : 'RUSH に入ったら最初の1回転に出ます');
   }
   if (t === 'd') return queue(() => { const s = id === 'hit' ? sample('zoro') : sample('miss'); s.drop = true; return s; }, '先役物落下');
   if (t === 'k') {
