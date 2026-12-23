@@ -411,7 +411,12 @@ async function bonusZoro(s, dropped) {
   Fx.bg('bg_fire'); Fx.slam('t_ghoul', { w: 92, y: 50, col: '#ff2a2a', power: 2 }); gs('judgeHit'); await wait(1100); Fx.clear();
   Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
   await Yaku.rise(520); Fx.higan(false);
-  smallReels(false); hideReels(false); clean(false); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); Fx.flash('#fff', 260, .6); await wait(1300);   // そろった図柄（虹の背景の上に）
+  // 役物が戻ったらすぐ手が落ちて画面が割れる → リゼ → 3000獲得
+  await wait(150);
+  await yakuDrop('hand', { glass: 1, col: '#fff' });
+  const lz = Fx.slide('c_lize', { cls: 'zoom' }); gs('lize'); await wait(1400);
+  lz.remove(); Fx.clear(); await Yaku.rise(320);
+  smallReels(false); hideReels(false); clean(false);
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
   Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(1600); Fx.clear();
