@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6i';
+const APP_VERSION = 'g2.6j';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -875,12 +875,13 @@ async function upNumber(now) {
   await wait(900); Fx.clear();
   if (now >= 6000) { await cut(1, 50, 20); Fx.bg('bg_space1'); premium(now); Fx.flash('#fff', 300, .8); S('ud'); await wait(1500); Fx.clear(); }
 }
+async function holdRise() { await wait(900); await Yaku.rise(650); await wait(200); }   // 下でしっかり止まる → ゆっくり上まで戻る
 async function upJudge(ok) {
   const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
   await cut(1); Fx.bg('c_uwa_title'); Fx.flash('#fff', 220, .8); gs('beat'); await wait(1200); await cut(1); Fx.bg('c_uwa_bg');    // 上乗せ3000ジャッジ → リゼの背景でカウント
   if (how === 'infra') { Fx.add('', 'white'); gs('infra'); await wait(1200); return true; }
-  if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
-  if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
+  if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
+  if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   const silent = how === 'silent';
   const dropAt = how === 'count' && ok ? pickDrop() : -1;            // 0=3, 1=2, 2=1, 3=LAST
   const IMG = ['cnt3', 'cnt2', 'cnt1', 't_last_neon'];
@@ -888,11 +889,11 @@ async function upJudge(ok) {
     const c = Fx.add(`<img src="img/${IMG[i]}.webp" alt="">`, 'cnt' + (i === 3 ? ' last' : '')); if (!silent) gs('count', 4 - i);
     Yaku.jolt();
     const dur = i === 3 ? 1900 : 1500;
-    if (i === dropAt) { await wait(dur * (0.1 + rnd() * 0.8)); c.remove(); await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }   // 1つのカウントの前・中・後半どこでも
+    if (i === dropAt) { await wait(dur * (0.1 + rnd() * 0.8)); c.remove(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }   // 1つのカウントの前・中・後半どこでも
     await wait(dur); c.remove();
   }
-  if (silent) { await yakuDrop('hand', { col: '#fff' }); Yaku.rise(300); return true; }
-  if (how === 'revive') { Fx.clear(); Fx.bg('c_uwa_bg'); await wait(500); Fx.clear(); await starRevive(); Yaku.rise(300); await wait(500); return true; }
+  if (silent) { await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
+  if (how === 'revive') { Fx.clear(); Fx.bg('c_uwa_bg'); await wait(500); Fx.clear(); await starRevive(); await holdRise(); await wait(500); return true; }
   return false;
 }
 async function rushBonus(p) {
