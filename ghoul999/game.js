@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6j';
+const APP_VERSION = 'g2.6k';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -341,9 +341,6 @@ async function tease(k) {
   await wait(320);
 }
 async function entryDrop(s) {
-  $('lcd').classList.add('freeze');                     // 一瞬すべてが止まる（無音）
-  await wait(s.dropSnd === 'lo' ? 420 : 240);
-  $('lcd').classList.remove('freeze');
   await yakuDrop('hand', { snd: s.dropSnd || 'n', glass: 1 });
   await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
   await Yaku.rise(350); await wait(600); Fx.bg(null);
@@ -354,10 +351,8 @@ async function spinNormal(s) {
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
   Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
   // 玉が入った瞬間：前ぶれ（点滅・金属音・弱落下）→ 一瞬止まって → 手が落ちる（先役物落下）
-  if (s.tease) await tease(s.tease);
-  if (s.drop) await entryDrop(s);
+  if (s.drop) await entryDrop(s);              // 前ぶれ（点滅・金属音・弱落下）はなし。いきなり落ちる
   roll([0, 1, 2]);
-  if (s.hold && s.hold !== 'h_flash') S('holdUp', { h_blue: 'blue', h_green: 'green', h_purple: 'blue', h_red: 'red', h_gold: 'gold', h_rb: 'sp' }[s.hold] || 'blue');
   const base = 1400;
   let dropped = false;
   for (const id of s.yokoku) { const d = await yokoku(id, s); if (d) dropped = true; }
@@ -603,12 +598,15 @@ async function bonusZoro(s, dropped) {
 }
 // 4人の帯（斜め）を順に光らせて、相手で止める。止まったら他の3人を暗くする
 const J4 = { j_shachi: '0% 0%,22% 0%,37% 100%,0% 100%', j_yamori: '22% 0%,56% 0%,52% 100%,37% 100%', j_ayato: '56% 0%,97% 0%,68% 100%,52% 100%', j_kurona: '97% 0%,100% 0%,100% 100%,68% 100%' };
+let jrSkip = false, jrActive = false;
 async function judgeRoulette(op, prem) {
   const ks = Object.keys(J4), lit = Fx.add('', 'j4lit');
   const show = (k) => { lit.style.clipPath = `polygon(${J4[k]})`; S('tick'); };
   const order = prem === 'jp_rl' ? [...ks].reverse() : ks;
   let i = 0, steps = 10 + ks.length * 2 + ((order.indexOf(op) - (10 + ks.length * 2) % ks.length + ks.length * 4) % ks.length);
-  for (let n = 0; n < steps; n++) { show(order[i % ks.length]); i++; await wait(60 + n * n * 1.4); }
+  jrSkip = false; jrActive = true; const hint = Fx.word('タップで結果へ', { cls: 'xs', y: 92 });
+  for (let n = 0; n < steps && !jrSkip; n++) { show(order[i % ks.length]); i++; await wait(60 + n * n * 1.4); }
+  jrActive = false; hint.remove && hint.remove();
   show(op); Fx.flash('#fff', 160, .6);
   lit.remove();
   ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark'); d.style.clipPath = `polygon(${J4[k]})`; });
@@ -622,7 +620,7 @@ async function bonusCharge(s) {
   const prev = skipNow; skipNow = () => { chargeSkip = true; };
   hideReels(true); Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); S('stHit');
   Fx.add(`<span class="ni">${numHTML('+300')}</span>`, 'bnum pnum chg');
-  const hint = Fx.word('タップでスキップ', { cls: 'xs', y: 90 });
+  const hint = null;
   pay(300); $('bonusNow').textContent = '300'; await wait(chargeSkip ? 200 : 900);
   skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up);
@@ -1173,6 +1171,7 @@ function bindLever() {   // レバー：下に引っぱって離すと引ける�
   lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', up); lv.addEventListener('lostpointercapture', up);
 }
 function press() {      // 右下のボタン
+  if (jrActive) { jrSkip = true; return; }
   const b = $('btnWrap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120);
   S('unlock');
   if (pushWaiter) pushWaiter(); else if (phase === 'RUSH' && !leverWaiter) return; else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow && phase === 'NORMAL' && skipOK) skipNow();
@@ -1189,7 +1188,7 @@ function bind() {
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   bindLever();
-  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow && phase === 'NORMAL' && skipOK) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
+  $('lcd').onclick = () => { if (jrActive) { jrSkip = true; return; } if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow && phase === 'NORMAL' && skipOK) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
