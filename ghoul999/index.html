@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="app-version" content="g2.6i">
+<meta name="theme-color" content="#0b0610">
+<title>グール999（シミュレーター）</title>
+<meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
+<style>
+  :root { --bg:#0b0610; --ink:#f6f0ff; --mute:#b7a6cf; --line:#3a2452; --line2:#6b3fa0; --accent:#8b5cf6; --red:#e11d48; --gold:#fbbf24; --pos:#34d399; --neg:#fb7185; --lime:#c6e81a; }
+  * { box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Sans","Noto Sans JP",system-ui,sans-serif; -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+  input, textarea { -webkit-user-select:text; user-select:text; }
+  body { padding:0 0 calc(96px + env(safe-area-inset-bottom)); background:radial-gradient(ellipse at 50% -10%,#2a1240 0%,#120818 45%,#0b0610 100%) fixed; }
+  .wrap { max-width:520px; margin:0 auto; }
+  .num { font-variant-numeric:tabular-nums; }
+  .pos { color:var(--pos); } .neg { color:var(--neg); }
+  button { font:inherit; cursor:pointer; color:inherit; }
+  img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
+
+  /* ===== 上の帯 ===== */
+  #topBar { position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:5px; padding:calc(6px + env(safe-area-inset-top)) 8px 6px; background:rgba(11,6,16,.92); backdrop-filter:blur(6px); border-bottom:1px solid #2c1a40; }
+  #topBar h1 { margin:0; font-size:15px; font-weight:900; letter-spacing:.04em; white-space:nowrap; }
+  #topBar h1 small { display:block; font-size:9px; color:var(--mute); font-weight:700; letter-spacing:0; }
+  .pill { font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:999px; border:1px solid #9a86c6; background:#1d1030; color:#d9c8ff; white-space:nowrap; }
+  .pill.test { display:none; border-color:#1aa975; color:#7dffcf; background:#0b2a1f; }
+  body.testing .pill.test { display:inline-block; }
+  #topBar .sp { flex:1; }
+  .tb { white-space:nowrap; padding:6px 8px; border-radius:11px; font-weight:900; font-size:12px; border:1px solid #6b3fa0; background:#1a0f2a; }
+  .tb.hot { border-color:#ff8aa0; background:linear-gradient(180deg,#e11d48,#7f1030); }
+
+  /* ===== 筐体 ===== */
+  .cabOut { position:relative; overflow:hidden; aspect-ratio:741/1060; margin:0 auto; }
+  .cab { position:absolute; left:-11.47%; top:-1.4%; width:123.21%; aspect-ratio:913/1088; }
+  .cabFrame { position:absolute; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
+  #lcd { position:absolute; z-index:2; isolation:isolate; left:15.4%; top:13.8%; width:69.1%; height:76.1%; overflow:hidden; background:#06030a; container-type:size; }
+  #lcdIn { position:absolute; inset:0; }
+  #lcdIn.shk { animation:shk .32s linear; } #lcdIn.shk2 { animation:shk2 .5s linear; }
+  @keyframes shk { 0%{transform:translate(0,7px)} 20%{transform:translate(-5px,-4px)} 40%{transform:translate(4px,3px)} 60%{transform:translate(-2px,-2px)} 80%{transform:translate(1px,1px)} 100%{transform:none} }
+  @keyframes shk2 { 0%{transform:translate(0,12px) scale(1.03)} 15%{transform:translate(-9px,-7px)} 30%{transform:translate(8px,6px)} 45%{transform:translate(-5px,-4px)} 60%{transform:translate(3px,2px)} 80%{transform:translate(-1px,-1px)} 100%{transform:none} }
+  .bgL { position:absolute; inset:0; background-size:cover; background-position:center; transition:opacity .25s; }
+  .bgL.def { background-image:radial-gradient(ellipse at 50% 75%,#5b1030 0%,#22102e 50%,#0a050f 100%) !important; }
+  #bgB { opacity:0; }
+  #lcd.rush .bgL.def { background-image:radial-gradient(ellipse at 50% 70%,#9b1c1c 0%,#3b0a1e 50%,#0d0610 100%) !important; }
+  #flash { position:absolute; inset:0; opacity:0; pointer-events:none; z-index:30; }
+
+  /* 図柄 */
+  #reels { position:absolute; left:-2%; right:-2%; top:30%; height:44%; display:flex; justify-content:center; align-items:center; gap:0; z-index:4; transition:top .3s, transform .3s, opacity .3s; }
+  #lcd.rush.small #reels { bottom:17%; }
+  #lcd.small #reels { top:auto; bottom:2.5%; height:14%; justify-content:flex-start; padding-left:4%; }
+  #lcd.hideReels #reels, #lcd.bonus #reels { opacity:0; }
+  .reel { width:35%; height:100%; display:flex; align-items:center; justify-content:center; font-size:min(30cqh,30cqw); font-weight:900; font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-style:italic;
+          color:#e9edf5; background:linear-gradient(180deg,#ffffff 0%,#c9d2e0 45%,#7d8899 55%,#eef2f8 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
+          filter:drop-shadow(0 0 2px #000) drop-shadow(0 2px 6px rgba(0,0,0,.9)) drop-shadow(0 0 10px rgba(180,60,255,.5)); transition:transform .12s; }
+  #lcd.small .reel { width:auto; font-size:min(7cqh,9cqw); padding:0 1.5%; }
+  /* 図柄 1〜8（絵）。数字の文字は使わない */
+  .reel { font-size:0 !important; background:none !important; -webkit-text-fill-color:initial; }
+  .reel::before { content:''; display:block; width:100%; height:100%; background:center/contain no-repeat; }
+  #lcd.small .reel { width:15%; }
+  .reel[data-d="1"]::before { background-image:url(img/d1.webp); }
+  .reel[data-d="2"]::before { background-image:url(img/d2.webp); }
+  .reel[data-d="3"]::before { background-image:url(img/d3.webp); }
+  .reel[data-d="4"]::before { background-image:url(img/d4.webp); }
+  .reel[data-d="5"]::before { background-image:url(img/d5.webp); }
+  .reel[data-d="6"]::before { background-image:url(img/d6.webp); }
+  .reel[data-d="7"]::before { background-image:url(img/d7.webp); }
+  .reel[data-d="8"]::before { background-image:url(img/d8.webp); }
+  .reel.roll { filter:blur(1.5px) drop-shadow(0 0 2px #000); opacity:.85; animation:rollY .08s linear infinite; }
+  @keyframes rollY { from { transform:translateY(-6%); } to { transform:translateY(6%); } }
+  .reel.stop { animation:stopB .18s ease-out; }
+  @keyframes stopB { 0%{transform:translateY(10%) scale(1.06)} 100%{transform:none} }
+  .reel.d7 { background:linear-gradient(180deg,#fff2a8 0%,#ff9a1a 40%,#d40f2a 60%,#ffcf4a 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 12px #ff2a2a); }
+  .reel.tenpai { animation:tenp .6s ease-in-out infinite; }
+  @keyframes tenp { 50% { transform:scale(1.07); } }
+  #reachTxt { position:absolute; left:0; right:0; top:34%; text-align:center; font-weight:900; font-size:min(8cqh,12cqw); color:#fff; text-shadow:0 0 8px #e11d48,0 0 18px #e11d48,0 2px 0 #000; letter-spacing:.2em; opacity:0; z-index:5; transition:opacity .2s; }
+  #reachTxt.on { opacity:1; animation:pop .3s ease-out; }
+
+  /* 保留・HUD */
+  #holds { display:none !important; position:absolute; left:3%; bottom:2%; display:flex; align-items:center; gap:2.4%; width:60%; z-index:6; }
+  #lcd.small #holds { bottom:11%; }
+  .hd { width:9%; aspect-ratio:1; border-radius:50%; background:#ffffff14; border:1px solid #ffffff28; flex:0 0 auto; position:relative; }
+  .hd.cur { width:15%; }
+  .hd.on { background:radial-gradient(circle at 35% 30%,#fff,#cfd6e6 50%,#7a8196); border-color:#fff; }
+  .hd.h_flash { animation:blink .35s infinite; } @keyframes blink { 50% { opacity:.2; } }
+  .hd.h_blue { background:radial-gradient(circle at 35% 30%,#cfe4ff,#3b82f6 55%,#1e3a8a); }
+  .hd.h_green { background:radial-gradient(circle at 35% 30%,#d6ffe2,#22c55e 55%,#14532d); }
+  .hd.h_purple { background:radial-gradient(circle at 35% 30%,#f0d6ff,#a855f7 55%,#4c1d95); }
+  .hd.h_red, .hd.rh_red { background:radial-gradient(circle at 35% 30%,#ffd6d6,#ef4444 55%,#7f1d1d); box-shadow:0 0 10px #ef4444; }
+  .hd.h_gold { background:radial-gradient(circle at 35% 30%,#fff7c2,#fbbf24 55%,#92400e); box-shadow:0 0 12px #fbbf24; }
+  .hd.h_rb, .hd.rh_rb { background:conic-gradient(#ef4444,#f59e0b,#22c55e,#3b82f6,#a855f7,#ef4444); box-shadow:0 0 12px #fff; animation:spin 1.2s linear infinite; }
+  @keyframes spin { to { transform:rotate(360deg); } }
+  .hd.kaneki::after { content:""; position:absolute; inset:-18%; border-radius:50%; border:3px dashed #c9ced8; box-shadow:0 0 6px #000; animation:spin 4s linear infinite; }
+  .hd.kaneki2 { background:radial-gradient(circle at 35% 30%,#fff,#ff3b3b 45%,#3a0008) !important; box-shadow:0 0 16px #ff2a2a, 0 0 4px #fff; }
+  #hud { position:absolute; right:3%; bottom:2.2%; z-index:6; font-size:min(3.4cqh,5cqw); font-weight:900; color:#fff; text-shadow:0 1px 3px #000; text-align:right; }
+  #hud b { font-size:1.35em; }
+  #rushBox, #bonusBox { position:absolute; right:3%; bottom:2.2%; z-index:7; text-align:right; display:none; text-shadow:0 1px 4px #000,0 0 8px #000; font-weight:900; }
+  #lcd.rush #rushBox { display:block; } #lcd.rush #hud, #lcd.bonus #hud { display:none; } #lcd.bonus #bonusBox { display:block; }
+  #rushBox { left:2%; right:2%; bottom:7%; display:none; align-items:flex-end; justify-content:space-between; gap:1%; }
+  #lcd.rush #rushBox { display:flex; }
+  /* RUSH 中の表示（素材）：左に残り・モード、まん中に宝石、右に TOTAL */
+  #rushBox .rl { position:relative; width:27%; cursor:pointer; pointer-events:auto; }
+  #rushBox .rl img { width:100%; display:block; filter:drop-shadow(0 2px 6px #000); }
+  #rushBox .rl b { position:absolute; left:30%; right:8%; top:0; bottom:0; display:flex; align-items:center; justify-content:center; font-size:min(8.5cqh,12cqw); line-height:1; color:#fff; font-family:"Times New Roman",serif; text-shadow:0 0 8px #ff1a3c,0 2px 0 #300; }
+  #rushBox .rl.last b { color:#ffe27a; animation:tenp .5s ease-in-out infinite; }
+  #rushBox .rm { width:42%; position:relative; cursor:pointer; pointer-events:auto; }
+  #rushBox .rm img { width:100%; display:block; filter:drop-shadow(0 2px 6px #000); }
+  #rushBox .rm span { position:absolute; left:0; right:0; bottom:8%; text-align:center; font-size:min(2.4cqh,3.4cqw); color:#ffe27a; font-weight:900; text-shadow:0 1px 3px #000; }
+  #rushBox .rm.txt img { opacity:.25; }
+  #rushBox .rg { display:none; width:9%; filter:drop-shadow(0 0 8px #ff1a3c); animation:orbP 1.4s ease-in-out infinite alternate; align-self:center; }
+  #rushBox .rr { width:29%; text-align:right; display:flex; flex-direction:column; align-items:flex-end; }
+  #rushBox .rr img { width:70%; filter:drop-shadow(0 2px 6px #000); margin-bottom:-4%; }
+  #rushBox .rr b { font-size:min(9cqh,12.5cqw); line-height:1; color:#ffe27a; font-family:"Times New Roman",serif; text-shadow:0 2px 0 #5a2a00,0 0 10px #000,0 0 18px rgba(255,180,40,.55); }
+  #rushBox .rc { display:none; }
+  .fx.cnt { left:0; right:0; top:57%; transform:translateY(-50%); text-align:center; font-family:"Times New Roman",serif; font-style:italic; font-weight:900; font-size:min(30cqh,42cqw); color:#fff; text-shadow:0 0 16px #e11d48,0 0 40px #e11d48,0 5px 0 #300; animation:cntIn .25s ease-out both; }
+  @keyframes cntIn { from { transform:translateY(-50%) scale(1.8); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
+  .fx.cnt img { height:min(38cqh,52cqw); filter:drop-shadow(0 0 14px #e11d48) drop-shadow(0 0 30px #e11d48); }
+  .fx.orb { left:50%; bottom:13%; width:min(9cqh,12cqw); aspect-ratio:1; margin-left:calc(min(9cqh,12cqw) / -2); border-radius:50%; animation:orbIn .35s ease-out both, orbP .7s ease-in-out .35s infinite alternate; }
+  .fx.orb.red { background:radial-gradient(circle at 35% 30%,#fff 0 12%,#ff4f6e 30%,#b0002a 70%); box-shadow:0 0 14px #ff1a3c,0 0 32px #ff1a3c; }
+  .fx.orb.rb { background:conic-gradient(#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); box-shadow:0 0 16px #fff,0 0 36px #b46bff; }
+  @keyframes orbIn { from { transform:scale(0); } to { transform:scale(1); } }
+  @keyframes orbP { from { filter:brightness(1); } to { filter:brightness(1.5); } }
+  body.rushCtl #bSb, body.rushCtl #bHandle { display:none; }
+  body.rushCtl #bOne { grid-column:span 2; height:58px; font-size:17px; background:linear-gradient(180deg,#e11d48,#7a0a22); border-color:#ffb3c2; }
+  body.busy.rushWait .dg { display:grid; } body.busy.rushWait #busyNotice { display:none; }
+  .fx.premium .pn img.rbn { height:100%; width:auto; max-width:108%; margin:0; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  .fx.rgauge { left:12%; right:12%; top:76%; height:5%; border-radius:99px; background:#2a0008cc; border:2px solid #ffb3c2; box-shadow:0 0 16px #ff1a3c; z-index:30; pointer-events:none; }
+  .fx.rgauge i { position:absolute; left:0; top:0; bottom:0; width:0; border-radius:99px; background:linear-gradient(90deg,#ff1a3c,#ffd54a); }
+  .fx.rgauge img { position:absolute; left:50%; bottom:130%; width:34%; transform:translateX(-50%); animation:lbP .25s ease-in-out infinite alternate; }
+  #bOne.go { box-shadow:0 0 0 2px #ff1a3c inset, 0 0 14px #ff1a3c; animation:orbP .6s ease-in-out infinite alternate; }
+  #migi { position:absolute; right:2%; top:3%; width:17%; z-index:7; display:none; filter:drop-shadow(0 2px 4px #000); pointer-events:none; }
+  #lcd.rush #migi, #lcd.bonus #migi { display:block; animation:orbP .8s ease-in-out infinite alternate; }
+  #lcd.focus #rushBox, #lcd.focus #hud, #lcd.focus #holds, #lcd.focus #migi { opacity:0 !important; transition:opacity .15s; }
+  #lcd.clean #reels, #lcd.clean #rushBox, #lcd.clean #hud, #lcd.clean #holds, #lcd.clean #migi { opacity:0 !important; transition:opacity .15s; }
+  .fx.word.low span { font-size:min(6.2cqh,8.4cqw); white-space:nowrap; }
+  .fx.word.low small { display:inline-block; font-size:.42em; margin-right:.5em; vertical-align:.35em; padding:2px 10px; border-radius:999px; background:#000b; border:1px solid #ffffff40; text-shadow:none; font-family:inherit; }
+
+  /* 液晶に出すボタンの絵 */
+  .fx.lbtn { left:50%; top:68%; width:30%; transform:translate(-50%,-50%); animation:lbIn .25s ease-out both, lbP .55s ease-in-out .25s infinite alternate; z-index:30; pointer-events:none; }
+  .fx.lbtn.lv { width:20%; top:58%; }
+  .fx.lbtn img { width:100%; display:block; filter:drop-shadow(0 0 14px rgba(255,255,255,.55)) drop-shadow(0 6px 10px #000); }
+  @keyframes lbIn { from { transform:translate(-50%,-50%) scale(1.8); opacity:0; } to { transform:translate(-50%,-50%) scale(1); opacity:1; } }
+  @keyframes lbP { from { filter:brightness(1); } to { filter:brightness(1.35); } }
+  /* 暗転（一瞬） */
+  .fx.blk { inset:0; background:#000; z-index:40; }
+  /* 鎖を重ねる */
+  .fx.chain { inset:0; background:url(img/fx_chain.webp) center/cover; animation:chainIn .3s ease-out both; }
+  @keyframes chainIn { from { transform:scale(1.25); opacity:0; } to { transform:scale(1); opacity:1; } }
+  /* ジャッジメントの4人：光る帯・暗くする帯 */
+  .fx.j4lit { inset:0; background:rgba(255,255,255,.38); mix-blend-mode:screen; }
+  .fx.j4dark { inset:0; background:rgba(0,0,0,.82); transition:opacity .2s; }
+  /* クライマックス：カラーの絵を一部だけ重ねる（ランプ・目） */
+  .fx.colr { inset:0; background:url(img/c_clx_col_m.webp) center/100% 100%; }
+  .fx.colr.eyeR { -webkit-mask-image:radial-gradient(circle at 83.8% 41.7%,#000 4.2%,transparent 5.4%); mask-image:radial-gradient(circle at 83.8% 41.7%,#000 4.2%,transparent 5.4%); animation:eyeG .35s ease-in-out 3 alternate; filter:brightness(1.4) drop-shadow(0 0 12px #ff1a3c); }
+  @keyframes eyeG { from { opacity:.2; } to { opacity:1; } }
+  /* 路地裏の視点移動 */
+  #lcd.panL .bgL { transition:transform .7s ease-out; transform:scale(1.15) translateX(6%); }
+  #lcd.panR .bgL { transition:transform .9s ease-out; transform:scale(1.15) translateX(-6%); }
+  /* RUSH のモードの札（残り＋モードの1枚） */
+  /* 上乗せのカウント（ネオンの数字・LAST） */
+  .fx.cnt.last img { height:auto; width:min(80cqw,58cqh); }
+  /* ジャッジ成功：払い出しの数字ごと枠の外へ落ちる */
+  #bonusBox.fallOut { transition:transform .6s cubic-bezier(.5,0,.9,.4), opacity .6s; transform:translateY(160%) rotate(8deg); opacity:0; }
+  /* リザルト：絵の文字（BONUS・pt 獲得）の横に回数と出玉を重ねる */
+  .fx.res2 { inset:0; font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; color:#2a1418; text-shadow:0 2px 0 #fff,0 0 6px rgba(255,255,255,.8); }
+  .fx.res2 .rb1 { position:absolute; left:71%; top:41%; font-size:min(8.5cqh,11cqw); }
+  .fx.res2 .rb2 { position:absolute; right:38%; top:53%; font-size:min(9cqh,12cqw); text-align:right; }
+  /* 数字の素材 */
+  .ni { display:inline-flex; align-items:center; } .ni img, #rushLeft img, #rushTotal img { height:1em; width:auto; display:block; margin:0 -.03em; }
+  #rushLeft, #rushTotal { display:inline-flex !important; align-items:center; }
+  #rushBox .rr b { font-size:min(6.5cqh,9cqw) !important; }
+  .fx.genko { inset:0; pointer-events:none; z-index:25; background:url(img/bg_genko.webp) center/cover; }
+  .fx.genko span { position:absolute; right:47%; top:44%; transform:translateY(-50%); font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; font-size:min(36cqh,48cqw); line-height:1; color:#0b0b0b; text-shadow:-3px 0 0 rgba(255,40,60,.75),3px 0 0 rgba(0,220,220,.7),0 10px 18px rgba(120,0,0,.35); animation:cIn .25s ease-out both; }
+  .fx.premium { left:8%; right:8%; top:55%; transform:translateY(-50%); aspect-ratio:582/459; pointer-events:none; z-index:25; animation:cIn .3s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes cIn { from { transform:translateY(-50%) scale(2.2); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
+  .fx.premium .pf { position:absolute; inset:0; width:100%; height:100%; }
+  .fx.premium .pn { position:absolute; left:-4%; right:-4%; top:22%; height:50%; display:flex; justify-content:center; align-items:center; }
+  .fx.premium .pn img { height:100%; width:auto; margin:0 -1.2%; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
+  .fx.renda { inset:0; display:flex; align-items:flex-start; justify-content:center; padding-top:36%; pointer-events:none; z-index:26; }
+  .fx.renda span { font-family:"Hiragino Mincho ProN","Noto Serif CJK JP",serif; font-weight:900; font-size:min(16cqh,24cqw); color:#fff; text-shadow:0 0 14px #ff1a3c,0 0 30px #ff1a3c,0 4px 0 #400; animation:renda .09s steps(2) infinite; }
+  @keyframes renda { 0% { transform:translate(-2px,1px); } 100% { transform:translate(2px,-1px); } }
+  .fx.star { left:50%; top:46%; width:40%; aspect-ratio:1; transform:translate(-50%,-50%); z-index:41; pointer-events:none;
+    background:radial-gradient(circle,#fff 0 2.5%,rgba(200,220,255,.8) 4%,transparent 10%), linear-gradient(90deg,transparent 0 30%,rgba(255,255,255,.95) 49.6% 50.4%,transparent 70%), linear-gradient(0deg,transparent 0 30%,rgba(255,255,255,.95) 49.6% 50.4%,transparent 70%);
+    -webkit-mask-image:radial-gradient(circle,#000 30%,transparent 70%); mask-image:radial-gradient(circle,#000 30%,transparent 70%); animation:starT .5s ease-out both; }
+  @keyframes starT { 0% { transform:translate(-50%,-50%) scale(.2) rotate(0); opacity:0; } 30% { opacity:1; } 100% { transform:translate(-50%,-50%) scale(1.1) rotate(25deg); opacity:.2; } }
+  .fx.bnum.pay span { font-size:min(18cqh,24cqw); }
+  .fx.bnum.rnum .ni { filter:drop-shadow(0 0 14px #ff1a3c) drop-shadow(0 6px 0 #400); opacity:.95; }
+  .fx.bnum.jnum .ni { filter:drop-shadow(0 0 18px #b46bff) drop-shadow(0 0 30px #ff1a3c); }
+  .fx.bnum.pnum .ni, .fx.bnum.pay .ni { filter:drop-shadow(0 0 12px #ff8a00) drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
+  /* 大きな数字（残り回数・ジャッジのカウント・＋1500・○回目・払い出し） */
+  .fx.bnum { inset:0; display:flex; align-items:center; justify-content:center; padding-top:10%; box-sizing:border-box; pointer-events:none; z-index:25; }
+  .fx.bnum span { font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; line-height:1; animation:bnIn .28s cubic-bezier(.2,1.6,.4,1) both; }
+  .fx.bnum.rnum span { font-size:min(42cqh,60cqw); color:#fff; text-shadow:0 0 18px #ff1a3c,0 0 40px #ff1a3c,0 6px 0 #400; opacity:.92; }
+  .fx.bnum.jnum span { font-size:min(48cqh,66cqw); color:#fff; text-shadow:0 0 20px #b46bff,0 0 46px #ff1a3c,0 6px 0 #200; }
+  .fx.bnum.pnum span { font-size:min(20cqh,26cqw); color:#ffe27a; text-shadow:0 0 16px #ffb400,0 0 36px #ff6a00,0 5px 0 #4a2000; }
+  .fx.bnum.nth span { font-size:min(16cqh,22cqw); color:#1a0c10; text-shadow:0 2px 0 #fff,0 0 12px rgba(255,255,255,.9); }
+  .fx.bnum.pay span { font-size:min(18cqh,24cqw); color:#ffe27a; text-shadow:0 0 14px #ffb400,0 4px 0 #4a2000; animation:none; }
+  @keyframes bnIn { from { transform:scale(2.2); opacity:0; } to { transform:scale(1); opacity:1; } }
+  /* 揃った図柄を大きく */
+  #lcd.bigReels #reels { top:24%; height:56%; } #lcd.bigReels .reel { width:40%; }
+  /* プチュン：筐体ごと暗く */
+  .cab.allDark { filter:brightness(.18); transition:filter .05s; }
+  .fx.white { inset:0; background:#fff; animation:infraF 1.3s ease-out both; }
+  @keyframes infraF { 0% { opacity:1; } 30% { opacity:1; } 100% { opacity:0; } }
+  .fx.rbf { inset:0; background:conic-gradient(from 0deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); mix-blend-mode:screen; animation:rbF 1.1s ease-out both; }
+  @keyframes rbF { 0% { opacity:.5; } 100% { opacity:0; } }
+  #bonusBox { font-size:min(4.4cqh,6cqw); color:var(--gold); font-family:"Times New Roman",serif; font-style:italic; }
+  #lcdStatus { position:absolute; left:0; right:0; top:68%; text-align:center; z-index:8; pointer-events:none; transition:opacity .3s; }
+  #lcdStatus b { display:block; font-size:min(7cqh,10cqw); letter-spacing:.06em; text-shadow:0 0 12px #e11d48,0 2px 0 #000; }
+  #lcdStatus span { display:inline-block; margin-top:4px; font-size:min(2.8cqh,4cqw); font-weight:800; padding:3px 10px; border-radius:999px; background:#000a; border:1px solid #ffffff30; }
+  #lcdStatus.off { opacity:0; }
+
+  /* 演出のかけら（fx.js） */
+  #fxl { position:absolute; inset:0; z-index:7; pointer-events:none; }   /* 役物（8）が前 */
+  .fx { position:absolute; }
+  .fx.slam { transform:translateY(-50%); animation:slamIn .34s cubic-bezier(.2,1.4,.4,1) both; }
+  .fx.slam img { width:100%; display:block; filter:drop-shadow(0 4px 10px rgba(0,0,0,.8)); }
+  .fx.slam.out { animation:fadeOut .25s forwards; }
+  @keyframes slamIn { 0% { transform:translateY(-50%) scale(2.4); opacity:0; } 60% { opacity:1; } 100% { transform:translateY(-50%) scale(1); opacity:1; } }
+  @keyframes fadeOut { to { opacity:0; } }
+  .fx.word { left:0; right:0; transform:translateY(-50%); text-align:center; animation:pop .3s ease-out both; padding:0 3%; }
+  .fx.word span { display:inline-block; font-weight:900; font-size:min(8.5cqh,11.5cqw); line-height:1.15; letter-spacing:.04em; color:#fff; text-shadow:0 0 10px #e11d48,0 0 22px #e11d48,0 3px 0 #000,0 0 2px #000; }
+  .fx.word.sm span { font-size:min(5.2cqh,7.4cqw); }
+  .fx.word.xs span { font-size:min(3.8cqh,5.4cqw); padding:3px 12px; border-radius:999px; background:#000b; border:1px solid #ffffff40; text-shadow:none; }
+  .fx.word.title span { font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-size:min(9.5cqh,12.5cqw); color:#fff; text-shadow:0 0 6px #ff1a3c,0 0 18px #e11d48,0 0 34px #e11d48,0 4px 0 #2a0008,0 0 2px #000; }
+  .fx.word.gold span { color:#ffe27a; text-shadow:0 0 10px #f59e0b,0 0 24px #f59e0b,0 3px 0 #3a1a00; }
+  .fx.word.rb span { background:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 10px #fff); animation:rbRun 1s linear infinite; }
+  .fx.word.blue span { text-shadow:0 0 10px #3b82f6,0 0 22px #3b82f6,0 3px 0 #000; }
+  .fx.word.lose span { color:#c4b5fd; text-shadow:0 0 8px #4c1d95,0 3px 0 #000; }
+  @keyframes rbRun { to { background-position:200% 0; } }
+  @keyframes pop { from { transform:translateY(-50%) scale(.6); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
+  .fx.band { left:0; right:0; top:0; bottom:0; animation:fadeIn .2s both; }
+  .fx.band .bandBg { position:absolute; inset:-8%; background-size:cover; background-position:center; filter:blur(14px) brightness(.5); }
+  .fx.band img { position:absolute; left:-14%; width:128%; top:50%; transform:translateY(-50%); box-shadow:0 0 30px #000; animation:bandIn .4s cubic-bezier(.2,1.3,.4,1) both; }
+  @keyframes bandIn { from { transform:translateY(-50%) scale(1.5); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
+  @keyframes fadeIn { from { opacity:0; } }
+  .fx.slide { bottom:0; height:96%; }
+  .fx.slide img { height:100%; width:auto; display:block; filter:drop-shadow(0 0 16px rgba(170,0,255,.6)); }
+  .fx.slide.fromR { right:-6%; animation:slideR .5s cubic-bezier(.2,1.2,.4,1) both; }
+  .fx.slide.fromL { left:-6%; animation:slideL .5s cubic-bezier(.2,1.2,.4,1) both; }
+  .fx.slide.zoom img { animation:zoomIn 1.4s ease-in forwards; transform-origin:60% 30%; }
+  @keyframes slideR { from { transform:translateX(70%); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes slideL { from { transform:translateX(-70%); opacity:0; } to { transform:none; opacity:1; } }
+  @keyframes zoomIn { to { transform:scale(1.35); } }
+  .fx.glass { inset:-2%; background-size:cover; background-position:center; mix-blend-mode:screen; animation:glassIn .35s ease-out both; }
+  @keyframes glassIn { from { transform:scale(1.25); opacity:0; } to { transform:none; opacity:1; } }
+  .fx.bloom { left:0; right:0; bottom:0; height:100%; }
+  .fx.bloom img { position:absolute; left:-6%; width:112%; bottom:0; animation:bloomUp .9s cubic-bezier(.2,1.1,.4,1) both; }
+  @keyframes bloomUp { from { transform:translateY(60%); opacity:0; } to { transform:none; opacity:1; } }
+  .fx.big { left:0; right:0; top:50%; transform:translateY(-50%); text-align:center; font-weight:900; font-family:"Times New Roman",serif; font-style:italic; font-size:min(15cqh,22cqw); color:#ffe27a; text-shadow:0 0 14px #f59e0b,0 4px 0 #3a1a00,0 0 2px #000; animation:pop .3s ease-out both; }
+  .fx.res { left:0; right:0; top:0; bottom:0; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2%; background:radial-gradient(ellipse at 50% 50%,#0000 0%,#000a 80%); animation:fadeIn .3s both; text-align:center; }
+  .fx.res .h { font-size:min(6cqh,9cqw); font-weight:900; letter-spacing:.2em; color:#fff; text-shadow:0 0 10px #e11d48; }
+  .fx.res .n { font-size:min(14cqh,19cqw); font-weight:900; font-family:"Times New Roman",serif; font-style:italic; color:#ffe27a; text-shadow:0 0 16px #f59e0b,0 4px 0 #3a1a00; }
+  .fx.res .s { font-size:min(3.6cqh,5.2cqw); font-weight:800; color:#fde2ff; padding:3px 12px; background:#000a; border-radius:999px; }
+  .fx.vs { left:0; right:0; top:54%; transform:translateY(-50%); text-align:center; }
+  .fx.vs span { display:inline-block; white-space:nowrap; max-width:96%; padding:2px 18px; font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-weight:900; font-size:min(8cqh,10cqw); color:#fff; text-shadow:0 0 6px #ff1a3c,0 0 18px #e11d48,0 4px 0 #2a0008; background:linear-gradient(90deg,#0000,#000b 20%,#000b 80%,#0000); animation:pop .3s both; }
+
+  /* 彼岸花の役物（液晶の下・枠の上） */
+  #higan { position:absolute; left:32%; width:36%; bottom:-.5%; z-index:7; pointer-events:none; filter:brightness(.55) saturate(.8); transition:filter .3s, transform .3s; }
+  #higan.on { filter:brightness(1.2) saturate(1.2) drop-shadow(0 0 14px #ff2040); transform:translateY(-2%) scale(1.04); }
+  #higan.rb { animation:hiRb .6s linear infinite; }
+  @keyframes hiRb { 0% { filter:brightness(1.3) drop-shadow(0 0 14px #ff2040) hue-rotate(0); } 100% { filter:brightness(1.3) drop-shadow(0 0 14px #ff2040) hue-rotate(360deg); } }
+  body.bigfx #higan:not(.on) { filter:brightness(.3) saturate(.6); transform:translateY(8%); }
+  /* 枠のランプ（赫眼ランプ） */
+  .lamp { position:absolute; top:13%; bottom:12%; width:3.4%; z-index:6; border-radius:8px; opacity:0; pointer-events:none; transition:opacity .2s; }
+  .lamp.l { left:10.2%; } .lamp.r { right:10.2%; }
+  .cab.lampRb .lamp { opacity:.9; animation:lampRb .45s steps(1) infinite; }
+  @keyframes lampRb { 0% { background:rgba(255,42,74,.8); box-shadow:0 0 18px 6px #ff2a4a; } 20% { background:rgba(255,138,26,.8); box-shadow:0 0 18px 6px #ff8a1a; } 40% { background:rgba(42,255,106,.8); box-shadow:0 0 18px 6px #2aff6a; } 60% { background:rgba(255,58,208,.8); box-shadow:0 0 18px 6px #ff3ad0; } 80% { background:rgba(42,184,255,.8); box-shadow:0 0 18px 6px #2ab8ff; } }
+  .cab.lampRed .lamp { opacity:.85; background:rgba(255,30,50,.75); box-shadow:0 0 18px 6px rgba(255,30,50,.8); animation:lampP .5s ease-in-out infinite; }
+  @keyframes lampP { 50% { opacity:.45; } }
+  /* 役物（yaku.js） */
+  .ykRest { position:absolute; left:0; top:0; width:122.56%; transform-origin:0 0; z-index:3; pointer-events:none; }
+  .ykBox { position:absolute; inset:0; z-index:8; pointer-events:none; }
+  .ykPart { position:absolute; left:0; top:0; width:100%; height:100%; transform-origin:0 0; }
+  .ykEye { opacity:0; pointer-events:none; background:radial-gradient(circle at 40.96% 37.22%, #fff 0, #ff2a2a 1.2%, rgba(255,0,0,.75) 2.4%, rgba(255,0,0,.25) 5%, rgba(255,0,0,0) 9%); transition:opacity .08s; mix-blend-mode:screen; }
+  .ykEye.on { opacity:1; animation:eyeP .18s ease-in-out 4; }
+  @keyframes eyeP { 50% { opacity:.55; } }
+  .ykHand.rb { animation:handRb .7s linear infinite; }
+  @keyframes handRb { 0% { filter:sepia(1) saturate(5) hue-rotate(0deg) drop-shadow(0 0 10px #fff); } 100% { filter:sepia(1) saturate(5) hue-rotate(360deg) drop-shadow(0 0 10px #fff); } }
+
+  /* ===== 数字の帯 ===== */
+  #unitLbl { text-align:center; font-size:11px; color:var(--mute); margin:4px 0 0; }
+  #statDash { margin:6px 6px 0; display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+  .sc { background:#140a1e; border:1px solid #3a2452; border-radius:12px; padding:7px 10px; display:flex; justify-content:space-between; align-items:center; gap:6px; }
+  .sc i { font-style:normal; font-size:11px; color:#c9b8e8; font-weight:700; white-space:nowrap; }
+  .sc b { font-size:16px; font-weight:900; text-align:right; white-space:nowrap; }
+  .sc small { display:block; font-size:10.5px; color:#e0c48a; font-weight:700; }
+  .end { text-align:center; padding:8px; border:1px solid var(--gold); border-radius:10px; color:var(--gold); margin:8px 6px 0; display:none; font-size:13px; }
+  .note { font-size:11px; color:var(--mute); margin:10px 8px; line-height:1.6; }
+
+  /* ===== 下のボタン ===== */
+  #dock { position:fixed; left:50%; bottom:0; transform:translateX(-50%); z-index:45; width:min(100%,560px); display:flex; align-items:center; gap:8px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(11,6,16,0),rgba(11,6,16,.95) 22%); }
+  #dockMain { flex:1; min-width:0; }
+  .dg { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
+  .dg button { height:44px; border-radius:12px; font-weight:900; font-size:12px; overflow:hidden; text-overflow:ellipsis; min-width:0; color:#fff; border:1px solid rgba(255,255,255,.25); white-space:nowrap; padding:0 4px; background:#24123a; box-shadow:0 3px 0 rgba(0,0,0,.45); transition:transform .06s, filter .06s; }
+  .dg button:active, .dg button.pressed { transform:translateY(3px) scale(.97); filter:brightness(.85); box-shadow:none; }
+  .bHandle { background:linear-gradient(180deg,#d4f54a,#a6c80f 55%,#6f8a06) !important; color:#132000 !important; border-color:#f0ffb0 !important; touch-action:none; }
+  .bHandle.active { filter:brightness(1.2); box-shadow:0 0 14px #c6e81a !important; }
+  #bSb { background:linear-gradient(180deg,#ff7a2a,#b3260f); } #bHit { background:linear-gradient(180deg,#8b5cf6,#4c1d95); }
+  #bSb.on, #bHit.on { background:#3a0a14; border-color:#ff9ab0; }
+  #bHomeD { background:#101a44; grid-column:span 2; height:30px !important; font-size:12px !important; }
+  #busyNotice { display:none; text-align:center; font-size:12px; font-weight:900; color:#ffd0d8; padding:12px 0; }
+  body.busy #busyNotice { display:block; } body.busy .dg { display:none; }
+  /* ボタンとレバー（絵）。ボタンは押す、レバーは下に引いて離す */
+  #pad { flex:0 0 auto; display:flex; align-items:flex-end; gap:4px; }
+  #btnWrap { position:relative; width:72px; height:68px; cursor:pointer; touch-action:manipulation; transition:transform .06s, filter .1s; filter:brightness(.8) saturate(.8); }
+  #btnWrap img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; filter:drop-shadow(0 5px 0 rgba(0,0,0,.6)); }
+  #btnWrap span { position:absolute; left:-9999px; }
+  #btnWrap.pressed, #btnWrap:active { transform:translateY(4px) scale(.93); }
+  #btnWrap.push { filter:none; animation:pushPulse .5s ease-in-out infinite; }
+  @keyframes pushPulse { 50% { transform:scale(1.08); filter:brightness(1.35) drop-shadow(0 0 16px #33e1ff); } }
+  #btnWrap.vcon { filter:none; animation:vconC 1s linear infinite; }
+  @keyframes vconC { 0% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(0deg); } 100% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(360deg); } }
+  #lever { --dy:0px; position:relative; width:44px; height:82px; touch-action:none; cursor:grab; filter:grayscale(.75) brightness(.45); transition:filter .2s; }
+  #lever img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; transform:translateY(var(--dy)) scaleY(calc(1 - var(--dy) / 400)); transform-origin:50% 100%; transition:transform .18s cubic-bezier(.3,1.6,.5,1); }
+  #lever.hold img { transition:none; }
+  #lever i { position:absolute; left:50%; bottom:-2px; transform:translateX(-50%); font-style:normal; font-size:10px; font-weight:900; color:#fff; opacity:0; white-space:nowrap; text-shadow:0 0 6px #000; }
+  #lever.ready { filter:none; animation:lvGlow .6s ease-in-out infinite alternate; }
+  #lever.ready i { opacity:1; animation:lvHint .8s ease-in-out infinite; }
+  @keyframes lvGlow { from { filter:brightness(1) drop-shadow(0 0 6px #4aa8ff); } to { filter:brightness(1.35) drop-shadow(0 0 20px #8fd0ff); } }
+  #lever.nudge { animation:blurV .08s linear 4; }
+  @keyframes lvHint { 50% { transform:translate(-50%,5px); } }
+  #lever.snap img { animation:lvSnap .26s ease-out; }
+  @keyframes lvSnap { 0% { transform:translateY(20px) scaleY(.92); } 60% { transform:translateY(-4px); } 100% { transform:none; } }
+  #lever.blurW { filter:none; animation:blurV .06s linear infinite; } #lever.blurW img { filter:drop-shadow(0 0 16px #fff) brightness(1.6); }
+  #lever.blurR { filter:none; animation:blurV .05s linear infinite; } #lever.blurR img { filter:drop-shadow(0 0 18px #ff1a1a) sepia(1) saturate(6) hue-rotate(-40deg); }
+  @keyframes blurV { 0% { transform:translate(-2px,1px) rotate(-2deg); } 50% { transform:translate(2px,-1px) rotate(2deg); } 100% { transform:translate(-1px,0); } }
+  #lcd.freeze #lcdIn { filter:brightness(.25) saturate(.4); transition:filter .08s; }
+  #lcd.freeze .reel { animation-play-state:paused !important; }
+  .fx.aoriV { inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(160,0,0,.55) 80%,rgba(60,0,0,.85)); animation:aoriP .3s ease-in-out infinite alternate; }
+  @keyframes aoriP { from { opacity:.6; } to { opacity:1; } }
+  .fx.bnum.chg { align-items:flex-end; padding-bottom:7%; } .fx.bnum.chg span { font-size:min(13cqh,18cqw); }
+
+  /* ===== シート（データ・設定など） ===== */
+  .modal { position:fixed; inset:0; z-index:60; display:none; align-items:flex-end; justify-content:center; background:rgba(4,2,8,.72); padding:10px; }
+  .modal.open { display:flex; }
+  .sheet { width:min(500px,100%); max-height:88vh; overflow:auto; border-radius:20px; padding:14px 12px 16px; background:linear-gradient(180deg,#1d0f30,#0e0718); border:2px solid var(--line2); box-shadow:0 10px 40px rgba(0,0,0,.7); }
+  .sheetHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheetHead h3 { margin:0; font-size:16px; font-weight:900; }
+  .x { border:none; background:#ffffff18; border-radius:50%; width:34px; height:34px; font-size:16px; }
+  .tabs { display:flex; gap:4px; margin:0 0 8px; flex-wrap:wrap; }
+  .tabs button { flex:1; padding:8px 2px; border-radius:10px; border:1px solid var(--line); background:#140a1f; font-size:12px; }
+  .tabs button.on { background:#3b1d63; border-color:var(--accent); }
+  .pane { font-size:13px; }
+  .pane h3 { font-size:13px; margin:12px 0 6px; color:#ddd6fe; } .pane h3:first-child { margin-top:0; }
+  table.t { width:100%; border-collapse:collapse; font-size:12px; }
+  table.t th, table.t td { padding:5px 4px; border-bottom:1px solid #ffffff12; text-align:right; }
+  table.t th:first-child, table.t td:first-child { text-align:left; }
+  table.t th { color:var(--mute); font-weight:400; font-size:11px; }
+  .dim { color:var(--mute); font-size:11px; }
+  .row { display:flex; gap:6px; align-items:center; flex-wrap:wrap; margin:6px 0; }
+  .row button, .row select, .row input { background:#1d0f2c; border:1px solid var(--line2); border-radius:8px; padding:6px 10px; color:var(--ink); font-size:12px; }
+  .row input { width:70px; }
+  .row button.on { background:#3b1d63; border-color:var(--accent); }
+  .bar { height:6px; background:#ffffff14; border-radius:4px; overflow:hidden; } .bar i { display:block; height:100%; background:var(--accent); }
+  .ok { color:var(--pos); } .ng { color:var(--neg); }
+  .set { background:#140a1f; border:1px solid var(--line); border-radius:12px; padding:10px; margin-bottom:8px; font-size:13px; }
+  .set h4 { margin:0 0 8px; font-size:13px; }
+  .howT { width:100%; border-collapse:collapse; font-size:12px; } .howT th { text-align:left; color:#d9c8ff; padding:4px; width:38%; font-weight:700; } .howT td { padding:4px; }
+  .howL { margin:0; padding-left:18px; font-size:12.5px; line-height:1.7; }
+  .tgrid { display:grid; grid-template-columns:repeat(2,1fr); gap:5px; }
+  .tgrid button { padding:8px 4px; border-radius:9px; border:1px solid var(--line2); background:#1d0f2c; font-size:11.5px; font-weight:700; }
+  .tgrid button.hot { border-color:#ff8aa0; } .tgrid button.rb { border-color:#fff; }
+  .seg { display:flex; gap:4px; } .seg button { flex:1; padding:7px 0; border-radius:9px; border:1px solid var(--line2); background:#1d0f2c; font-size:12px; } .seg button.on { background:#3b1d63; border-color:var(--accent); }
+  .toast { position:fixed; left:50%; bottom:120px; transform:translateX(-50%); background:#2a1545; border:1px solid var(--accent); padding:8px 14px; border-radius:10px; font-size:13px; z-index:80; display:none; max-width:90%; }
+  .toast.on { display:block; }
+</style>
+</head>
+<body>
+<header id="topBar">
+  <h1>グール999</h1>
+  <span class="pill" id="verPill">g2.6i</span><span class="pill test">🧪 テスト中</span>
+  <span class="sp"></span>
+  <button class="tb" id="bHow">📖</button>
+  <button class="tb hot" id="bData">📊 データ</button>
+  <button class="tb" id="bSet">⚙️</button>
+</header>
+<div class="wrap">
+  <div class="cabOut"><div class="cab" id="cab">
+    <div id="lcd">
+      <div id="lcdIn">
+        <div class="bgL def" id="bgA"></div><div class="bgL def" id="bgB"></div>
+        <div id="reachTxt">リーチ</div>
+        <div id="reels"><div class="reel" id="r0" data-d="1"></div><div class="reel" id="r1" data-d="5"></div><div class="reel" id="r2" data-d="8"></div></div>
+        <div id="holds"></div>
+        <div id="hud"><b class="num" id="hudSpin">0</b> 回転</div>
+        <div id="rushBox">
+          <div class="rl"><img id="rushNokori" src="img/hud_nokori.webp" alt=""><b class="num" id="rushLeft">5</b></div>
+          <div class="rm" id="rushMode" title="タップでモードを変える"><img id="rushModeImg" src="img/hud_mode_def.webp" alt=""><span id="rushModeTxt"></span></div>
+          <img class="rg" src="img/hud_gem.webp" alt="">
+          <div class="rr"><img src="img/hud_total.webp" alt=""><b class="num" id="rushTotal">0</b><span class="rc"><span id="rushChain">1</span></span></div>
+        </div>
+        <img id="migi" src="img/hud_migi.webp" alt="">
+        <div id="bonusBox"><span class="num" id="bonusNow">0</span> / <span class="num" id="bonusMax">3000</span></div>
+        <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドルか自動で開始</span></div>
+        <div id="fxl"></div>
+      </div>
+      <div id="flash"></div>
+    </div>
+    <div class="lamp l"></div><div class="lamp r"></div>
+    <img class="cabFrame" src="img/frame.webp" alt="">
+    <img id="higan" src="img/higanbana.webp" alt="">
+  </div></div>
+  <div id="unitLbl">単体で動いています</div>
+
+  <section id="statDash">
+    <div class="sc"><i>現在 / 総回転</i><b><span class="num" id="dCur">0</span><small class="num" id="dTot">総 0</small></b></div>
+    <div class="sc"><i>収支</i><b class="num" id="dBal">±0円</b></div>
+    <div class="sc"><i>総投資</i><b class="num" id="dInv" style="color:#ff8a9e">0円</b></div>
+    <div class="sc"><i>持ち玉</i><b class="num" id="dBalls" style="color:#d4f54a">0発</b></div>
+  </section>
+  <p class="note">液晶をタップで早送り。ボタン（右下）は演出で押すとき光ります。レバーはアツい時だけ光り、下に引っぱって離すと引けます。PC：Space＝ハンドル（長押しで連続）・ボタン。確率と出玉は解析サイトの値です（📊 データのスペックに出典）。</p>
+</div>
+
+<section id="dock">
+  <div id="dockMain">
+    <div class="dg">
+      <button class="bHandle" id="bHandle">✋ ハンドル</button>
+      <button id="bOne">1回転</button>
+      <button id="bSb">🔥 先バレオート</button>
+      <button id="bHit">⚡ 当りオート</button>
+      <button id="bHomeD" style="display:none">🏠 ホール</button>
+    </div>
+    <div id="busyNotice">🔥 演出中…液晶にご注目ください 🔥</div>
+  </div>
+  <div id="pad">
+    <div id="btnWrap" title="ボタン"><img src="img/btn_push.webp" alt=""><span>PUSH</span></div>
+    <div id="lever" title="レバー（下に引いて離す）"><img src="img/btn_lever.webp" alt=""><i>▼引く</i></div>
+  </div>
+</section>
+<div style="position:absolute;left:-9999px;top:0;width:1px;height:1px;overflow:hidden"><button id="bHome" style="display:none"></button></div>
+
+<!-- データ -->
+<div class="modal" id="mData"><div class="sheet">
+  <div class="sheetHead"><h3>📊 データ</h3><button class="x" data-close>✕</button></div>
+  <div class="tabs" id="tabs">
+    <button data-t="data" class="on">台データ</button><button data-t="enshutsu">演出の信頼度</button><button data-t="calc">投資の試算</button><button data-t="spec">スペック</button><button data-t="hall" id="tabHall" style="display:none">🏠 ホール</button>
+  </div>
+  <div class="pane" id="pane"></div>
+</div></div>
+
+<!-- 遊び方 -->
+<div class="modal" id="mHow"><div class="sheet">
+  <div class="sheetHead"><h3>📖 遊び方</h3><button class="x" data-close>✕</button></div>
+  <div class="set"><h4>🎰 スペック</h4><table class="howT">
+    <tr><th>図柄揃い</th><td>約1/999（ジャッジメントで RUSH を懸ける）</td></tr>
+    <tr><th>喰種CHARGE</th><td>約1/538.8（2R 約300個。まれに 7500＋RUSH に昇格）</td></tr>
+    <tr><th>ジャッジメント</th><td>勝てば 7500個＋HYPER喰種RUSH、負ければ 3000個</td></tr>
+    <tr><th>HYPER喰種RUSH</th><td>1/7.7 × 5回転（継続 約50%）</td></tr>
+    <tr><th>RUSH中の当たり</th><td>3000個。50%で 3000個ずつ上乗せが続く（喰MAXループ）</td></tr>
+  </table></div>
+  <div class="set"><h4>🔁 ゲームの流れ</h4><ol class="howL">
+    <li><b>通常時</b>：長押しハンドルで打ちます。何も起きない回転は一瞬で終わり、先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せます。</li>
+    <li><b>役物</b>：金木の手がガシャーンと落ちたらチャンス。全身が落ちたら当たり。</li>
+    <li><b>HYPER喰種BONUS</b>：3000個のボーナス中にジャッジメント。ボタンで決着。</li>
+    <li><b>勝利</b>：4500 → 6000 → PREMIUM 7500 BONUS。そのまま HYPER喰種RUSH へ。</li>
+    <li><b>RUSH</b>：5回転以内に当てれば継続。当たりのたびに上乗せジャッジ。</li>
+  </ol></div>
+  <div class="set"><h4>🎮 ボタン</h4><table class="howT">
+    <tr><th>長押しハンドル</th><td>押している間、打ち続ける</td></tr>
+    <tr><th>1回転</th><td>1回分だけ打つ</td></tr>
+    <tr><th>ボタン</th><td>光ったら押す</td></tr>
+    <tr><th>レバー</th><td>アツい時だけ光る。下に引っぱって離す</td></tr>
+    <tr><th>先バレオート</th><td>先バレか当たりまで高速で回す（先バレを見たら続ける）</td></tr>
+    <tr><th>当りオート</th><td>当たりまで高速で回す（先バレは飛ばす）</td></tr>
+    <tr><th>ボタン（右下）</th><td>光ったら押す。設定で「自動で押す」にもできる</td></tr>
+  </table></div>
+</div></div>
+
+<!-- 設定 -->
+<div class="modal" id="mSet"><div class="sheet">
+  <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
+  <div class="set"><h4>🔊 音</h4>
+    <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
+    <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
+    <div class="tgrid" id="gsRow">
+      <button data-gs="drop:n">手の落下（通常）</button><button data-gs="drop:hi">手の落下（高音）</button>
+      <button data-gs="drop:lo">手の落下（低音＝濃厚）</button><button data-gs="dropAll">全部落下</button>
+      <button data-gs="clank">金属音</button><button data-gs="twitch">弱落下</button>
+      <button data-gs="glint">手の点滅</button><button data-gs="lever:w">レバブル（白）</button>
+      <button data-gs="lever:r">レバブル（赤）</button><button data-gs="vcon">V-コン</button>
+      <button data-gs="infra">インパクトフラッシュ</button><button data-gs="lize">リゼ</button>
+      <button data-gs="chain">鎖（巻く）</button><button data-gs="chainBreak">鎖（切れる）</button>
+      <button data-gs="judgeHit">ジャッジメント（入り）</button><button data-gs="judgeWin">ジャッジメント（勝ち）</button>
+      <button data-gs="judgeLose">ジャッジメント（負け）</button><button data-gs="eye">赫眼</button>
+      <button data-gs="rTick">RUSH 回転</button><button data-gs="count:3">カウント</button>
+      <button data-gs="rHit">RUSH 当たり</button><button data-gs="uwanose">上乗せ</button>
+      <button data-gs="last">LAST</button><button data-gs="scream">月山絶叫</button>
+      <button data-gs="rainbow">虹フラッシュ</button>
+    </div>
+  </div>
+  <div class="set"><h4>⏩ 演出の速さ</h4><div class="seg" id="speedRow"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button data-sp="10">×10</button></div></div>
+  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="mix">ミックス</button><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button><button data-rm="tsuki">月山絶叫</button></div><p class="dim">ミックス（おすすめ）：回転ごとに4つのどれかの告知／デフォルト：役物の金木の目が赤く光れば当たり／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり／月山絶叫：絶叫のあと虹なら当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
+  <div class="set"><h4>🔤 演出の文字</h4><div class="seg" id="wordsRow"><button data-w="on">出す</button><button data-w="off">出さない</button></div><p class="dim">素材がそろうまでは「出す」にしています。</p></div>
+  <div class="set"><h4>⏩ 喰種CHARGE を飛ばす</h4><div class="seg" id="cskipRow"><button data-cs="off">タップで飛ばす</button><button data-cs="on">いつも自動で飛ばす</button></div><div class="seg" id="cstopRow" style="margin-top:6px"><button data-cst="off">当りオートは止まらない</button><button data-cst="on">当りオートも止まる</button></div><p class="dim">CHARGE の 300個の払い出しを飛ばします。昇格（7500 BONUS）する時は昇格の演出は見せます。</p></div>
+  <div class="set"><h4>✋ 先役物落下カスタム</h4><div class="seg" id="dropRow"><button data-dc="off">OFF</button><button data-dc="p25">25%</button><button data-dc="p50">50%</button><button data-dc="p99">99%</button><button data-dc="ex">EX</button></div><p class="dim">玉が入った瞬間に手が落ちる信頼度（図柄揃いになる割合）。図柄揃いは97%で手が落ちます。落ちない当たり（すり抜け）は RUSH 確定。EX は落ちたら RUSH 突入の当たり濃厚。喰種CHARGE では落ちません。</p></div>
+  <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="1">自動で押す</button></div><p class="dim">「自動で押す」は約1秒で押します。リザルトは押すまで閉じません。</p></div>
+  <div class="set"><h4>🧪 テストメニュー</h4>
+    <div id="testSet">
+      <div class="row"><button id="bTest">テストモード：OFF</button></div>
+      <p class="dim">テスト中は財布・記録・ホールに一切書きません。OFF にすると、テスト前の持ち玉に戻ります。</p>
+      <div id="testBox"></div>
+    </div>
+  </div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="spec.js?v=g2.6i"></script>
+<script src="studio.js?v=g2.6i"></script>
+<script src="sound.js?v=g2.6i"></script>
+<script src="gsound.js?v=g2.6i"></script>
+<script src="fx.js?v=g2.6i"></script>
+<script src="yaku.js?v=g2.6i"></script>
+<script src="game.js?v=g2.6i"></script>
+</body>
+</html>

@@ -1,0 +1,211 @@
+// =========================================================================
+// gsound.js（g1.1）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+//   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
+//     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
+//   ・音量と消音は sound.js（LySound）の設定にそろえる
+//   ・GS.xxx() を呼ぶだけ。音が出せない環境では何もしない
+// =========================================================================
+'use strict';
+const GS = (() => {
+  let ctx = null, out = null, rev = null, revIn = null, noise = null;
+  const now = () => ctx.currentTime;
+  function init() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    try {
+      ctx = new AC();
+      out = ctx.createGain(); out.gain.value = 0.9;
+      const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
+      out.connect(comp); comp.connect(ctx.destination);
+      // 残響（ホールの響きを作る）
+      rev = ctx.createConvolver(); rev.buffer = impulse(2.4, 2.6); revIn = ctx.createGain(); revIn.gain.value = 0.32; revIn.connect(rev); rev.connect(out);
+      noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+      return true;
+    } catch (e) { ctx = null; return false; }
+  }
+  function impulse(sec, decay) {
+    const n = Math.floor(ctx.sampleRate * sec), b = ctx.createBuffer(2, n, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, decay); }
+    return b;
+  }
+  function unlock() { if (!init()) return; if (ctx.state === 'suspended') ctx.resume(); }
+  const level = () => { try { if (typeof LySound !== 'undefined') { if (LySound.muted) return 0; return (LySound.volume == null ? .8 : LySound.volume); } } catch (e) {} return .8; };
+  // 鳴らす前の準備。戻り値 false なら鳴らさない
+  function ready() { if (!init()) return false; if (ctx.state === 'suspended') ctx.resume(); const v = level(); out.gain.setValueAtTime(v * 1.1, now()); return v > 0; }
+
+  // ---- 部品 ----
+  function env(g, t, a, peak, d, end = 0.0001) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(end, t + a + d); }
+  function tone(type, f, t, a, peak, d, opt = {}) {
+    const o = ctx.createOscillator(), g = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, t);
+    if (opt.to) o.frequency.exponentialRampToValueAtTime(opt.to, t + (opt.toT || d));
+    if (opt.detune) o.detune.value = opt.detune;
+    env(g, t, a, peak, d); o.connect(g);
+    let last = g; if (opt.lp) { const f2 = ctx.createBiquadFilter(); f2.type = 'lowpass'; f2.frequency.value = opt.lp; last.connect(f2); last = f2; }
+    last.connect(out); if (opt.rev) { const s = ctx.createGain(); s.gain.value = opt.rev; last.connect(s); s.connect(revIn); }
+    o.start(t); o.stop(t + a + d + 0.05); return o;
+  }
+  function burst(t, a, peak, d, opt = {}) {
+    const s = ctx.createBufferSource(); s.buffer = noise; s.loop = true;
+    const g = ctx.createGain(); env(g, t, a, peak, d);
+    let last = s;
+    if (opt.bp) { const f = ctx.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(opt.bp, t); if (opt.bpTo) f.frequency.exponentialRampToValueAtTime(opt.bpTo, t + d); f.Q.value = opt.q || 1; last.connect(f); last = f; }
+    if (opt.hp) { const f = ctx.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = opt.hp; last.connect(f); last = f; }
+    if (opt.lp) { const f = ctx.createBiquadFilter(); f.type = 'lowpass'; f.frequency.setValueAtTime(opt.lp, t); if (opt.lpTo) f.frequency.exponentialRampToValueAtTime(opt.lpTo, t + d); last.connect(f); last = f; }
+    last.connect(g); g.connect(out); if (opt.rev) { const r = ctx.createGain(); r.gain.value = opt.rev; g.connect(r); r.connect(revIn); }
+    s.start(t, Math.random()); s.stop(t + a + d + 0.05);
+  }
+  // 金属の響き（倍音がずれた部分音を重ねる）
+  function metal(t, base, peak, d, rev = .5) {
+    [1, 2.76, 5.40, 8.93, 13.34].forEach((m, i) => tone('sine', base * m, t, 0.002, peak / (1 + i * 0.7), d * (1 - i * 0.12), { rev }));
+    burst(t, 0.001, peak * 0.9, 0.08, { bp: base * 6, q: 0.8 });
+  }
+  function sub(t, f0, f1, peak, d) { tone('sine', f0, t, 0.004, peak, d, { to: f1, toT: d * 0.8 }); }
+
+  // =====================================================================
+  // 手の落下：ガシャーン（機械の衝撃＋金属の響き＋低い衝撃）
+  //   kind：'n'＝通常、'hi'＝高音（キーンと鳴る）、'lo'＝低音（ドゥーンと沈む＝濃厚）
+  // =====================================================================
+  function drop(kind = 'n') {
+    if (!ready()) return; const t = now() + 0.005;
+    burst(t, 0.001, 1.0, 0.12, { lp: 9000, lpTo: 1500 });          // 当たる瞬間のバチッ
+    burst(t, 0.002, 0.7, 0.45, { bp: 2400, bpTo: 700, q: 0.7, rev: .6 });   // ガシャ
+    metal(t, 180, 0.35, 1.1, .7);                                    // シャーン
+    sub(t, 120, 38, 1.0, 0.5);                                       // ドン
+    tone('square', 55, t, 0.003, 0.25, 0.25, { lp: 300 });
+    if (kind === 'hi') {
+      tone('sine', 3150, t + 0.03, 0.01, 0.28, 2.2, { rev: .9 });
+      tone('sine', 4720, t + 0.03, 0.01, 0.14, 1.8, { rev: .9 });
+      tone('triangle', 2100, t + 0.03, 0.01, 0.18, 1.4, { to: 2600, rev: .8 });
+    }
+    if (kind === 'lo') {
+      sub(t + 0.02, 70, 26, 1.0, 2.2);                               // ドゥーン
+      tone('sawtooth', 41, t + 0.02, 0.02, 0.5, 2.0, { lp: 220, rev: .5 });
+      tone('sawtooth', 41.6, t + 0.02, 0.02, 0.4, 2.0, { lp: 220 });
+      burst(t + 0.05, 0.3, 0.35, 1.8, { lp: 400, lpTo: 80, rev: .8 });
+    }
+    try { if (navigator.vibrate) navigator.vibrate(kind === 'lo' ? [80, 40, 200] : 60); } catch (e) {}
+  }
+  // 全部落下（重い）
+  function dropAll() { if (!ready()) return; drop('n'); const t = now() + 0.06; sub(t, 90, 30, 0.9, 1.2); metal(t, 120, 0.3, 1.6, .8); burst(t, 0.002, .6, .8, { bp: 1200, bpTo: 300, rev: .7 }); }
+  // 金属音（落下の前ぶれ：落ちない）
+  function clank() { if (!ready()) return; const t = now(); metal(t, 260, 0.28, 0.7, .6); burst(t, 0.001, 0.4, 0.05, { bp: 3000, q: 2 }); metal(t + 0.11, 330, 0.16, 0.5, .6); }
+  // 弱落下（ガコッ）
+  function twitch() { if (!ready()) return; const t = now(); burst(t, 0.001, 0.5, 0.07, { bp: 1500, q: 1.2 }); sub(t, 140, 70, 0.4, 0.12); metal(t, 300, 0.08, 0.3, .3); }
+  // 手が光る（点滅：キィン）
+  function glint() { if (!ready()) return; const t = now(); tone('sine', 2600, t, 0.005, 0.18, 0.5, { to: 3400, rev: .8 }); tone('sine', 3900, t + 0.04, 0.005, 0.1, 0.4, { rev: .8 }); }
+
+  // =====================================================================
+  // レバブル：レバーが震える。白＝ブブブ、赤＝もっと強く長く＋サイレン（当たり濃厚）
+  // =====================================================================
+  function lever(col = 'w') {
+    if (!ready()) return; const t = now(), len = col === 'r' ? 1.6 : 0.9;
+    const o = ctx.createOscillator(), g = ctx.createGain(), am = ctx.createOscillator(), amg = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = 'square'; o.frequency.value = col === 'r' ? 72 : 58; am.frequency.value = col === 'r' ? 34 : 26; amg.gain.value = 0.5;
+    lp.type = 'lowpass'; lp.frequency.value = 900; am.connect(amg); amg.connect(g.gain);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.5, t + 0.02); g.gain.setValueAtTime(0.5, t + len - 0.1); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    o.connect(lp); lp.connect(g); g.connect(out); o.start(t); am.start(t); o.stop(t + len + 0.05); am.stop(t + len + 0.05);
+    burst(t, 0.001, 0.5, 0.06, { bp: 2000 });
+    if (col === 'r') { tone('sawtooth', 880, t + 0.05, 0.05, 0.16, 1.4, { to: 1320, toT: 0.7, lp: 3000, rev: .4 }); tone('sawtooth', 660, t + 0.05, 0.05, 0.12, 1.4, { to: 990, toT: 0.7, lp: 3000 }); }
+    try { if (navigator.vibrate) navigator.vibrate(col === 'r' ? [200, 60, 200, 60, 400] : [120, 50, 160]); } catch (e) {}
+  }
+  // V-コン：キュイーン↑＋決めの和音
+  function vcon() {
+    if (!ready()) return; const t = now();
+    [1, 1.5, 2].forEach((m, i) => tone('sawtooth', 220 * m, t, 0.05, 0.12, 0.9, { to: 880 * m, toT: 0.7, lp: 4000, rev: .5, detune: i * 7 }));
+    burst(t, 0.6, 0.25, 0.4, { hp: 3000, rev: .6 });
+    const s = t + 0.75; [261.6, 329.6, 392, 523.3, 659.3].forEach(f => tone('sawtooth', f, s, 0.005, 0.12, 1.4, { lp: 5000, rev: .7 }));
+    sub(s, 110, 40, 0.8, 0.6); burst(s, 0.001, 0.8, 0.3, { lp: 6000, rev: .6 });
+  }
+  // =====================================================================
+  // インパクトフラッシュ：画面が真っ白に光る「ドッカーン」
+  // =====================================================================
+  function infra() {
+    if (!ready()) return; const t = now();
+    burst(t - 0.0, 0.25, 0.25, 0.02, { hp: 2000 });                   // 吸い込み（短い）
+    const h = t + 0.26;
+    burst(h, 0.001, 1.0, 1.6, { lp: 12000, lpTo: 300, rev: 1.0 });
+    sub(h, 150, 28, 1.0, 1.4); tone('sawtooth', 48, h, 0.005, 0.5, 1.2, { lp: 250 });
+    metal(h, 140, 0.25, 2.0, 1.0);
+    try { if (navigator.vibrate) navigator.vibrate([300]); } catch (e) {}
+  }
+  // =====================================================================
+  // リゼ：甘く不気味な声の気配（高い揺れる音＋ささやきのノイズ＋低いうなり）
+  // =====================================================================
+  function lize() {
+    if (!ready()) return; const t = now();
+    [880, 1046.5, 1318.5].forEach((f, i) => {
+      const o = ctx.createOscillator(), g = ctx.createGain(), v = ctx.createOscillator(), vg = ctx.createGain();
+      o.type = 'sine'; o.frequency.value = f; v.frequency.value = 5.5 + i; vg.gain.value = f * 0.012; v.connect(vg); vg.connect(o.frequency);
+      env(g, t + i * 0.12, 0.25, 0.12, 1.6); o.connect(g); g.connect(out); const s = ctx.createGain(); s.gain.value = .9; g.connect(s); s.connect(revIn);
+      o.start(t + i * 0.12); v.start(t + i * 0.12); o.stop(t + 2.2); v.stop(t + 2.2);
+    });
+    burst(t, 0.3, 0.18, 1.4, { bp: 2600, bpTo: 1200, q: 3, rev: .9 });   // ふぅ…（ささやき）
+    tone('sawtooth', 73.4, t, 0.4, 0.22, 1.8, { lp: 300, rev: .5 });
+    tone('sawtooth', 77.8, t, 0.4, 0.18, 1.8, { lp: 300 });              // 半音ずれのうなり
+  }
+  // 鎖：ジャラジャラ（巻く）／バキン（切れる）
+  function chain(len = 0.9) {
+    if (!ready()) return; const t = now(), n = Math.floor(len * 26);
+    for (let i = 0; i < n; i++) { const tt = t + i * len / n + Math.random() * 0.02; metal(tt, 700 + Math.random() * 900, 0.05, 0.12, .3); }
+  }
+  function chainBreak() {
+    if (!ready()) return; const t = now();
+    burst(t, 0.001, 1.0, 0.25, { bp: 3000, bpTo: 900, q: 0.8, rev: .7 }); metal(t, 400, 0.35, 1.2, .8); sub(t, 110, 35, 0.8, 0.5);
+    for (let i = 0; i < 10; i++) metal(t + 0.15 + i * 0.05 + Math.random() * 0.03, 900 + Math.random() * 1200, 0.05, 0.2, .4);
+  }
+  // =====================================================================
+  // ジャッジメント：入りのドン（オーケストラヒット）、緊張の持続音、成功・失敗
+  // =====================================================================
+  let drone = null;
+  function judgeHit() {
+    if (!ready()) return; const t = now();
+    [65.4, 130.8, 155.6, 196, 261.6, 311.1].forEach((f, i) => tone('sawtooth', f, t, 0.004, 0.16, 1.3, { lp: 2400, rev: .7, detune: (i % 2 ? 8 : -8) }));
+    burst(t, 0.001, 0.9, 0.5, { lp: 5000, lpTo: 400, rev: .8 }); sub(t, 100, 30, 1.0, 0.8);
+  }
+  function tension(on) {
+    if (!ready() && on) return;
+    if (drone) { try { const g = drone.g; g.gain.cancelScheduledValues(now()); g.gain.setTargetAtTime(0.0001, now(), 0.15); drone.o.forEach(o => o.stop(now() + 0.6)); } catch (e) {} drone = null; }
+    if (!on) return;
+    const t = now(), g = ctx.createGain(); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.22, t + 1.2);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.setValueAtTime(300, t); lp.frequency.linearRampToValueAtTime(1600, t + 8);
+    const os = [55, 55.4, 82.4, 110.6].map((f, i) => { const o = ctx.createOscillator(); o.type = i < 2 ? 'sawtooth' : 'triangle'; o.frequency.value = f; o.connect(lp); o.start(t); return o; });
+    const hb = () => {};  // 心音は judgeBeat で別に鳴らす
+    lp.connect(g); g.connect(out); const s = ctx.createGain(); s.gain.value = .3; g.connect(s); s.connect(revIn);
+    drone = { g, o: os }; hb();
+  }
+  function beat() { if (!ready()) return; const t = now(); sub(t, 70, 40, 0.8, 0.18); sub(t + 0.22, 60, 35, 0.6, 0.2); }
+  function judgeWin() {
+    if (!ready()) return; tension(false); const t = now();
+    chainBreak();
+    const s = t + 0.35; [[261.6, 329.6, 392], [293.7, 370, 440], [329.6, 415.3, 493.9, 659.3]].forEach((ch, k) => ch.forEach(f => tone('sawtooth', f, s + k * 0.18, 0.005, 0.11, k === 2 ? 1.8 : 0.3, { lp: 5000, rev: .6 })));
+    sub(s + 0.36, 110, 40, 0.8, 0.6);
+  }
+  function judgeLose() { if (!ready()) return; tension(false); const t = now(); [196, 185, 174.6, 164.8].forEach((f, i) => tone('triangle', f, t + i * 0.28, 0.02, 0.16, 0.5, { rev: .6 })); sub(t, 60, 30, 0.6, 1.2); }
+  // 赫眼：シュイン（目が赤く光る）
+  function eye() { if (!ready()) return; const t = now(); tone('sawtooth', 300, t, 0.01, 0.16, 0.5, { to: 2400, toT: 0.35, lp: 5000, rev: .7 }); tone('sine', 2400, t + 0.33, 0.005, 0.2, 1.0, { rev: .9 }); sub(t + 0.33, 90, 40, 0.6, 0.4); }
+  // =====================================================================
+  // RUSH：回転の頭のカチッ、カウント（3・2・1）、当たり、上乗せ、最後の1回転
+  // =====================================================================
+  function rTick() { if (!ready()) return; const t = now(); burst(t, 0.001, 0.25, 0.03, { bp: 4000, q: 3 }); tone('square', 1200, t, 0.001, 0.05, 0.04); }
+  function count(n) { if (!ready()) return; const t = now(); const f = n <= 1 ? 1320 : n === 2 ? 1100 : 880; tone('square', f, t, 0.002, 0.12, 0.18, { lp: 4000 }); tone('sine', f / 2, t, 0.002, 0.2, 0.2); }
+  function rHit() {
+    if (!ready()) return; const t = now();
+    burst(t, 0.001, 0.8, 0.4, { lp: 9000, lpTo: 800, rev: .7 }); sub(t, 130, 35, 1.0, 0.6);
+    [523.3, 659.3, 784, 1046.5].forEach((f, i) => tone('sawtooth', f, t + 0.05 + i * 0.07, 0.003, 0.1, 0.9, { lp: 6000, rev: .6 }));
+  }
+  function uwanose() {
+    if (!ready()) return; const t = now();
+    [392, 523.3, 659.3, 784, 1046.5, 1318.5].forEach((f, i) => tone('square', f, t + i * 0.05, 0.002, 0.08, 0.25, { lp: 5000 }));
+    const s = t + 0.32; [523.3, 659.3, 784, 1046.5].forEach(f => tone('sawtooth', f, s, 0.003, 0.12, 1.2, { lp: 6000, rev: .7 })); sub(s, 110, 40, 0.9, 0.5);
+  }
+  function last() { if (!ready()) return; const t = now(); [0, 0.5].forEach(d => { tone('sawtooth', 110, t + d, 0.01, 0.18, 0.35, { lp: 900 }); sub(t + d, 80, 40, 0.6, 0.3); }); tone('sine', 1760, t + 0.9, 0.01, 0.12, 0.6, { rev: .8 }); }
+  function silence(ms = 600) { /* 無音（濃厚）の合図：音を鳴らさない。呼ぶ側で「無音」の間を作る */ return ms; }
+  // 月山の絶叫（トレビアーン！）の代わり：高い叫びのような上がる音
+  function scream() { if (!ready()) return; const t = now(); [1, 1.25, 1.5].forEach((m, i) => tone('sawtooth', 300 * m, t + i * 0.02, 0.03, 0.13, 1.1, { to: 900 * m, toT: 0.6, lp: 3500, rev: .7 })); burst(t, 0.05, 0.2, 0.9, { bp: 1800, bpTo: 3000, q: 1.5, rev: .7 }); }
+  // 虹フラッシュ（キラキラ上昇）
+  function rainbow() { if (!ready()) return; const t = now(); for (let i = 0; i < 14; i++) tone('sine', 880 * Math.pow(2, i / 7), t + i * 0.035, 0.002, 0.08, 0.5, { rev: .9 }); sub(t + 0.5, 110, 40, 0.8, 0.6); }
+
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('keydown', unlock);
+  return { unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
+})();
