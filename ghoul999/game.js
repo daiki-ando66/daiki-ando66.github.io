@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.7c';
+const APP_VERSION = 'g2.7d';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -151,7 +151,8 @@ async function starRevive() {      // 失敗…と思いきや：真っ暗 → �
 }
 async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ見た目にする。割れる → BONUS 終了。文字で区別がつかないように
   await breakMiss(); gs('judgeLose');
-  clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); S('end'); await wait(1700);
+  clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); S('end');
+  Fx.add(`<span class="ni">${numHTML(3000)}</span><em>pt 獲得</em>`, 'bnum endpt'); await wait(1900); Fx.clear();   // 獲得ポイント
 }
 async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
   for (let i = 0; i < 6; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(90); }
@@ -561,8 +562,8 @@ async function bonusZoro(s, dropped) {
   $('lcd').classList.remove('bigReels');
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
-  Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 }); await wait(1300); Fx.clear();
-  pay(1500); await bonusCounter(0, 1500, 1500);
+  Fx.word('HYPER喰種BONUS', { cls: 'sm gold', y: 76 });
+  pay(1500); await bonusCounter(0, 1500, 700); await wait(250); Fx.clear();   // 3000 を出したまま払い出し（炎だけの時間を作らない）
   // ---- ジャッジメント ----
   const j = s.judge, op = ALL[j.op];
   Fx.bg('c_judgement'); S('puchun'); Fx.flash('#fff', 300, .8); Fx.shake(2); gs('chain', 1.2); await wait(2000); Fx.clear(); gs('tension', true);
