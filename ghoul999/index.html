@@ -34,7 +34,7 @@
   .cabOut { position:relative; overflow:hidden; aspect-ratio:741/1060; margin:0 auto; }
   .cab { position:absolute; left:-11.47%; top:-1.4%; width:123.21%; aspect-ratio:913/1088; }
   .cabFrame { position:absolute; inset:0; width:100%; height:100%; z-index:5; pointer-events:none; }
-  #lcd { position:absolute; left:15.4%; top:13.8%; width:69.1%; height:76.1%; overflow:hidden; background:#06030a; container-type:size; }
+  #lcd { position:absolute; z-index:2; isolation:isolate; left:15.4%; top:13.8%; width:69.1%; height:76.1%; overflow:hidden; background:#06030a; container-type:size; }
   #lcdIn { position:absolute; inset:0; }
   #lcdIn.shk { animation:shk .32s linear; } #lcdIn.shk2 { animation:shk2 .5s linear; }
   @keyframes shk { 0%{transform:translate(0,7px)} 20%{transform:translate(-5px,-4px)} 40%{transform:translate(4px,3px)} 60%{transform:translate(-2px,-2px)} 80%{transform:translate(1px,1px)} 100%{transform:none} }
@@ -508,13 +508,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g2.5c"></script>
-<script src="studio.js?v=g2.5c"></script>
-<script src="sound.js?v=g2.5c"></script>
-<script src="gsound.js?v=g2.5c"></script>
-<script src="fx.js?v=g2.5c"></script>
-<script src="yaku.js?v=g2.5c"></script>
-<script src="game.js?v=g2.5c"></script>
-<script src="hall-link.js?v=g2.5c"></script>
+<script src="spec.js?v=g2.6b"></script>
+<script src="studio.js?v=g2.6b"></script>
+<script src="sound.js?v=g2.6b"></script>
+<script src="gsound.js?v=g2.6b"></script>
+<script src="fx.js?v=g2.6b"></script>
+<script src="yaku.js?v=g2.6b"></script>
+<script src="game.js?v=g2.6b"></script>
+<script src="hall-link.js?v=g2.6b"></script>
 </body>
 </html>

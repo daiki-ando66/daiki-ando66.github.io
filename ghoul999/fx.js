@@ -22,15 +22,18 @@ const Fx = (() => {
 
   let bgNow = null, normal = 'bg_bar';
   function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
+  // 上の方に顔や文字がある絵は、役物を避けて少し多めに下げる（%）
+  const LOWER = { c_kuishu: 9, c_bokuha: 7, c_soredeii: 8, c_amon_dame: 8, c_minna: 6, c_uwa_title: 7, c_yamori_cut: 6, c_ayato_cut: 5, c_bonus_end: 5, c_kurona_cut: 4 };
   function bg(name) {
     name = name || normal;              // null＝通常時の背景（ステージ）
     if (name === bgNow) return;
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
     b.style.backgroundImage = name ? `url(${IMG(name)})` : '';
+    { const off = 7 + (LOWER[name] || 0); b.style.top = off + '%'; b.style.bottom = -off + '%'; }
     b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
     b.style.opacity = 1;
-    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; b.style.opacity = 0; }, 260);
+    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.top = b.style.top; a.style.bottom = b.style.bottom; b.style.opacity = 0; }, 260);
   }
   function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
   function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }

@@ -344,7 +344,7 @@ async function entryDrop(s) {
   $('lcd').classList.remove('freeze');
   await yakuDrop('hand', { snd: s.dropSnd || 'n', glass: 1 });
   await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
-  Fx.bg(null); await Yaku.rise(300);
+  await Yaku.rise(350); await wait(600); Fx.bg(null);
 }
 async function spinNormal(s) {
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
@@ -422,7 +422,7 @@ async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
   bigFx(true); focus(true); hideReels(true); clean(true);
   const sh = async (img, ms, o = {}) => { if (o.cut !== false) await cut(1, 60, 30); Fx.clear(); Fx.bg(img); if (o.fl) Fx.flash(o.fl, 220, .8); if (o.sk) Fx.shake(o.sk); if (o.snd) gs(o.snd); await wait(ms); };
   await yakuDrop('hand', { col: '#fff' }); Fx.glass(); await wait(300);
-  await sh('c_kk_eyeglass', 1500, { cut: false, fl: '#ff1a3c', sk: 2, snd: 'eye' }); Yaku.rise(300);   // 割れた画面の奥の赤い目
+  await sh('c_kk_eyeglass', 900, { cut: false, fl: '#ff1a3c', sk: 2, snd: 'eye' }); await Yaku.rise(400); await wait(700);   // 割れた画面の奥の赤い目
   await sh('c_kk_mouth', 1600, { fl: '#fff' });                                     // 口の中のリゼ
   await sh('c_kk_yuki', 2800, { fl: '#fff' });                                      // 雪原（見せ場）
   await sh('bg_red', 450, { cut: false, fl: '#ff0000', sk: 2 });
@@ -701,11 +701,11 @@ async function omedetoDrop() {
     await yakuDrop('all', { col: '#fff', rb: 1 }); clean(true); await wait(350);
     await cut(1); Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(800);
     await cut(1, 80, 30); Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1200); Fx.flash('#ff1a3c', 240, .7); Fx.shake(2); await wait(900);
-    yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(500);
-    await Yaku.rise(350); Fx.bg(rushBg); clean(false); return;
+    yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(400);
+    await Yaku.rise(400); await wait(500); Fx.bg(rushBg); clean(false); return;
   }
   await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
-  await wait(1400); await Yaku.rise(400);
+  await wait(1100); await Yaku.rise(450); await wait(800);         // 手が上がってから、おめでとうを少し見せる
   Fx.bg(rushBg); clean(false);
 }
 let rushBg = 'bg_road';
