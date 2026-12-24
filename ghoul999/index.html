@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.6k">
+<meta name="app-version" content="g2.6m">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -327,6 +327,13 @@
   @keyframes blurV { 0% { transform:translate(-2px,1px) rotate(-2deg); } 50% { transform:translate(2px,-1px) rotate(2deg); } 100% { transform:translate(-1px,0); } }
   #lcd.freeze #lcdIn { filter:brightness(.25) saturate(.4); transition:filter .08s; }
   #lcd.freeze .reel { animation-play-state:paused !important; }
+  /* 手の着地の炎と火の粉 */
+  .fx.burst { inset:0; pointer-events:none; z-index:28; overflow:hidden; }
+  .fx.burst .bb { position:absolute; left:58%; top:62%; width:10%; aspect-ratio:1; border-radius:50%; transform:translate(-50%,-50%); background:radial-gradient(circle,#fff 0 18%,#ffd36a 32%,#ff6a1a 52%,rgba(255,30,30,.55) 68%,transparent 72%); mix-blend-mode:screen; animation:bbF .55s ease-out both; }
+  .fx.burst.strong .bb { background:radial-gradient(circle,#fff 0 18%,#ff9a9a 32%,#ff1a1a 52%,rgba(160,0,0,.6) 68%,transparent 72%); }
+  @keyframes bbF { 0% { transform:translate(-50%,-50%) scale(.3); opacity:1; } 50% { opacity:.85; } 100% { transform:translate(-50%,-50%) scale(11); opacity:0; } }
+  .fx.burst b { position:absolute; aspect-ratio:1; border-radius:50% 30% 50% 30%; background:radial-gradient(circle,#ffe08a,#ff5a1a 55%,rgba(200,0,0,0) 75%); filter:drop-shadow(0 0 4px #ff3a1a); opacity:0; animation:ember 1.6s ease-out both; }
+  @keyframes ember { 0% { transform:translate(0,0) scale(.4) rotate(0); opacity:0; } 15% { opacity:1; } 100% { transform:translate(var(--dx),var(--dy)) scale(1) rotate(160deg); opacity:0; } }
   .fx.aoriV { inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(160,0,0,.55) 80%,rgba(60,0,0,.85)); animation:aoriP .3s ease-in-out infinite alternate; }
   @keyframes aoriP { from { opacity:.6; } to { opacity:1; } }
   .fx.bnum.chg { align-items:flex-end; padding-bottom:7%; } .fx.bnum.chg span { font-size:min(13cqh,18cqw); }
@@ -369,7 +376,7 @@
 <body>
 <header id="topBar">
   <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.6k</span><span class="pill test">🧪 テスト中</span>
+  <span class="pill" id="verPill">g2.6m</span><span class="pill test">🧪 テスト中</span>
   <span class="sp"></span>
   <button class="tb" id="bHow">📖</button>
   <button class="tb hot" id="bData">📊 データ</button>
@@ -506,12 +513,12 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="spec.js?v=g2.6k"></script>
-<script src="studio.js?v=g2.6k"></script>
-<script src="sound.js?v=g2.6k"></script>
-<script src="gsound.js?v=g2.6k"></script>
-<script src="fx.js?v=g2.6k"></script>
-<script src="yaku.js?v=g2.6k"></script>
-<script src="game.js?v=g2.6k"></script>
+<script src="spec.js?v=g2.6m"></script>
+<script src="studio.js?v=g2.6m"></script>
+<script src="sound.js?v=g2.6m"></script>
+<script src="gsound.js?v=g2.6m"></script>
+<script src="fx.js?v=g2.6m"></script>
+<script src="yaku.js?v=g2.6m"></script>
+<script src="game.js?v=g2.6m"></script>
 </body>
 </html>
