@@ -24,15 +24,18 @@ const Fx = (() => {
   function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
   // 上の方に顔や文字がある絵は、役物を避けて少し多めに下げる（%）
   const LOWER = { c_kuishu: 9, c_bokuha: 7, c_soredeii: 8, c_amon_dame: 8, c_minna: 6, c_uwa_title: 7, c_yamori_cut: 6, c_ayato_cut: 5, c_bonus_end: 5, c_kurona_cut: 4 };
+  const SHRINK = { c_boku_card: 84, c_hitowo: 84, c_miushinawanai: 84, c_tooru: 84, c_amon_dame: 86 };
   function bg(name) {
     name = name || normal;              // null＝通常時の背景（ステージ）
     if (name === bgNow) return;
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
-    b.style.backgroundImage = name ? `url(${IMG(name)})` : '';
+    // 文字が上や端で見切れる絵は、少し小さくして下に寄せる（周りは同じ絵を暗くして埋める）
+    if (name && SHRINK[name]) { const k = SHRINK[name]; b.style.backgroundImage = `url(${IMG(name)}), linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62)), url(${IMG(name)})`; b.style.backgroundSize = `${k}% auto, cover, cover`; b.style.backgroundPosition = '50% 100%, center, center'; b.style.backgroundRepeat = 'no-repeat'; }
+    else { b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = ''; }
     b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
     b.style.opacity = 1;
-    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; b.style.opacity = 0; }, 260);
+    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.backgroundSize = b.style.backgroundSize; a.style.backgroundPosition = b.style.backgroundPosition; a.style.backgroundRepeat = b.style.backgroundRepeat; b.style.opacity = 0; }, 260);
   }
   function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
   function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }

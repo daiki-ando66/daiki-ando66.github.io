@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6n';
+const APP_VERSION = 'g2.7a';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -157,7 +157,7 @@ async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目�
   Fx.bg('lz_eye_r'); gs('eye'); await wait(380);
   const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(650); d.remove(); yakuTone(null);
   Fx.bg('lz_white'); Fx.flash('#fff', 260, 1); Fx.shake(2); await wait(220);
-  gs('rainbow'); for (let i = 0; i < 18; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }
+  gs('rainbow'); const RB = ['lz_rb1', 'lz_rb2', 'c_lize_rb']; for (let i = 0; i < 21; i++) { Fx.bg(RB[i % 3]); await wait(95); }
 }
 function rendaGauge() {      // 何もしなくても約2.5秒で満タン。押す（ボタン・液晶）と1回で20%
   const g = Fx.add('<i></i><img src="img/btn_push.webp" alt="">', 'rgauge'), bar = g.querySelector('i'); $('btnWrap').classList.add('push');
@@ -405,8 +405,8 @@ async function yokoku(id, s) {
   }
   if (id === 'y_lize') {
     bigFx(true); focus(true); gs('lize');
-    const d = Fx.slide('c_lize', { cls: 'zoom' }); Fx.flash('#c026d3', 260, .5);
-    await wait(1700); d.classList.add('out'); Fx.clear(); bigFx(false); focus(false); return false;
+    Fx.bg('c_lize_hit'); Fx.flash('#c026d3', 260, .5);     // リゼ予告（結晶を割るリゼ）
+    await wait(1500); Fx.clear(); Fx.bg(null); bigFx(false); focus(false); return false;
   }
   if (id === 'y_hand' || id === 'y_hand2') {        // 変動中の喰MAXハンド落下（約72%。落下音・低音は濃厚）
     if (s.drop || s._hand) return false;             // この回転でもう手が落ちていたら、もう一度は落とさない
@@ -436,8 +436,8 @@ async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
   const sh = async (img, ms, o = {}) => { if (o.cut !== false) await cut(1, 60, 30); Fx.clear(); Fx.bg(img); if (o.fl) Fx.flash(o.fl, 220, .8); if (o.sk) Fx.shake(o.sk); if (o.snd) gs(o.snd); await wait(ms); };
   await yakuDrop('hand', { col: '#fff' }); Fx.glass(); await wait(300);
   await sh('c_kk_eyeglass', 900, { cut: false, fl: '#ff1a3c', sk: 2, snd: 'eye' }); await Yaku.rise(400); await wait(700);   // 割れた画面の奥の赤い目
-  await sh('c_kk_mouth', 1600, { fl: '#fff' });                                     // 口の中のリゼ
   await sh('c_kk_yuki', 2800, { fl: '#fff' });                                      // 雪原（見せ場）
+  await sh('c_kk_mouth', 1600, { fl: '#fff' });                                     // 口の中のリゼ → 噛んで真っ赤
   await sh('bg_red', 450, { cut: false, fl: '#ff0000', sk: 2 });
   await sh('c_kk_redeye', 1200, { cut: false, snd: 'eye' });                        // 暗い中の赤い目
   await sh('c_kk_redhair', 1200);                                                   // 赤く染まる
@@ -451,7 +451,8 @@ async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
   await sh('c_kk_kuwarete', 1500, { fl: '#ff0000' });
   await sh('c_kk_shikata', 1800);                                                   // 仕方ないよね…
   Fx.flash('#fff', 500, 1); Fx.shake(3); await wait(400);
-  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
+  Fx.bg('c_kaneki_win'); clean(false); hideReels(false); smallReels(false);
+  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); await wait(1300); clean(true); hideReels(true);
   R.stat('play', 'kakusei', true);
 }
 const DEV_RATE = 0.3;    // 図柄揃いのうち、発展演出から SP に入る割合（見せ方だけ）
@@ -481,10 +482,10 @@ async function climaxYamori(hit) {
 }
 // ---- リーチ（返り値：役物が全部落ちたら true） ----
 const SP_ART = {          // リーチの見せ方：背景・入り方
-  r_yamori: { band: 't_climax', bg: 'bg_fire' }, r_amon: { band: 't_climax', bg: 'bg_fire' },
-  r_hankaku: { glass: 1, bg: 'bg_fire' }, r_fukoroshi: { glass: 1, bg: 'bg_space1' },
-  r_nishio: { cut: 'c_nishio', bg: 'bg_fire' },
-  r_family: { cut: 'c_hinami', bg: 'bg_space2' }, r_kyoteki: { glass: 1, bg: 'bg_fire' }
+  r_yamori: { band: 't_climax' }, r_amon: { band: 't_climax' },
+  r_hankaku: { glass: 1, bg: 'c_kakugo' }, r_fukoroshi: { glass: 1, bg: 'bg_space1' },
+  r_nishio: { cut: 'c_nishio', bg: 'c_nishio' },
+  r_family: { cut: 'c_hinami', bg: 'bg_space2' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
 async function reach(s) {
   const re = ALL[s.reach], hit = s.k === 'zoro', id = s.reach;
@@ -503,10 +504,10 @@ async function reach(s) {
     if (art.band) { Fx.band(art.band); S('slash'); await wait(1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); S('slash'); await wait(1400); }
-    if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }
-    if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
+    if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }   // クライマックスのカラーの絵のまま
+    else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); hideReels(false); smallReels(true); }
-    else { Fx.bg(art.bg || 'bg_fire'); smallReels(true); }
+    else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
     sideTitle(re.name, true);
     S('judge');
     await wait(re.sp === 2 ? 3600 : 2600); Fx.clear();
@@ -516,7 +517,8 @@ async function reach(s) {
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
     await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true);
-    smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
+    if (id === 'r_yamori') { await wait(400); Fx.bg('c_kaneki_win'); Fx.flash('#fff', 260, .8); clean(false); hideReels(false); }   // ヤモリに勝った金木の上に図柄が揃う
+    smallReels(false); setReel(1, s.digits[1]); await wait(id === 'r_yamori' ? 1500 : 800); Fx.higan(false);
     return true;
   }
   smallReels(false); setReel(1, s.digits[1]); S('pushNg'); Fx.flash('#000', 500, .6); await wait(700); Fx.clear(); Fx.bg(null); bigFx(false); focus(false);
@@ -578,7 +580,7 @@ async function bonusZoro(s, dropped) {
   ch.remove();
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
-  if (s.rush && (testJRevive || rnd() < JUDGE_REVIVE)) {          // ジャッジ失敗…と思いきや（見せ方だけ）
+  if (s.rush && j.op !== 'j_kurona' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロの勝ちはそのままシンプルに          // ジャッジ失敗…と思いきや（見せ方だけ）
     testJRevive = false; await judgeLoseScreen();
     if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
     else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
@@ -592,11 +594,11 @@ async function bonusZoro(s, dropped) {
     for (let i = 0; i < STEP.length; i++) {
       const [num, to] = STEP[i], fin = i === STEP.length - 1;
       await yakuDrop('hand', { col: '#fff', glass: 1 }); await wait(250);
-      Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(700);                                  // ガラスのリゼ
+      Fx.clear(); Fx.bg('c_lize_hit'); gs('lize'); await wait(700);                                    // 結晶を割るリゼ
       await Yaku.rise(650); await wait(250);
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
       await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
-      Fx.slam(num, fin ? { w: 132, y: 50, power: 2 } : { w: 116, y: 50 }); S(fin ? 'ud' : 'plus');
+      Fx.slam(num, { w: fin ? 150 : 140, y: 46, power: 2 }); S(fin ? 'ud' : 'plus');   // 画面いっぱいに
       pay(to - cnt); await bonusCounter(cnt, to, fin ? 900 : 500); cnt = to; await wait(fin ? 1500 : 500);
       Fx.clear();
     }
@@ -698,12 +700,12 @@ async function rushAnnounce(when, m) {       // when：'early'（入賞時）／
 const QUICK_CUT = { rr_shachi: 'c_shachi', rr_yamori: 'c_yamori_cut', rr_ayato: 'c_ayato_cut', rr_kurona: 'c_kurona_cut' };
 const SP_INTRO = {
   rr_amon: [['c_tooru', 1300], ['c_amon_dame', 1200], 'c_vs_amon'],        // 通ってもいいですか → ああ、駄目だ → 橋の上で対決
-  rr_byamori: [['c_yamori_cut', 1100], 'bg_fire'], rr_bayato: [['c_ayato_cut', 1100], 'bg_fire'],
+  rr_byamori: [['c_yamori_cut', 1100], 'c_unknown_blond'], rr_bayato: [['c_ayato_cut', 1100], 'c_ayato'],
   rr_ookui: [['c_lize_glass', 1000], 'bg_blood'], rr_hoshoku: ['bg_blood'],
-  rr_ranbu: ['bg_fire'], rr_kyushutsu: [['c_hinami', 1000], 'bg_space2'], rr_zenkai: ['bg_aurora']
+  rr_ranbu: ['c_kakugo'], rr_kyushutsu: [['c_hinami', 1000], 'bg_space2'], rr_zenkai: ['bg_aurora']
 };
 async function spIntro(id) {
-  const L = SP_INTRO[id] || ['bg_fire'];
+  const L = SP_INTRO[id] || ['c_kakugo'];
   for (const st of L) {
     if (Array.isArray(st)) { Fx.bg(st[0]); Fx.flash('#fff', 240, .7); Fx.shake(1); await wait(st[1]); await cut(1, 60, 30); }
     else { Fx.bg(st); Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); }
