@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g1.0';
+const APP_VERSION = 'g2.6e';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -693,11 +693,10 @@ async function omedetoDrop() {
     await cut(1); Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(800);
     await cut(1, 80, 30); Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1200); Fx.flash('#ff1a3c', 240, .7); Fx.shake(2); await wait(900);
     yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(400);
-    await Yaku.rise(400); await wait(500); Fx.bg(rushBg); clean(false); return;
+    await Yaku.rise(400); await wait(500); return;
   }
   await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
-  await wait(1100); await Yaku.rise(450); await wait(800);         // 手が上がってから、おめでとうを少し見せる
-  Fx.bg(rushBg); clean(false);
+  await wait(1100); await Yaku.rise(450); await wait(800);         // 手が上がってから、おめでとうを少し見せる（このあと元の画面に戻さず当たりへ）
 }
 let rushBg = 'bg_road';
 async function rush(startDisp, chains) {
@@ -838,8 +837,9 @@ async function spinRush(s) {
   if (s.hit && !told && last && (forceRevive || rnd() < LAST_REVIVE)) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
   if (s.hit && !told) await rushAnnounce('end', plan.m);
   if (s.hit) gs('rHit');
-  smallReels(false); focus(false); hideReels(false); if (!s.hit) Fx.bg(rushBg);
-  setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll(); await wait(s.hit ? 600 : 300);
+  smallReels(false); focus(false);
+  setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1], !s.hit); stopRoll();
+  if (s.hit) { hideReels(true); clean(true); } else { hideReels(false); Fx.bg(rushBg); await wait(300); }   // 当たりは元の画面に戻さない
   if (s.hold) R.stat('play', s.hold, s.hit); if (s.reach) R.stat('play', s.reach, s.hit);
   spinning = false;
 }
@@ -882,7 +882,7 @@ async function upJudge(ok) {
 }
 async function rushBonus(p) {
   R.add('rushHits', 1); bigFx(true); hideReels(true);
-  await cut(1, 60, 20); Fx.clear(); Fx.bg('c_kaneki_mono'); Yaku.eye(500); gs('eye'); await wait(450);           // 目だけ赤い金木
+  await cut(1, 60, 20); Fx.clear(); Fx.bg('c_kaneki_mono'); clean(false); hideReels(true); Yaku.eye(500); gs('eye'); await wait(450);           // 目だけ赤い金木
   Fx.flash('#fff', 200, .7); Fx.shake(2);
   for (let i = 0; i < 10; i++) { Fx.bg(i % 2 ? 'c_kaneki_neon' : 'c_kaneki_line'); await wait(80); }              // 赤い線 ⇄ 虹の線（速く）
   Fx.bg('c_kaneki_neon'); await wait(380);
