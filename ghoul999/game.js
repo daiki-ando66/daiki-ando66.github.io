@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6f';
+const APP_VERSION = 'g2.6g';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -273,7 +273,7 @@ const WEAK_HOLD = { h_flash: 1, h_blue: 1, h_green: 1 };
 const isSb = (s) => !!s.drop || !!s.tease || s.yokoku.length > 0 || (s.reach && s.reach !== 'r_normal') || (!!s.hold && !WEAK_HOLD[s.hold]);
 const isShow = (s) => s.k !== 'miss' || isSb(s);
 let autoMode = null, autoTimer = null, holdTimer = null;   // autoMode：HOLD（長押し）／SB（先バレオート）／HIT（当りオート）
-function randomMiss() { const a = 1 + Math.floor(rnd() * 8); let b; do { b = 1 + Math.floor(rnd() * 8); } while (b === a); setReel(0, a, false); setReel(1, 1 + Math.floor(rnd() * 8), false); setReel(2, b, false); }
+function randomMiss() { const p = [1, 2, 3, 4, 5, 6, 8].sort(() => rnd() - .5); setReel(0, p[0], false); setReel(1, p[1], false); setReel(2, p[2], false); }   // 3つとも違う・7 なし（そろって見えない）
 function spinVisual(on) { if (on) roll([0, 1, 2]); else stopRoll(); }
 function startAuto(mode) {
   if (phase !== 'NORMAL' || spinning) return;
@@ -335,7 +335,9 @@ async function entryDrop(s) {
   await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
   await Yaku.rise(350); await wait(600); Fx.bg(null);
 }
+let skipOK = false;   // 演出を飛ばせるのは、通常時のハズレの回転だけ
 async function spinNormal(s) {
+  skipOK = !(s.k === 'zoro' || s.k === 'charge');
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
   Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
   // 玉が入った瞬間：前ぶれ（点滅・金属音・弱落下）→ 一瞬止まって → 手が落ちる（先役物落下）
@@ -1159,7 +1161,7 @@ function bindLever() {   // レバー：下に引っぱって離すと引ける�
 function press() {      // 右下のボタン
   const b = $('btnWrap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120);
   S('unlock');
-  if (pushWaiter) pushWaiter(); else if (phase === 'RUSH' && !leverWaiter) return; else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow) skipNow();
+  if (pushWaiter) pushWaiter(); else if (phase === 'RUSH' && !leverWaiter) return; else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow && phase === 'NORMAL' && skipOK) skipNow();
 }
 function bind() {
   // 長押しハンドル（単押し＝1回転、押し続けると連続で回る）
@@ -1173,7 +1175,7 @@ function bind() {
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   bindLever();
-  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
+  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow && phase === 'NORMAL' && skipOK) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
