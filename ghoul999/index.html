@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.7d">
+<meta name="app-version" content="g2.8b">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -291,6 +291,16 @@
   .sc b { font-size:16px; font-weight:900; text-align:right; white-space:nowrap; }
   .sc small { display:block; font-size:10.5px; color:#e0c48a; font-weight:700; }
   .end { text-align:center; padding:8px; border:1px solid var(--gold); border-radius:10px; color:var(--gold); margin:8px 6px 0; display:none; font-size:13px; }
+  .card { margin:8px 6px 0; background:#140a1e; border:1px solid #3a2452; border-radius:12px; padding:8px 10px; }
+  .cardHead, .cardFoot { display:flex; justify-content:space-between; align-items:center; font-size:12px; font-weight:800; color:#f2d8e6; gap:8px; }
+  .cardFoot { font-size:10.5px; color:var(--mute); font-weight:700; margin-top:4px; }
+  #slumpBox { position:relative; height:112px; margin-top:6px; border-radius:10px; background:rgba(0,0,0,.45); border:1px solid #3a2452; overflow:hidden; }
+  #slump { width:100%; height:100%; display:block; }
+  #histMini { margin-top:6px; display:flex; flex-direction:column; gap:4px; }
+  #histMini .hr { display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:center; font-size:12px; padding:5px 8px; border-radius:8px; background:#1d1029; }
+  #histMini .hr span:last-child { text-align:right; } #histMini .hr b { font-size:11px; padding:1px 8px; border-radius:99px; background:#444; color:#fff; }
+  #histMini .hr.rush b, #histMini .hr.up b { background:linear-gradient(90deg,#e11d48,#7c3aed); } #histMini .hr.b3000 b { background:#b45309; } #histMini .hr.charge b { background:#1d4ed8; }
+  #histMini .empty { font-size:12px; color:var(--mute); text-align:center; padding:8px; }
   .note { font-size:11px; color:var(--mute); margin:10px 8px; line-height:1.6; }
 
   /* ===== 下のボタン ===== */
@@ -383,7 +393,7 @@
 <body>
 <header id="topBar">
   <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.7d</span><span class="pill test">🧪 テスト中</span>
+  <span class="pill" id="verPill">g2.8b</span><span class="pill test">🧪 テスト中</span>
   <span class="sp"></span>
   <button class="tb" id="bHow">📖</button>
   <button class="tb hot" id="bData">📊 データ</button>
@@ -423,6 +433,15 @@
     <div class="sc"><i>総投資</i><b class="num" id="dInv" style="color:#ff8a9e">0円</b></div>
     <div class="sc"><i>持ち玉</i><b class="num" id="dBalls" style="color:#d4f54a">0発</b></div>
   </section>
+  <div class="card">
+    <div class="cardHead"><span>📈 差玉グラフ　<span class="num" id="slDiff" style="color:#fff">0発</span></span><span class="num" id="slTop">最大 0連 / 0個</span></div>
+    <div id="slumpBox"><canvas id="slump"></canvas></div>
+    <div class="cardFoot"><span>座ってから（まだ記録しません）</span><span class="num" id="slPeak">最高 0 / 最低 0</span></div>
+  </div>
+  <div class="card">
+    <div class="cardHead"><span>📜 大当たり履歴</span></div>
+    <div id="histMini"><div class="empty">まだ大当たりがありません</div></div>
+  </div>
   <p class="note">液晶をタップで早送り。ボタン（右下）は演出で押すとき光ります。レバーはアツい時だけ光り、下に引っぱって離すと引けます。PC：Space＝ハンドル（長押しで連続）・ボタン。確率と出玉は解析サイトの値です（📊 データのスペックに出典）。</p>
 </div>
 
@@ -504,7 +523,7 @@
     </div>
   </div>
   <div class="set"><h4>⏩ 演出の速さ</h4><div class="seg" id="speedRow"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button data-sp="10">×10</button></div></div>
-  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="mix">ミックス</button><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button><button data-rm="tsuki">月山絶叫</button></div><p class="dim">ミックス（おすすめ）：回転ごとに4つのどれかの告知／デフォルト：役物の金木の目が赤く光れば当たり／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり／月山絶叫：絶叫のあと虹なら当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
+  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
   <div class="set"><h4>🔤 演出の文字</h4><div class="seg" id="wordsRow"><button data-w="on">出す</button><button data-w="off">出さない</button></div><p class="dim">素材がそろうまでは「出す」にしています。</p></div>
   <div class="set"><h4>⏩ 喰種CHARGE を飛ばす</h4><div class="seg" id="cskipRow"><button data-cs="off">タップで飛ばす</button><button data-cs="on">いつも自動で飛ばす</button></div><div class="seg" id="cstopRow" style="margin-top:6px"><button data-cst="off">当りオートは止まらない</button><button data-cst="on">当りオートも止まる</button></div><p class="dim">CHARGE の 300個の払い出しを飛ばします。昇格（7500 BONUS）する時は昇格の演出は見せます。</p></div>
   <div class="set"><h4>✋ 先役物落下カスタム</h4><div class="seg" id="dropRow"><button data-dc="off">OFF</button><button data-dc="p25">25%</button><button data-dc="p50">50%</button><button data-dc="p99">99%</button><button data-dc="ex">EX</button></div><p class="dim">玉が入った瞬間に手が落ちる信頼度（図柄揃いになる割合）。図柄揃いは97%で手が落ちます。落ちない当たり（すり抜け）は RUSH 確定。EX は落ちたら RUSH 突入の当たり濃厚。喰種CHARGE では落ちません。</p></div>
@@ -520,12 +539,12 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="spec.js?v=g2.7d"></script>
-<script src="studio.js?v=g2.7d"></script>
-<script src="sound.js?v=g2.7d"></script>
-<script src="gsound.js?v=g2.7d"></script>
-<script src="fx.js?v=g2.7d"></script>
-<script src="yaku.js?v=g2.7d"></script>
-<script src="game.js?v=g2.7d"></script>
+<script src="spec.js?v=g2.8b"></script>
+<script src="studio.js?v=g2.8b"></script>
+<script src="sound.js?v=g2.8b"></script>
+<script src="gsound.js?v=g2.8b"></script>
+<script src="fx.js?v=g2.8b"></script>
+<script src="yaku.js?v=g2.8b"></script>
+<script src="game.js?v=g2.8b"></script>
 </body>
 </html>

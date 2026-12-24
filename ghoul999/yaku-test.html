@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+body{margin:0;background:#0b0610;color:#fff;font-family:sans-serif}
+.cab{position:relative;width:min(100vw,520px);aspect-ratio:913/1088;margin:0 auto;overflow:hidden}
+.lcd{position:absolute;left:15.4%;top:13.8%;width:69.1%;height:76.1%;background:radial-gradient(ellipse at 50% 60%,#6b1030 0%,#250b30 55%,#08040d 100%);overflow:hidden}
+.lcd .num{position:absolute;left:0;right:0;top:52%;text-align:center;font-size:min(22vw,110px);font-weight:900;letter-spacing:.05em;color:#fff;text-shadow:0 0 20px #f43f5e}
+.full{position:absolute;inset:0;width:100%;height:100%}
+.dev{position:absolute;left:50%;bottom:-6%;width:22%;transform:translateX(-50%)}
+/* 役物：体が親。顔は首(400,420)、手は袖の玉(680,760)で体につながる（913×1088 の座標） */
+.rig,.part{position:absolute;inset:0}
+.rig{transform-origin:43.81% 38.60%;transition:transform var(--t,.6s) var(--e,cubic-bezier(.55,0,.8,1.15))}
+.head{transform-origin:43.81% 38.60%;transition:transform var(--t,.6s) var(--e,cubic-bezier(.55,0,.8,1.15))}
+.hand{transform-origin:74.48% 69.85%;transition:transform var(--t,.6s) var(--e,cubic-bezier(.55,0,.8,1.15))}
+.part img{position:absolute;inset:0;width:100%;height:100%}
+.dot{position:absolute;width:10px;height:10px;margin:-5px;border-radius:50%;background:#0f0;display:none}
+.show .dot{display:block}
+/* ふだん */
+.rig{transform:translate(var(--rx,-3%),var(--ry,-25%)) rotate(var(--rr,-52deg)) scale(var(--rs,.62))}
+.head{transform:rotate(var(--hr,38deg))}
+.hand{transform:rotate(var(--wr,40deg)) scale(.8) translate(13.14%,39.52%)}
+/* 落下 */
+.drop .rig,.drop .head{transform:none}
+.drop .hand{transform:rotate(-8deg) scale(.8) translate(13.14%,39.52%)}
+</style></head><body>
+<div class="cab" id="cab">
+  <div class="lcd"><div class="num">7 5 3</div><div id="flash" style="position:absolute;inset:0;background:#fff;opacity:0"></div></div>
+  <img id="bodyRest" src="img/yaku_body_rest.webp" style="position:absolute;left:0;top:0;width:122.56%;height:auto;transform-origin:0 0">
+  <img class="full" src="img/frame.webp">
+  <img class="dev" src="img/center_device.webp">
+  <div class="part" id="shk"><div class="rig" id="rig">
+    <div class="part"><img src="img/yaku_body.webp"></div>
+    <div class="part head"><img src="img/yaku_head.webp"></div>
+    <div class="part hand"><img src="img/yaku_hand.webp"></div>
+    <i class="dot" style="left:43.81%;top:38.60%"></i><i class="dot" style="left:74.48%;top:69.85%"></i><div class="part hand"><i class="dot" style="left:61.34%;top:30.33%;background:#f0f"></i></div>
+  </div></div>
+</div>
+<script>
+// 役物：顔・胴体・手。胴体が親。顔は首の受け口 S、手は袖の玉 W につながる（どれも 913×1088 の画像の座標）
+//   各部品は「画像の点 P を、画面の点 Q に置き、角度 θ・大きさ k・左右反転 f」で置く
+//   fx：胴体の左右反転（-1＝裏返し）。通常時はうつ伏せで身を乗り出す向き、落ちながら起き上がって表を向く
+const IW=913, IH=1088;
+const S={x:400,y:420}, W={x:680,y:760};       // 胴体の上の関節（首・袖の玉）
+let H={x:420,y:480};                           // 顔の画像の中で首につながる点
+let J={x:470,y:250};                           // 手の画像の中で袖につながる点
+const HAND_ROT = 4;
+const UP   = { rest:1, wx:600, wy:225, r:-130, s:.62, fx:-1, ha:-40, hk:.80, k:.48 };   // ha：顔の角度（画面に対して）
+const DROP = { rest:0, wx:555, wy:640, r:-30,  s:.58, fx:1,  ha:0,   hk:.88, k:.62 };
+const FALL = 220;   // 玉が入ってから着地まで（ms）。g1 の最初は 110 だったのを半分の速さに
+// 寝そべり胴体の置き場所（913×1088 の座標で、画像の左上 x,y と大きさ sc）
+let BR = { x:-120, y:90, sc:1.1 };
+const bodyRest=document.getElementById('bodyRest');
+function placeRest(op){ bodyRest.style.transform=`translate(${BR.x/1119*100}%,${BR.y/896*100}%) scale(${BR.sc})`; bodyRest.style.opacity=op; }
+const body=document.querySelector('#rig > .part:not(.head):not(.hand)'), head=document.querySelector('#rig .head'), hand=document.querySelector('#rig .hand:not([style])') || document.querySelectorAll('#rig .hand')[0];
+const rig=document.getElementById('rig');
+rig.style.transform='none'; rig.style.transition='none';
+[body,head,hand].forEach(e=>{ e.style.transition='none'; e.style.transformOrigin='0 0'; });
+document.querySelectorAll('#rig .dot').forEach(d=>d.remove());
+const px=(x,y)=>`translate(${x/IW*100}%,${y/IH*100}%)`;
+function place(el,P,Q,deg,k,f){ el.style.transform=`${px(Q.x,Q.y)} rotate(${deg}deg) scale(${k*(f||1)},${k}) ${px(-P.x,-P.y)}`; }
+function apply(p, handQ){
+  const a=p.r*Math.PI/180, c=Math.cos(a), sn=Math.sin(a), dx=(W.x-S.x)*p.fx, dy=W.y-S.y;
+  const Sw={ x:p.wx-p.s*(c*dx-sn*dy), y:p.wy-p.s*(sn*dx+c*dy) };     // 袖の玉が (wx,wy) に来るように首の位置を決める
+  place(body,S,Sw,p.r,p.s,p.fx); body.style.opacity = p.rest>0.5 ? 0 : 1; placeRest(p.rest>0.5?1:0);
+  place(head,H,Sw,p.ha,p.s*p.hk,1);
+  place(hand,J,handQ||{x:p.wx,y:p.wy},HAND_ROT,p.k,1);
+}
+const L=(a,b,t)=>a+(b-a)*t, cl=t=>Math.max(0,Math.min(1,t));
+function poseAt(ms){
+  const t=cl(ms/FALL), g=t*t, tb=cl((ms-30)/(FALL-30)), gb=tb*tb;
+  const o={}; for(const k in UP) o[k]=L(UP[k],DROP[k],(k==='wx'||k==='wy'||k==='k')?g:gb);
+  if(Math.abs(o.fx)<.06) o.fx=.06*Math.sign(o.fx||1);
+  o.rest = ms<50 ? 1 : 0;   // 動き出しで関節つきの胴体に入れ替える
+  return o;
+}
+// 手だけ落ちる：顔と胴体は通常時のまま。手だけ真下に落ちる
+const HAND_ONLY = { x:575, y:640, k:.62 };
+function handOnlyAt(ms){
+  const t=cl(ms/FALL), g=t*t, p=Object.assign({},UP);
+  const q={ x:L(UP.wx,HAND_ONLY.x,g), y:L(UP.wy,HAND_ONLY.y,g) }; p.k=L(UP.k,HAND_ONLY.k,g);
+  return [p,q];
+}
+const SHAKE=[[0,9],[-6,-5],[5,4],[-3,-2],[2,1],[0,0]];
+function shakeAt(ms){ const i=Math.floor((ms-FALL)/16); return (ms<FALL||i>=SHAKE.length)?[0,0]:SHAKE[i]; }
+let mode='all';
+window.setMode=(m)=>{mode=m;};
+window.setMs=(ms)=>{
+  const [x,y]=shakeAt(ms); const tr=`translate(${x}px,${y}px)`;
+  // 手だけのときは手だけが揺れる（顔と胴体は止まったまま）。揺れは画面の px なので画像の座標に直す
+  const pxToImg = IW / document.getElementById('cab').clientWidth;
+  if(ms<0) apply(UP); else if(mode==='hand'){ const [p,q]=handOnlyAt(ms); q.x+=x*pxToImg; q.y+=y*pxToImg; apply(p,q); } else apply(poseAt(ms));
+  document.getElementById('shk').style.transform = mode==='hand' ? 'none' : tr;
+  document.querySelector('.lcd .num').style.transform=tr;
+  const f=document.getElementById('flash'); if(f) f.style.opacity = (ms>=FALL&&ms<FALL+90) ? (1-(ms-FALL)/90)*.75 : 0;
+};
+window.setBR=(o)=>{Object.assign(BR,o);setMs(-1);};
+window.setPose=(o,d,j,hh)=>{Object.assign(UP,o||{});Object.assign(DROP,d||{});if(j)J=j;if(hh)H=hh;};
+setMs(-1);
+</script></body></html>
