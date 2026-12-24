@@ -124,6 +124,16 @@ async function starRevive() {      // 失敗…と思いきや：真っ暗 → �
   d.remove(); $('cab').classList.remove('allDark'); yakuTone(null);
   await yakuDrop('hand', { col: '#fff', snd: 'lo' }); Fx.add('', 'rbf'); gs('rainbow');
 }
+async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ見た目にする。割れる → BONUS 終了。文字で区別がつかないように
+  await breakMiss(); gs('judgeLose');
+  clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); S('end'); await wait(1700);
+}
+async function lizeFlash() {      // リゼのフラッシュ：目フラッシュ（2枚高速）→ 目が光る → 白飛び → 虹色のリゼ（2枚）
+    for (let i = 0; i < 4; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(70); }   // 目フラッシュ（2枚を高速で）
+    Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
+    Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
+    gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
+}
 async function breakMiss() {        // ハズレ：押した瞬間に画面が割れて、暗く落ちる
   Fx.glass(); Fx.shake(3); S('end'); await wait(420);
   const d = Fx.add('', 'blk'); d.style.opacity = '.7'; await wait(280); Fx.clear();
@@ -498,7 +508,10 @@ async function bonusZoro(s, dropped) {
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
   if (s.rush && (testJRevive || rnd() < JUDGE_REVIVE)) {          // ジャッジ失敗…と思いきや（見せ方だけ）
-    testJRevive = false; await breakMiss(); await wait(300); await starRevive(); await wait(400); await Yaku.rise(260); Fx.clear();
+    testJRevive = false; await judgeLoseScreen();
+    if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
+    else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
+    await wait(300); if (Yaku.state !== 'up') await Yaku.rise(260); Fx.clear(); clean(false);
   }
   if (s.rush) {
     gs('judgeWin'); await yakuDrop('hand', { col: '#fff' }); $('bonusBox').classList.add('fallOut'); rbCycle(true); await wait(400);   // 手が落ちて、数字ごと枠の外へ。手と筐体が色を変え続ける
@@ -522,9 +535,7 @@ async function bonusZoro(s, dropped) {
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
   } else {
-    await breakMiss(); gs('judgeLose'); await wait(500); Fx.clear(); Fx.bg('bg_fire');
-    pay(1500); await bonusCounter(1500, 3000, 1800);
-    Fx.word('3000個 獲得', { cls: 'sm gold', y: 50 }); await wait(1300);
+    await judgeLoseScreen(); pay(1500); $('bonusNow').textContent = '3000'; await wait(600);
     Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus();
   }
 }
@@ -564,7 +575,7 @@ async function bonusCharge(s) {
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
-  rbCycle(false); clean(false); focus(false); randomMiss();          // 当たりのあと、揃った図柄を残さない
+  rbCycle(false); clean(false); focus(false); hideReels(false); smallReels(false); bigFx(false); Fx.clear(); randomMiss();          // 当たりのあと、揃った図柄を残さない
   const ST = ['bg_bar', 'bg_bar_touka', 'bg_kaigi', 'bg_cafe']; Fx.setNormal(ST[(ST.indexOf(Fx.normal) + 1) % ST.length]);   // ステージチェンジ（当たりのたびに順番に。信頼度には関係なし）
   phase = 'NORMAL';
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
@@ -601,10 +612,7 @@ function rushPlan(s, m) {
 async function rushAnnounce(when, m) {       // when：'early'（入賞時）／'end'（テンパイのあと）　m：この回転の告知の形
   if (when === 'early' && m === 'lize') {          // リゼ襲来（凸当たり）：入賞の瞬間に
     hideReels(true);
-    for (let i = 0; i < 4; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(70); }   // 目フラッシュ（2枚を高速で）
-    Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
-    Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
-    gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
+    await lizeFlash();
     Fx.bg(rushBg); Fx.flash('#fff', 200, .6); hideReels(false);                                                  // リゼの顔の上に図柄を重ねない
     return;
   }
@@ -857,7 +865,6 @@ async function rushEnd() {
   G.maxOne = Math.max(G.maxOne, total); R.max('maxTotal', total);
   if (typeof Hall !== 'undefined') Hall.rushDone(total, chains, RS.loops);
   bigFx(true); hideReels(true); clean(true);
-  await cut(1); Fx.bg('c_bonus_end'); Fx.flash('#fff', 220, .7); S('end'); await wait(1600);     // BONUS 終了
   await cut(1); Fx.bg('c_result'); S('result');                                                  // リザルト（白い絵に回数と獲得を重ねる）
   Fx.add(`<div class="rb1">× ${chains}</div><div class="rb2">${total}</div>`, 'res2');
   await waitPush(0, { manual: true, noImg: true });          // リザルトは押すまで閉じない（液晶にボタンの絵は出さない）
