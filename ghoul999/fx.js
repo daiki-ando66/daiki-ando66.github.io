@@ -43,7 +43,7 @@ const Fx = (() => {
   function slam(name, o = {}) {
     const w = o.w || 100, y = o.y == null ? 50 : o.y;
     const d = add(`<img src="${IMG(name)}" alt="">`, 'slam ' + (o.cls || ''));
-    d.style.cssText = `left:${(o.x == null ? 50 : o.x) - w / 2}%;width:${w}%;top:${y - 6}%`;   // 役物で上が隠れる分、少し上に   // x：横の中心（%）
+    d.style.cssText = `left:${(o.x == null ? 50 : o.x) - w / 2}%;width:${w}%;top:${y + 4}%`;   // 役物で上が隠れるので、重心を下に   // x：横の中心（%）
     if (o.flash !== false) flash(o.col || '#fff', 300, .9);
     if (o.shake !== false) shake(o.power || 1);
     if (typeof LySound !== 'undefined' && o.snd !== false) LySound.shot(1);
@@ -56,7 +56,7 @@ const Fx = (() => {
     if (o.shake) shake(1);
     if (!showWords) return document.createElement('div');
     const d = add(`<span>${text}</span>`, 'word ' + (o.cls || ''));
-    d.style.top = (o.y == null ? 50 : o.y) + '%';
+    const y = o.y == null ? 50 : o.y; d.style.top = (y < 75 ? y + 6 : y) + '%';   // 役物を避けて少し下に
     return d;
   }
   function band(name, o = {}) {

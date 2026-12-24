@@ -116,7 +116,26 @@ function bigNum(t, cls = 'rnum') { return Fx.add(`<span class="ni">${numHTML(t)}
 // ○回目（原稿用紙）
 function nthCard(n) { Fx.bg('bg_genko'); return Fx.add(`<span>${n}</span>`, 'genko'); }
 // PREMIUM ○○○○ BONUS（虹の数字）
-function premium(total) { return Fx.add(`<img class="pf" src="img/premium_frame.webp" alt=""><span class="pn">${numHTML(total, 'nr')}</span>`, 'premium'); }
+function premium(total) {
+  const d = Fx.add(`<img class="pf" src="img/premium_frame.webp" alt=""><span class="pn">${numHTML(total, 'nr')}</span>`, 'premium');
+  rainbowNum(String(total)).then(url => { if (url) d.querySelector('.pn').innerHTML = `<img class="rbn" src="${url}" alt="${total}">`; });
+  return d;
+}
+const imgCache = {};
+const loadImg = (src) => imgCache[src] || (imgCache[src] = new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = src; }));
+async function rainbowNum(t) {     // 数字の絵を並べて、左から右へ1本の虹をかける（明るさは元の絵のまま）
+  const ims = await Promise.all(t.split('').map(ch => loadImg(`img/nr_${ch}.webp`)));
+  if (ims.some(x => !x)) return null;
+  const H = 200, ov = 0.06, ws = ims.map(i => i.width * H / i.height), W = Math.round(ws.reduce((a, b) => a + b, 0) * (1 - ov) + ws[ws.length - 1] * ov);
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  let px = 0; ims.forEach((im, k) => { x.drawImage(im, px, 0, ws[k], H); px += ws[k] * (1 - ov); });
+  const mask = document.createElement('canvas'); mask.width = W; mask.height = H; mask.getContext('2d').drawImage(c, 0, 0);
+  const g = x.createLinearGradient(0, 0, W, 0);
+  ['#3b5bff', '#22d3ff', '#3dff7a', '#ffe14a', '#ff7a1a', '#ff2a6a', '#c44dff'].forEach((col, k, a) => g.addColorStop(k / (a.length - 1), col));
+  x.globalCompositeOperation = 'color'; x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);
+  return c.toDataURL('image/png');
+}
 // プチュン：画面・役物・筐体のランプを一度ぜんぶ落とす
 async function starRevive() {      // 失敗…と思いきや：真っ暗 → 星が一瞬光る → 間 → 手が落ちる
   const d = Fx.add('', 'blk'); $('cab').classList.add('allDark'); yakuTone('dark'); S('puchun'); await wait(500);
@@ -133,6 +152,18 @@ async function lizeFlash() {      // リゼのフラッシュ：目フラッシ�
     Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
     Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
     gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
+}
+function rendaGauge() {      // 何もしなくても約2.5秒で満タン。押す（ボタン・液晶）と1回で20%
+  const g = Fx.add('<i></i><img src="img/btn_push.webp" alt="">', 'rgauge'), bar = g.querySelector('i'); $('btnWrap').classList.add('push');
+  return new Promise(res => {
+    let v = 0, last = performance.now(), done = false;
+    const set = () => { bar.style.width = Math.min(100, v) + '%'; };
+    const fin = () => { if (done) return; done = true; pushWaiter = null; $('btnWrap').classList.remove('push'); g.remove(); res(); };
+    const tap = () => { if (done) return; v += 20; gs('rTick'); Fx.shake(1); set(); if (v >= 100) fin(); else pushWaiter = tap; };
+    pushWaiter = tap;
+    const tick = (t) => { if (done) return; v += (t - last) / 2500 * 100; last = t; set(); if (v >= 100) fin(); else requestAnimationFrame(tick); };
+    requestAnimationFrame(tick);
+  });
 }
 async function breakMiss() {        // ハズレ：押した瞬間に画面が割れて、暗く落ちる
   Fx.glass(); Fx.shake(3); S('end'); await wait(420);
@@ -549,9 +580,9 @@ async function bonusZoro(s, dropped) {
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus');
       pay(to - cnt); bonusCounter(cnt, to, 500); cnt = to; await wait(550);
       Fx.clear(); Fx.bg(bg); Fx.flash('#fff', 200, .8); gs('lize'); await wait(650);
-      await Yaku.rise(220);
+      await Yaku.rise(700); await wait(380);          // 上までしっかり戻って止まる → また落ちる（跳ねない）
     }
-    await yakuDrop('hand', { col: '#fff' }); await cut(2, 80, 40);                                                 // 最後に手が落ちて暗転
+    await yakuDrop('hand', { col: '#fff' }); await wait(250); await cut(2, 80, 40);                                                 // 最後に手が落ちて暗転
     Fx.bg('bg_rainbow'); Fx.flash('#fff', 420, 1); Fx.shake(3); await Yaku.rise(260);
     Fx.slam('logo_7500', { w: 132, y: 50, power: 2 }); S('ud'); await wait(2000);                                   // 7500（見せ場）
     pay(1500); await bonusCounter(6000, 7500, 900);
@@ -697,7 +728,7 @@ async function rush(startDisp, chains) {
       const p = GSpec.drawRushPay(rnd);
       if (testLoops != null) { p.loops = testLoops; p.shuku = false; p.disp = SPEC.PAY.RUSH3000 + p.loops * SPEC.PAY.UP3000; testLoops = null; }
       await rushBonus(p);
-      RS.chains++; RS.total += p.disp; RS.loops += p.loops; RS.left = SPEC.ST;
+      RS.chains++; RS.total += p.disp; RS.loops += p.loops; RS.left = SPEC.ST; randomMiss();   // 揃った図柄を残さない
       rushBg = rushBg === 'bg_road' ? 'c_rush_hall' : 'bg_road';     // 当たるたびに背景を入れ替える
     }
   }
@@ -712,18 +743,21 @@ let testRush = null, testUp = null, testLoops = null;     // テスト用：{ hi
 function drawCtrl() {
   const R2 = phase === 'RUSH';
   document.body.classList.toggle('rushCtl', R2);
-  $('bOne').textContent = R2 ? 'ST 1回転' : '1回転';
+  $('bOne').textContent = R2 ? `ST 1回転（残り ${RS.left}）` : '1回転';
   $('bOne').classList.toggle('go', R2 && !!rushGo);                  // 押して回す回転を待っている時は光る
   $('bSb').classList.toggle('on', !R2 && autoMode === 'SB'); $('bSb').textContent = autoMode === 'SB' ? '⏹ 停止' : '🔥 先バレオート';
   if (R2) { $('bHit').classList.toggle('on', rushAuto); $('bHit').textContent = rushAuto ? '⏹ オート停止' : '⚡ RUSHオート'; }
   else { $('bHit').classList.toggle('on', autoMode === 'HIT'); $('bHit').textContent = autoMode === 'HIT' ? '⏹ 停止' : '⚡ 当りオート'; }
   $('bHandle').classList.toggle('active', autoMode === 'HOLD');
 }
-function waitRushSpin() {          // 押すまで待つだけ（レバーは LAST の時だけ）
+function waitRushSpin() {          // 大きな「ST 1回転」を押すまで待つ（液晶タップや PUSH では回らない）
   return new Promise(r => {
-    const hint = Fx.word('ST 1回転・ボタン・液晶タップで回す', { cls: 'xs', y: 27 });
-    const go = () => { hint.remove(); rushGo = null; pushWaiter = null; drawCtrl(); r(); };
-    rushGo = go; pushWaiter = go;
+    const lastSpin = RS.left === 1;
+    const lst = lastSpin ? Fx.slam('t_last', { w: 92, y: 50, power: 1, snd: false, flash: false, shake: false }) : null;
+    if (lastSpin) gs('last');
+    document.body.classList.add('rushWait');
+    const go = () => { if (lst) lst.remove(); rushGo = null; document.body.classList.remove('rushWait'); drawCtrl(); r(); };
+    rushGo = go;
     drawCtrl();
   });
 }
@@ -745,20 +779,18 @@ function drawRushBox() {
 async function spinRush(s) {
   spinning = true; G.spins++; R.add('spins', 1);
   if (!s.hit && s.reach && s.digits[0] === 7) { const d = 1 + Math.floor(rnd() * 6); s.digits = [d, d === 1 ? 2 : 1, d]; }   // 7テンパイはガセなし
+  if (!s.hit && !s.reach && s.digits[2] === s.digits[0]) s.digits = [s.digits[0], s.digits[1], s.digits[0] % 8 + 1 === s.digits[1] ? (s.digits[0] + 1) % 8 + 1 : s.digits[0] % 8 + 1];   // リーチでないのに左右がそろって見えないように
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
   const T = testRush; testRush = null;
   if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; if (T.sp) testRenda = !!T.renda; }
   const forceRevive = !!(T && T.revive);
   let told = false;
   Fx.clear(); Fx.bg(rushBg); smallReels(false);
-  if (last) {                                    // 最後の1回転：レバーで回す
-    hideReels(true); Fx.slam('t_last', { w: 92, y: 46, power: 2, snd: false }); gs('last'); await wait(1100); Fx.clear(); hideReels(false);
-  }
-  if (!last) { const rn = bigNum(RS.left, 'rnum'); setTimeout(() => rn.remove(), 420); }
+  if (plan.early) { await puchun(260); await rushAnnounce('early', plan.m); told = true; }     // 押した瞬間にプチュン → 告知
+  else if (!last) { const rn = bigNum(RS.left, 'rnum'); setTimeout(() => rn.remove(), 420); }
   gs('rTick'); roll([0, 1, 2]);
   // 回転の頭：保留・一発告知
   if (s.hold) { Fx.add('', 'orb ' + (s.hold === 'rh_rb' ? 'rb' : 'red')); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
-  if (plan.early) { await rushAnnounce('early', plan.m); told = true; }
   if (rushAuto && (plan.scream || plan.aori)) { rushAuto = false; drawCtrl(); }   // アツい所で RUSHオートを止める（次の回転は自分で回す）
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
@@ -785,7 +817,7 @@ async function spinRush(s) {
     if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
       if (re.sp) { await puchun(); await spIntro(s.reach); smallReels(true); }
-      else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); }   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
+      else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); smallReels(true); }   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
       sideTitle(re.name, !!re.sp);
       await wait(re.sp ? 3000 : 1600);
       if (re.sp) {
@@ -795,7 +827,7 @@ async function spinRush(s) {
         hideReels(true);
         if (renda) {           // 連打：赤く点滅しながら震える。1回押せば決まる
           await cut(1); Fx.bg('bg_blood'); const rw = Fx.add('<span>連打</span>', 'renda'); $('cab').classList.add('lampRed'); gs('tension', true);
-          { const lv = useLever(s.hit); await waitPush(800, { img: lv ? 'btn_lever' : 'btn_push', lever: lv }); } rw.remove(); $('cab').classList.remove('lampRed'); gs('tension', false);
+          await rendaGauge(); rw.remove(); $('cab').classList.remove('lampRed'); gs('tension', false);
           R.stat('play', 'r_renda', s.hit);
         } else {
           await cut(1); Fx.bg('c_minna'); Fx.flash('#b46bff', 220, .6); await wait(1000);
@@ -860,8 +892,9 @@ async function upJudge(ok) {
 async function rushBonus(p) {
   R.add('rushHits', 1); bigFx(true); hideReels(true);
   await cut(1, 60, 20); Fx.clear(); Fx.bg('c_kaneki_mono'); Yaku.eye(500); gs('eye'); await wait(450);           // 目だけ赤い金木
-  await cut(1, 40, 20); Fx.bg('c_kaneki_line'); Fx.flash('#ff1a3c', 200, .7); await wait(320);                     // 赤い線
-  await cut(1, 40, 20); Fx.bg('c_kaneki_neon'); Fx.flash('#fff', 240, .8); Fx.shake(2); await wait(520);           // 虹の線
+  Fx.flash('#fff', 200, .7); Fx.shake(2);
+  for (let i = 0; i < 10; i++) { Fx.bg(i % 2 ? 'c_kaneki_neon' : 'c_kaneki_line'); await wait(80); }              // 赤い線 ⇄ 虹の線（速く）
+  Fx.bg('c_kaneki_neon'); await wait(380);
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 48, power: 2 }); S('stHit');
   await wait(1300); Fx.clear(); Fx.higan(false);
   if (Yaku.state !== 'up') await Yaku.rise();
@@ -1125,7 +1158,7 @@ function bindLever() {   // レバー：下に引っぱって離すと引ける�
 function press() {      // 右下のボタン
   const b = $('btnWrap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120);
   S('unlock');
-  if (pushWaiter) pushWaiter(); else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow) skipNow();
+  if (pushWaiter) pushWaiter(); else if (phase === 'RUSH' && !leverWaiter) return; else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow) skipNow();
 }
 function bind() {
   // 長押しハンドル（単押し＝1回転、押し続けると連続で回る）
@@ -1139,7 +1172,7 @@ function bind() {
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   bindLever();
-  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (skipNow) skipNow(); };   // 液晶のどこをタップしてもボタンを押したことに
+  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (phase === 'RUSH') return; if (skipNow) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
