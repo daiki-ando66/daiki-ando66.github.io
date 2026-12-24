@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6k';
+const APP_VERSION = 'g2.6m';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -119,8 +119,9 @@ function bigNum(t, cls = 'rnum') { return Fx.add(`<span class="ni">${numHTML(t)}
 function nthCard(n) { Fx.bg('bg_genko'); return Fx.add(`<span>${n}</span>`, 'genko'); }
 // PREMIUM ○○○○ BONUS（虹の数字）
 function premium(total) {
-  const d = Fx.add(`<img class="pf" src="img/premium_frame.webp" alt=""><span class="pn">${numHTML(total, 'nr')}</span>`, 'premium');
-  rainbowNum(String(total)).then(url => { if (url) d.querySelector('.pn').innerHTML = `<img class="rbn" src="${url}" alt="${total}">`; });
+  const d = Fx.add(`<img class="pf" src="img/premium_frame.webp" alt=""><span class="pn" style="opacity:0">${numHTML(total, 'nr')}</span>`, 'premium');
+  const pn = d.querySelector('.pn');
+  rainbowNum(String(total)).then(url => { if (url) pn.innerHTML = `<img class="rbn" src="${url}" alt="${total}">`; pn.style.opacity = 1; });   // 虹をかけ終わってから出す（元の色の数字は見せない）
   return d;
 }
 const imgCache = {};
@@ -130,11 +131,13 @@ async function rainbowNum(t) {     // 数字の絵を並べて、左から右へ
   if (ims.some(x => !x)) return null;
   const H = 200, ov = 0.06, ws = ims.map(i => i.width * H / i.height), W = Math.round(ws.reduce((a, b) => a + b, 0) * (1 - ov) + ws[ws.length - 1] * ov);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  let px = 0; ims.forEach((im, k) => { x.drawImage(im, px, 0, ws[k], H); px += ws[k] * (1 - ov); });
+  let px = 0; x.filter = 'grayscale(1) contrast(1.15)'; ims.forEach((im, k) => { x.drawImage(im, px, 0, ws[k], H); px += ws[k] * (1 - ov); }); x.filter = 'none';
   const mask = document.createElement('canvas'); mask.width = W; mask.height = H; mask.getContext('2d').drawImage(c, 0, 0);
-  const g = x.createLinearGradient(0, 0, W, 0);
-  ['#3b5bff', '#22d3ff', '#3dff7a', '#ffe14a', '#ff7a1a', '#ff2a6a', '#c44dff'].forEach((col, k, a) => g.addColorStop(k / (a.length - 1), col));
+  const g = x.createLinearGradient(0, H * .15, W, H * .85);     // 全体に1本の斜めの虹（1つの数字の中でも色が変わる）
+  ['#ff2a4a', '#ff8a1a', '#ffe14a', '#3dff7a', '#22d3ff', '#3b5bff', '#c44dff'].forEach((col, k, a) => g.addColorStop(k / (a.length - 1), col));
+  x.filter = 'none';
   x.globalCompositeOperation = 'color'; x.fillStyle = g; x.fillRect(0, 0, W, H);
+  x.globalCompositeOperation = 'soft-light'; x.fillStyle = g; x.globalAlpha = .45; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
   x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);
   return c.toDataURL('image/png');
 }
@@ -318,11 +321,22 @@ async function oneSpin() {
 // =========================================================================
 // 役物
 // =========================================================================
+function impactBurst(strong) {     // 手の着地：白→橙に弾ける光と、漂う火の粉（CSS だけで軽く）
+  let h = '<i class="bb"></i>';
+  const n = strong ? 22 : 14;
+  for (let i = 0; i < n; i++) {
+    const x = 22 + rnd() * 70, y = 40 + rnd() * 50, dx = (rnd() - .5) * 30, dy = -12 - rnd() * 28, sz = 3 + rnd() * 4, d = 1.6 + rnd() * 1.4, dl = rnd() * .25;
+    h += `<b style="left:${x}%;top:${y}%;width:${sz}%;--dx:${dx}cqw;--dy:${dy}cqh;animation-duration:${d}s;animation-delay:${dl}s"></b>`;
+  }
+  const el = Fx.add(h, 'burst' + (strong ? ' strong' : ''));
+  setTimeout(() => el.remove(), 3000);
+}
 async function yakuDrop(mode, opt = {}) {
   await Yaku.drop(mode, () => {
     if (opt.rb) { Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
     if (opt.omedeto) { Fx.bg('c_omedeto'); Fx.clear(); clean(true); }    // RUSH の手落ち：「おめでとう」だけ（手が上がるまで）
     if (opt.glass) Fx.glass();               // 手が落ちて画面が割れる
+    if (!opt.rb && !opt.omedeto) impactBurst(opt.snd === 'lo' || opt.low);   // 着地の炎と火の粉（軽く）
     if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
     Fx.flash(opt.snd === 'lo' || opt.low ? '#ff0000' : (opt.col || '#ff3030'), 320, .75); Fx.shake(2);
     if (opt.snd === 'lo' || opt.low) setTimeout(() => Fx.flash('#ff0000', 600, .45), 260);
@@ -1239,7 +1253,7 @@ function start() {
   phase = 'NORMAL';
   newDayRate();
   $('verPill').textContent = APP_VERSION;
-  Yaku.mount($('cab')); Fx.preload(); Fx.bg(null);
+  Yaku.mount($('cab')); Fx.preload(); Fx.bg(null); '0123456789'.split('').forEach(ch => loadImg(`img/nr_${ch}.webp`));
   bind(); drawAll();
   setInterval(() => { drawStats(); }, 500);
   setInterval(() => { R.flush(); if (typeof Hall !== 'undefined') Hall.sync(); }, 1000);
