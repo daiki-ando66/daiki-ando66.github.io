@@ -82,7 +82,7 @@ function waitPush(autoMs, opt = {}) {
   return new Promise(res => {
     let t = null;
     const done = () => { clearTimeout(t); pushWaiter = null; leverWaiter = null; if (lb) lb.remove(); b.classList.remove('push', 'vcon'); lv.classList.remove('ready'); res(); };
-    if (opt.lever) leverWaiter = done; else pushWaiter = done;
+    if (opt.lever) { leverWaiter = done; if (lb) pullable(lb); } else pushWaiter = done;
     if (R.data.set.autoPush && !opt.manual) t = setTimeout(done, (autoMs || 1000));
   });
 }
@@ -1142,6 +1142,16 @@ function drawSet() {
   document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
+function pullable(el) {   // 液晶に出たレバーの絵も、下に引く・タップで引ける
+  el.style.pointerEvents = 'auto'; el.style.touchAction = 'none'; let y0 = null, dy = 0, t0 = 0;
+  const img = el.querySelector('img');
+  el.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); y0 = e.clientY; t0 = performance.now(); try { el.setPointerCapture(e.pointerId); } catch (_) {} S('unlock'); });
+  el.addEventListener('pointermove', (e) => { if (y0 == null) return; dy = Math.max(0, Math.min(60, e.clientY - y0)); if (img) img.style.transform = `translateY(${dy}px)`; });
+  const up = (e) => { if (y0 == null) return; e && e.stopPropagation && e.stopPropagation(); y0 = null; if (img) img.style.transform = '';
+    if ((dy > 16 || performance.now() - t0 < 400) && leverWaiter) { gs('lever', 'w'); leverWaiter(); } dy = 0; };
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+  el.addEventListener('click', (e) => e.stopPropagation());
+}
 function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）。軽く引くだけ・タップでも決まる
   const lv = $('lever'); let y0 = null, dy = 0, t0 = 0;
   const set = (v) => { dy = v; lv.style.setProperty('--dy', v + 'px'); };
@@ -1172,7 +1182,7 @@ function bind() {
   $('bHomeD').onclick = () => { const hb = $('bHome'); if (hb) hb.click(); };
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   bindLever();
-  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (phase === 'RUSH') return; if (skipNow) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
+  $('lcd').onclick = () => { if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
   $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
