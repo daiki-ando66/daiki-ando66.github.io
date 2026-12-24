@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6h';
+const APP_VERSION = 'g2.6i';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -21,10 +21,12 @@ const S = (fn, ...a) => { try { if (typeof LySound !== 'undefined') LySound[fn](
 
 // ---- 記録（g0.1 と同じ） ----
 const blank = () => ({ spins: 0, hits: 0, charges: 0, rushes: 0, invest: 0, profit: 0, maxTotal: 0, maxHama: 0, used: 0 });
+const SOLO = true;   // ホールとつながない・記録を残さない（設定だけ覚える）。正式に出す時に false
 const R = {
   data: null,
   load() {
     let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
+    if (SOLO) d = d ? { set: d.set } : null;            // 記録は読まない（設定だけ）
     d = d || {};
     d.life = d.life || {}; d.life.all = Object.assign(blank(), d.life.all); d.life.days = d.life.days || {}; d.life.months = d.life.months || {};
     d.stats = d.stats || {}; d.stats.play = d.stats.play || {}; d.stats.sim = d.stats.sim || {}; d.stats.simSpins = d.stats.simSpins || 0;
@@ -32,7 +34,7 @@ const R = {
     d.G = d.G || null;
     this.data = d;
   },
-  flush() { if (testMode) return; try { this.data.G = G; this.data.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
+  flush() { if (SOLO) { try { localStorage.setItem(KEY, JSON.stringify({ set: this.data.set })); } catch (e) {} return; } if (testMode) return; try { this.data.G = G; this.data.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
   dayOf: () => jstKey().d,
   buckets() {
     const k = jstKey(), L = this.data.life;
