@@ -224,6 +224,8 @@
   /* 枠のランプ（赫眼ランプ） */
   .lamp { position:absolute; top:13%; bottom:12%; width:3.4%; z-index:6; border-radius:8px; opacity:0; pointer-events:none; transition:opacity .2s; }
   .lamp.l { left:10.2%; } .lamp.r { right:10.2%; }
+  .cab.lampRb .lamp { opacity:.9; animation:lampRb .45s steps(1) infinite; }
+  @keyframes lampRb { 0% { background:rgba(255,42,74,.8); box-shadow:0 0 18px 6px #ff2a4a; } 20% { background:rgba(255,138,26,.8); box-shadow:0 0 18px 6px #ff8a1a; } 40% { background:rgba(42,255,106,.8); box-shadow:0 0 18px 6px #2aff6a; } 60% { background:rgba(255,58,208,.8); box-shadow:0 0 18px 6px #ff3ad0; } 80% { background:rgba(42,184,255,.8); box-shadow:0 0 18px 6px #2ab8ff; } }
   .cab.lampRed .lamp { opacity:.85; background:rgba(255,30,50,.75); box-shadow:0 0 18px 6px rgba(255,30,50,.8); animation:lampP .5s ease-in-out infinite; }
   @keyframes lampP { 50% { opacity:.45; } }
   /* 役物（yaku.js） */
@@ -446,13 +448,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g1.9e"></script>
-<script src="studio.js?v=g1.9e"></script>
-<script src="sound.js?v=g1.9e"></script>
-<script src="gsound.js?v=g1.9e"></script>
-<script src="fx.js?v=g1.9e"></script>
-<script src="yaku.js?v=g1.9e"></script>
-<script src="game.js?v=g1.9e"></script>
-<script src="hall-link.js?v=g1.9e"></script>
+<script src="spec.js?v=g1.9f"></script>
+<script src="studio.js?v=g1.9f"></script>
+<script src="sound.js?v=g1.9f"></script>
+<script src="gsound.js?v=g1.9f"></script>
+<script src="fx.js?v=g1.9f"></script>
+<script src="yaku.js?v=g1.9f"></script>
+<script src="game.js?v=g1.9f"></script>
+<script src="hall-link.js?v=g1.9f"></script>
 </body>
 </html>

@@ -107,7 +107,17 @@ function sideTitle(name, big) {        // リーチ名：役物と顔に重な�
   Fx.word(sub ? `<small>${sub}</small>${main}` : main, { cls: 'title low', y: 76, flash: true, shake: !!big });
 }
 // 暗転をくり返して切り替える（開眼などの決めの瞬間に）
-async function cut(n = 2, on = 70, off = 60) { for (let i = 0; i < n; i++) { const d = Fx.add('', 'blk'); await wait(on); d.remove(); await wait(off); } }
+async function cut(n = 2, on = 70, off = 60) { for (let i = 0; i < n; i++) { const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(on); d.remove(); yakuTone(rbOn ? 'bright' : null); await wait(off); } }
+// 当たりの見せ場：手と筐体のランプが一緒に色を変え続ける（手だけ光らせない）
+let rbOn = null;
+const RBC = ['#ff2a4a', '#ff8a1a', '#2aff6a', '#ff3ad0', '#2ab8ff'];
+function rbCycle(on) {
+  clearInterval(rbOn); rbOn = null; $('cab').classList.toggle('lampRb', !!on);
+  const h = document.querySelector('.ykHand'); if (!h) return;
+  if (!on) { h.style.filter = ''; return; }
+  let i = 0; const step = () => { const c = RBC[i++ % RBC.length]; h.style.filter = `drop-shadow(0 0 10px ${c}) drop-shadow(0 0 22px ${c}) brightness(1.15)`; };
+  step(); rbOn = setInterval(step, 450);
+}
 // 役物の明るさ（落ちている間に暗くする・明るく光らせる）
 function yakuTone(t) { document.querySelectorAll('.ykBox, .ykRest').forEach(e => e.style.filter = t === 'dark' ? 'brightness(.12) saturate(.4)' : t === 'bright' ? 'brightness(1.3) contrast(1.05)' : ''); }
 function hideReels(on) { $('lcd').classList.toggle('hideReels', !!on); }
@@ -460,18 +470,21 @@ async function bonusZoro(s, dropped) {
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
   if (s.rush) {
-    gs('judgeWin'); await yakuDrop('hand', { col: '#fff' }); $('bonusBox').classList.add('fallOut'); await wait(700);   // 手が落ちて、払い出しの数字ごと枠の外へ
-    Fx.clear(); Fx.bg('c_lize_hit'); Fx.flash('#fff', 240, 1); Fx.shake(2); gs('lize'); await wait(1300);
-    $('bonusBox').classList.remove('fallOut'); Yaku.rise(300);
-    Fx.slam('n_3000', { w: 116, y: 50 }); S('plus'); await wait(900); Fx.clear();
-    pay(1500); bonusCounter(1500, 3000, 900);
+    gs('judgeWin'); await yakuDrop('hand', { col: '#fff' }); $('bonusBox').classList.add('fallOut'); await wait(500);   // 手が落ちて、払い出しの数字ごと枠の外へ
+    Fx.clear(); Fx.bg('c_lize_hit'); Fx.flash('#fff', 240, 1); Fx.shake(2); gs('lize'); await wait(1600);         // 結晶を割るリゼ（見せ場）
+    $('bonusBox').classList.remove('fallOut'); await Yaku.rise(260); rbCycle(true);                                // 手が戻ると、手と筐体が色を変え続ける
     $('bonusMax').textContent = '7500';
-    Fx.slam('n_4500', { w: 116, y: 50 }); S('plus'); await wait(1000); Fx.clear();
-    pay(1500); bonusCounter(3000, 4500, 900);
-    Fx.slam('n_6000', { w: 116, y: 50 }); S('plus'); await wait(1000); Fx.clear();
-    pay(1500); bonusCounter(4500, 6000, 900);
-    Fx.slam('logo_7500', { w: 132, y: 50, power: 2 }); S('ud'); await wait(1900);
-    pay(1500); await bonusCounter(6000, 7500, 1200);
+    let cnt = 1500;
+    for (const [img, to] of [['n_3000', 3000], ['n_4500', 4500], ['n_6000', 6000]]) {                         // 1段ずつ：暗転 → 数字 → 払い出し（短く）
+      await cut(1, 60, 30); Fx.clear(); Fx.bg('bg_fire'); Fx.slam(img, { w: 116, y: 50 }); S('plus');
+      pay(to - cnt); bonusCounter(cnt, to, 600); cnt = to; await wait(750);
+    }
+    await cut(1, 60, 30); Fx.clear(); Fx.bg('lz_eye_r'); gs('eye'); await wait(500);                               // 一瞬リゼの目
+    await yakuDrop('hand', { col: '#fff' }); await cut(2, 80, 40);                                                 // もう一度手が落ちて暗転
+    Fx.bg('bg_rainbow'); Fx.flash('#fff', 420, 1); Fx.shake(3); await Yaku.rise(260);
+    Fx.slam('logo_7500', { w: 132, y: 50, power: 2 }); S('ud'); await wait(2000);                                   // 7500（見せ場）
+    pay(1500); await bonusCounter(6000, 7500, 900);
+    rbCycle(false);
     Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
@@ -517,7 +530,7 @@ async function bonusCharge(s) {
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
-  clean(false); focus(false); randomMiss();          // 当たりのあと、揃った図柄を残さない
+  rbCycle(false); clean(false); focus(false); randomMiss();          // 当たりのあと、揃った図柄を残さない
   const ST = ['bg_bar', 'bg_bar_touka', 'bg_kaigi', 'bg_cafe']; Fx.setNormal(ST[(ST.indexOf(Fx.normal) + 1) % ST.length]);   // ステージチェンジ（当たりのたびに順番に。信頼度には関係なし）
   phase = 'NORMAL';
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
