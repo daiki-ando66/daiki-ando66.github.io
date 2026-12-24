@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6m';
+const APP_VERSION = 'g2.6n';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -585,22 +585,21 @@ async function bonusZoro(s, dropped) {
     await wait(300); if (Yaku.state !== 'up') await Yaku.rise(260); Fx.clear(); clean(false);
   }
   if (s.rush) {
-    gs('judgeWin'); await yakuDrop('hand', { col: '#fff' }); $('bonusBox').classList.add('fallOut'); rbCycle(true); await wait(400);   // 手が落ちて、数字ごと枠の外へ。手と筐体が色を変え続ける
-    $('bonusBox').classList.remove('fallOut'); $('bonusMax').textContent = '7500';
-    const STEP = [['c_lize_hit', 3000], ['c_lize_glass', 4500], ['lz_eye_r', 6000]];
+    // 勝ち：手落ち（ガラス）→ ガラスのリゼ → ＋1500 → 4500 → … → 7500
+    gs('judgeWin'); $('bonusMax').textContent = '7500'; rbCycle(true);
+    const STEP = [['n_4500', 4500], ['n_6000', 6000], ['logo_7500', 7500]];
     let cnt = 1500;
-    for (let i = 0; i < STEP.length; i++) {                                                                       // 1段ずつ：＋1500 → リゼ（1段 約1.2秒）
-      const [bg, to] = STEP[i];
-      if (i > 0) { await yakuDrop('hand', { col: '#fff' }); }
-      await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus');
-      pay(to - cnt); bonusCounter(cnt, to, 500); cnt = to; await wait(550);
-      Fx.clear(); Fx.bg(bg); Fx.flash('#fff', 200, .8); gs('lize'); await wait(650);
-      await Yaku.rise(700); await wait(380);          // 上までしっかり戻って止まる → また落ちる（跳ねない）
+    for (let i = 0; i < STEP.length; i++) {
+      const [num, to] = STEP[i], fin = i === STEP.length - 1;
+      await yakuDrop('hand', { col: '#fff', glass: 1 }); await wait(250);
+      Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(700);                                  // ガラスのリゼ
+      await Yaku.rise(650); await wait(250);
+      await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
+      await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
+      Fx.slam(num, fin ? { w: 132, y: 50, power: 2 } : { w: 116, y: 50 }); S(fin ? 'ud' : 'plus');
+      pay(to - cnt); await bonusCounter(cnt, to, fin ? 900 : 500); cnt = to; await wait(fin ? 1500 : 500);
+      Fx.clear();
     }
-    await yakuDrop('hand', { col: '#fff' }); await wait(250); await cut(2, 80, 40);                                                 // 最後に手が落ちて暗転
-    Fx.bg('bg_rainbow'); Fx.flash('#fff', 420, 1); Fx.shake(3); await Yaku.rise(260);
-    Fx.slam('logo_7500', { w: 132, y: 50, power: 2 }); S('ud'); await wait(2000);                                   // 7500（見せ場）
-    pay(1500); await bonusCounter(6000, 7500, 900);
     rbCycle(false);
     Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
