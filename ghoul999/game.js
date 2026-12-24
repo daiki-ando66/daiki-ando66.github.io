@@ -449,7 +449,7 @@ async function bonusZoro(s, dropped) {
   if (prem === 'jp_lamp') { $('cab').classList.add('lampRed'); S('alarm'); }
   await wait(800);
   await judgeRoulette(j.op, prem);
-  const OPC = { j_shachi: 'c_shachi', j_yamori: 'c_unknown_blond', j_ayato: 'c_ayato_cut' }[j.op];
+  const OPC = { j_shachi: 'c_shachi', j_yamori: 'c_yamori_cut', j_ayato: 'c_ayato_cut', j_kurona: 'c_kurona_cut' }[j.op];
   if (OPC) { await cut(1); Fx.clear(); Fx.bg(OPC); Fx.flash('#fff', 220, .9); Fx.shake(2); S('slash'); await wait(1400); }
   else { await wait(500); }
   // 7500 を鎖で縛って PUSH
