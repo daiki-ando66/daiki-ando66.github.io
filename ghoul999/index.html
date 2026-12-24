@@ -163,8 +163,9 @@
   #rushLeft, #rushTotal { display:inline-flex !important; align-items:center; }
   #rushBox .rr b { font-size:min(6.5cqh,9cqw) !important; }
   .fx.genko { inset:0; pointer-events:none; z-index:25; }
-  .fx.genko span { position:absolute; right:44%; top:50%; transform:translateY(-62%); font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; font-size:min(36cqh,48cqw); line-height:1; color:#0b0b0b; text-shadow:-3px 0 0 rgba(255,40,60,.75),3px 0 0 rgba(0,220,220,.7),0 10px 18px rgba(120,0,0,.35); animation:bnIn .25s ease-out both; }
-  .fx.premium { left:4%; right:4%; top:50%; transform:translateY(-50%); aspect-ratio:582/459; pointer-events:none; z-index:25; animation:bnIn .3s cubic-bezier(.2,1.6,.4,1) both; }
+  .fx.genko span { position:absolute; right:47%; top:44%; transform:translateY(-50%); font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; font-size:min(36cqh,48cqw); line-height:1; color:#0b0b0b; text-shadow:-3px 0 0 rgba(255,40,60,.75),3px 0 0 rgba(0,220,220,.7),0 10px 18px rgba(120,0,0,.35); animation:cIn .25s ease-out both; }
+  .fx.premium { left:8%; right:8%; top:55%; transform:translateY(-50%); aspect-ratio:582/459; pointer-events:none; z-index:25; animation:cIn .3s cubic-bezier(.2,1.6,.4,1) both; }
+  @keyframes cIn { from { transform:translateY(-50%) scale(2.2); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
   .fx.premium .pf { position:absolute; inset:0; width:100%; height:100%; }
   .fx.premium .pn { position:absolute; left:-4%; right:-4%; top:22%; height:50%; display:flex; justify-content:center; align-items:center; }
   .fx.premium .pn img { height:100%; width:auto; margin:0 -1.2%; filter:drop-shadow(0 4px 6px rgba(0,0,0,.6)); }
@@ -180,7 +181,7 @@
   .fx.bnum.jnum .ni { filter:drop-shadow(0 0 18px #b46bff) drop-shadow(0 0 30px #ff1a3c); }
   .fx.bnum.pnum .ni, .fx.bnum.pay .ni { filter:drop-shadow(0 0 12px #ff8a00) drop-shadow(0 4px 4px rgba(0,0,0,.6)); }
   /* 大きな数字（残り回数・ジャッジのカウント・＋1500・○回目・払い出し） */
-  .fx.bnum { inset:0; display:flex; align-items:center; justify-content:center; pointer-events:none; z-index:25; }
+  .fx.bnum { inset:0; display:flex; align-items:center; justify-content:center; padding-bottom:12%; box-sizing:border-box; pointer-events:none; z-index:25; }
   .fx.bnum span { font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-weight:900; line-height:1; animation:bnIn .28s cubic-bezier(.2,1.6,.4,1) both; }
   .fx.bnum.rnum span { font-size:min(42cqh,60cqw); color:#fff; text-shadow:0 0 18px #ff1a3c,0 0 40px #ff1a3c,0 6px 0 #400; opacity:.92; }
   .fx.bnum.jnum span { font-size:min(48cqh,66cqw); color:#fff; text-shadow:0 0 20px #b46bff,0 0 46px #ff1a3c,0 6px 0 #200; }
@@ -480,13 +481,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g2.1a"></script>
-<script src="studio.js?v=g2.1a"></script>
-<script src="sound.js?v=g2.1a"></script>
-<script src="gsound.js?v=g2.1a"></script>
-<script src="fx.js?v=g2.1a"></script>
-<script src="yaku.js?v=g2.1a"></script>
-<script src="game.js?v=g2.1a"></script>
-<script src="hall-link.js?v=g2.1a"></script>
+<script src="spec.js?v=g2.2a"></script>
+<script src="studio.js?v=g2.2a"></script>
+<script src="sound.js?v=g2.2a"></script>
+<script src="gsound.js?v=g2.2a"></script>
+<script src="fx.js?v=g2.2a"></script>
+<script src="yaku.js?v=g2.2a"></script>
+<script src="game.js?v=g2.2a"></script>
+<script src="hall-link.js?v=g2.2a"></script>
 </body>
 </html>

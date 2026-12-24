@@ -124,6 +124,10 @@ async function starRevive() {      // 失敗…と思いきや：真っ暗 → �
   d.remove(); $('cab').classList.remove('allDark'); yakuTone(null);
   await yakuDrop('hand', { col: '#fff', snd: 'lo' }); Fx.add('', 'rbf'); gs('rainbow');
 }
+async function breakMiss() {        // ハズレ：押した瞬間に画面が割れて、暗く落ちる
+  Fx.glass(); Fx.shake(3); S('end'); await wait(420);
+  const d = Fx.add('', 'blk'); d.style.opacity = '.7'; await wait(280); Fx.clear();
+}
 async function puchun(ms = 450) { const d = Fx.add('', 'blk'); $('cab').classList.add('allDark'); yakuTone('dark'); S('puchun'); await wait(ms); d.remove(); $('cab').classList.remove('allDark'); yakuTone(rbOn ? 'bright' : null); }
 // 当たりの見せ場：手と筐体のランプが一緒に色を変え続ける（手だけ光らせない）
 let rbOn = null;
@@ -503,7 +507,7 @@ async function bonusZoro(s, dropped) {
     for (let i = 0; i < STEP.length; i++) {                                                                       // 1段ずつ：＋1500 → リゼ（1段 約1.2秒）
       const [bg, to] = STEP[i];
       if (i > 0) { await yakuDrop('hand', { col: '#fff' }); }
-      await cut(1, 50, 20); Fx.clear(); Fx.bg('bg_fire'); bigNum('+1500', 'pnum'); S('plus');
+      await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus');
       pay(to - cnt); bonusCounter(cnt, to, 500); cnt = to; await wait(550);
       Fx.clear(); Fx.bg(bg); Fx.flash('#fff', 200, .8); gs('lize'); await wait(650);
       await Yaku.rise(220);
@@ -599,7 +603,7 @@ async function rushAnnounce(when, m) {       // when：'early'（入賞時）／
     Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
     Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
     gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
-    Fx.bg('bg_swirl'); Fx.flash('#fff', 200, .6); hideReels(false);                                                  // リゼの顔の上に図柄を重ねない
+    Fx.bg('bg_road'); Fx.flash('#fff', 200, .6); hideReels(false);                                                  // リゼの顔の上に図柄を重ねない
     return;
   }
   if (m === 'def') { Yaku.eye(1600); gs('eye'); await wait(1500); }     // 違和感：役物の金木の目が赤く光る
@@ -607,27 +611,43 @@ async function rushAnnounce(when, m) {       // when：'early'（入賞時）／
   await omedetoDrop();
 }
 // RUSH の当たり：手が落ちるのと同時に「おめでとう」。手が上がるまでそのまま
+// RUSH の SP の入り（絵 → 戦う場面の背景）
+const QUICK_CUT = { rr_shachi: 'c_shachi', rr_yamori: 'c_yamori_cut', rr_ayato: 'c_ayato_cut', rr_kurona: 'c_kurona_cut' };
+const SP_INTRO = {
+  rr_amon: [['c_tooru', 1300], ['c_amon_dame', 1200], 'c_vs_amon'],        // 通ってもいいですか → ああ、駄目だ → 橋の上で対決
+  rr_byamori: [['c_yamori_cut', 1100], 'bg_fire'], rr_bayato: [['c_ayato_cut', 1100], 'bg_fire'],
+  rr_ookui: [['c_lize_glass', 1000], 'bg_blood'], rr_hoshoku: [['c_kakusei', 1000], 'bg_blood'],
+  rr_ranbu: [['c_kaneki_line', 900], 'bg_fire'], rr_kyushutsu: [['c_hinami', 1000], 'bg_space2'], rr_zenkai: ['bg_aurora']
+};
+async function spIntro(id) {
+  const L = SP_INTRO[id] || ['bg_fire'];
+  for (const st of L) {
+    if (Array.isArray(st)) { Fx.bg(st[0]); Fx.flash('#fff', 240, .7); Fx.shake(1); await wait(st[1]); await cut(1, 60, 30); }
+    else { Fx.bg(st); Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); }
+  }
+}
 const BOKU_RATE = 0.4;
 const JUDGE_REVIVE = 0.15;   // ジャッジ勝ちのうち「失敗→復活」で見せる割合（見せ方だけ）
 const RENDA_RATE = 0.3;      // RUSH の SP 決着のうち「連打」で見せる割合（見せ方だけ）
 let testJRevive = false, testRenda = null;   // RUSH の当たりのうち「僕は→喰種」で見せる割合（見せ方だけ）
 async function omedetoDrop() {
   if (rnd() < BOKU_RATE) {
-    await yakuDrop('hand', { col: '#fff', rb: 1 }); clean(true); await wait(350);
+    await yakuDrop('all', { col: '#fff', rb: 1 }); clean(true); await wait(350);
     await cut(1); Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(800);
     await cut(1, 80, 30); Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1200); Fx.flash('#ff1a3c', 240, .7); Fx.shake(2); await wait(900);
     yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(500);
-    await Yaku.rise(350); Fx.bg('bg_swirl'); clean(false); return;
+    await Yaku.rise(350); Fx.bg('bg_road'); clean(false); return;
   }
   await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
   await wait(1400); await Yaku.rise(400);
-  Fx.bg('bg_swirl'); clean(false);
+  Fx.bg('bg_road'); clean(false);
 }
 async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
-  lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); S('rushStart'); await wait(1600);
-  Fx.bg('bg_swirl'); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1700); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
+  lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); S('rushStart'); await wait(1100);
+  await cut(1, 60, 30); Fx.bg('c_rush_hall'); Fx.flash('#7a3cff', 300, .6); await wait(1700);                       // 歩いていく金木
+  await cut(1, 60, 30); Fx.bg('bg_road'); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1500); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
   clean(false);
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
@@ -693,7 +713,7 @@ async function spinRush(s) {
   if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; if (T.sp) testRenda = !!T.renda; }
   const forceRevive = !!(T && T.revive);
   let told = false;
-  Fx.clear(); Fx.bg('bg_swirl'); smallReels(false);
+  Fx.clear(); Fx.bg('bg_road'); smallReels(false);
   if (last) {                                    // 最後の1回転：レバーで回す
     hideReels(true); Fx.slam('t_last', { w: 92, y: 46, power: 2, snd: false }); gs('last'); await wait(900);
     await waitPush(700, { lever: true }); Fx.clear(); hideReels(false);
@@ -708,14 +728,14 @@ async function spinRush(s) {
   if (plan.scream && !told) {
     hideReels(true); focus(true); Fx.word('月山絶叫', { cls: 'title', y: 50 }); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('scream'); await wait(800);
     await waitPush(700); Fx.clear(); hideReels(false);
-    if (s.hit) { Fx.add('', 'rbf'); gs('rainbow'); await wait(700); await omedetoDrop(); told = true; } else { Fx.flash('#000', 500, .7); await wait(500); Fx.clear(); }
+    if (s.hit) { Fx.add('', 'rbf'); gs('rainbow'); await wait(700); await omedetoDrop(); told = true; } else { await breakMiss(); }
     R.stat('play', 'r_scream', s.hit);
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
   if (plan.aori && !told) {
     Yaku.eye(500); gs('eye'); Fx.bg('bg_kakugan'); Fx.flash('#ff0000', 200, .4); focus(true); Fx.word('赫眼あおり', { cls: 'sm', y: 82 }); await wait(700);
     if (plan.aori === 'ok') { Yaku.eye(800); Fx.flash('#ff0000', 400, .8); Fx.shake(2); await wait(900); }
-    else { Fx.flash('#000', 300, .6); Fx.bg('bg_swirl'); await wait(250); }
+    else { Fx.flash('#000', 300, .6); Fx.bg('bg_road'); await wait(250); }
     Fx.clear(); R.stat('play', 'r_aori', s.hit); R.stat('play', 'r_aori_' + plan.aori, s.hit);
   }
   if (told) {                                      // 先に告知した当たり（凸当たり・突激・目・月山）：テンパイの煽りはせず、そのまま揃える
@@ -727,7 +747,8 @@ async function spinRush(s) {
     focus(true);
     if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
-      if (re.sp) { await puchun(); Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); smallReels(true); Fx.bg('bg_fire'); }   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
+      if (re.sp) { await puchun(); await spIntro(s.reach); smallReels(true); }
+      else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); }   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
       sideTitle(re.name, !!re.sp);
       await wait(re.sp ? 3000 : 1600);
       if (re.sp) {
@@ -747,7 +768,7 @@ async function spinRush(s) {
         }
         Fx.clear();
         if (s.hit) { await omedetoDrop(); told = true; }              // 押した瞬間に手が落ちる
-        else { Fx.add('', 'blk'); await wait(250); Fx.clear(); }
+        else await breakMiss();
         hideReels(false); smallReels(false);
         setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll();
       }
@@ -757,7 +778,7 @@ async function spinRush(s) {
   if (s.hit && !told && last && (forceRevive || rnd() < LAST_REVIVE)) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
   if (s.hit && !told) await rushAnnounce('end', plan.m);
   if (s.hit) gs('rHit');
-  smallReels(false); focus(false); if (!s.hit) Fx.bg('bg_swirl');
+  smallReels(false); focus(false); if (!s.hit) Fx.bg('bg_road');
   setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll(); await wait(s.hit ? 600 : 300);
   if (s.hold) R.stat('play', s.hold, s.hit); if (s.reach) R.stat('play', s.reach, s.hit);
   spinning = false;
@@ -796,6 +817,9 @@ async function upJudge(ok) {
 }
 async function rushBonus(p) {
   R.add('rushHits', 1); bigFx(true); hideReels(true);
+  await cut(1, 60, 20); Fx.clear(); Fx.bg('c_kaneki_mono'); Yaku.eye(500); gs('eye'); await wait(450);           // 目だけ赤い金木
+  await cut(1, 40, 20); Fx.bg('c_kaneki_line'); Fx.flash('#ff1a3c', 200, .7); await wait(320);                     // 赤い線
+  await cut(1, 40, 20); Fx.bg('c_kaneki_neon'); Fx.flash('#fff', 240, .8); Fx.shake(2); await wait(520);           // 虹の線
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 48, power: 2 }); S('stHit');
   await wait(1300); Fx.clear(); Fx.higan(false);
   if (Yaku.state !== 'up') await Yaku.rise();
@@ -816,7 +840,7 @@ async function rushBonus(p) {
     else { Fx.flash('#000', 700, .75); Fx.word('上乗せならず', { cls: 'sm lose', y: 46 }); S('end'); await wait(900); Fx.clear(); break; }
   }
   R.stat('play', 'loop', p.loops > 0);
-  await wait(400); Fx.clear(); Fx.bg('bg_swirl'); bigFx(false); hideReels(false);
+  await wait(400); Fx.clear(); Fx.bg('bg_road'); bigFx(false); hideReels(false);
 }
 async function rushEnd() {
   resultClose = true; phase = 'RESULT'; setBusy(); drawCtrl();
