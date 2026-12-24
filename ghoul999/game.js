@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.6g';
+const APP_VERSION = 'g2.6h';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -153,6 +153,17 @@ async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目�
   const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(650); d.remove(); yakuTone(null);
   Fx.bg('lz_white'); Fx.flash('#fff', 260, 1); Fx.shake(2); await wait(220);
   gs('rainbow'); for (let i = 0; i < 18; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }
+}
+function rendaGauge() {      // 何もしなくても約2.5秒で満タン。押す（ボタン・液晶）と1回で20%
+  const g = Fx.add('<i></i><img src="img/btn_push.webp" alt="">', 'rgauge'), bar = g.querySelector('i'); $('btnWrap').classList.add('push');
+  return new Promise(res => {
+    let v = 0, last = performance.now(), done = false;
+    const set = () => { bar.style.width = Math.min(100, v) + '%'; };
+    const fin = () => { if (done) return; done = true; clearInterval(iv); pushWaiter = null; $('btnWrap').classList.remove('push'); g.remove(); res(); };
+    const tap = () => { if (done) return; v += 20; gs('rTick'); Fx.shake(1); set(); if (v >= 100) fin(); else pushWaiter = tap; };
+    pushWaiter = tap;
+    const iv = setInterval(() => { const t = performance.now(); v += Math.max(0, t - last) / 2500 * 100; last = t; set(); if (v >= 100) fin(); }, 30);   // 画面の描き直しが止まっても必ず進む
+  });
 }
 async function breakMiss() {        // ハズレ：押した瞬間に画面が割れて、暗く落ちる
   Fx.glass(); Fx.shake(3); S('end'); await wait(420);
