@@ -30,10 +30,9 @@ const Fx = (() => {
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
     b.style.backgroundImage = name ? `url(${IMG(name)})` : '';
-    { const off = 7 + (LOWER[name] || 0); b.style.top = off + '%'; b.style.bottom = -off + '%'; }
     b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
     b.style.opacity = 1;
-    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.top = b.style.top; a.style.bottom = b.style.bottom; b.style.opacity = 0; }, 260);
+    setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; b.style.opacity = 0; }, 260);
   }
   function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
   function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }

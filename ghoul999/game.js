@@ -147,23 +147,12 @@ async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ�
   await breakMiss(); gs('judgeLose');
   clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); S('end'); await wait(1700);
 }
-async function lizeFlash() {      // リゼのフラッシュ：目フラッシュ（2枚高速）→ 目が光る → 白飛び → 虹色のリゼ（2枚）
-    for (let i = 0; i < 4; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(70); }   // 目フラッシュ（2枚を高速で）
-    Fx.bg('lz_eye_r'); gs('eye'); await wait(320);                                                                  // 目が光る（一瞬）
-    Fx.bg('lz_white'); Fx.flash('#fff', 220, 1); await wait(240);                                                   // 白飛びのリゼ（一瞬）
-    gs('rainbow'); for (let i = 0; i < 12; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }           // 虹色のリゼのフラッシュ（2枚）
-}
-function rendaGauge() {      // 何もしなくても約2.5秒で満タン。押す（ボタン・液晶）と1回で20%
-  const g = Fx.add('<i></i><img src="img/btn_push.webp" alt="">', 'rgauge'), bar = g.querySelector('i'); $('btnWrap').classList.add('push');
-  return new Promise(res => {
-    let v = 0, last = performance.now(), done = false;
-    const set = () => { bar.style.width = Math.min(100, v) + '%'; };
-    const fin = () => { if (done) return; done = true; pushWaiter = null; $('btnWrap').classList.remove('push'); g.remove(); res(); };
-    const tap = () => { if (done) return; v += 20; gs('rTick'); Fx.shake(1); set(); if (v >= 100) fin(); else pushWaiter = tap; };
-    pushWaiter = tap;
-    const tick = (t) => { if (done) return; v += (t - last) / 2500 * 100; last = t; set(); if (v >= 100) fin(); else requestAnimationFrame(tick); };
-    requestAnimationFrame(tick);
-  });
+async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
+  for (let i = 0; i < 6; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(90); }
+  Fx.bg('lz_eye_r'); gs('eye'); await wait(380);
+  const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(650); d.remove(); yakuTone(null);
+  Fx.bg('lz_white'); Fx.flash('#fff', 260, 1); Fx.shake(2); await wait(220);
+  gs('rainbow'); for (let i = 0; i < 18; i++) { Fx.bg(i % 2 ? 'lz_rb2' : 'lz_rb1'); await wait(110); }
 }
 async function breakMiss() {        // ハズレ：押した瞬間に画面が割れて、暗く落ちる
   Fx.glass(); Fx.shake(3); S('end'); await wait(420);
@@ -788,7 +777,7 @@ async function spinRush(s) {
   const forceRevive = !!(T && T.revive);
   let told = false;
   Fx.clear(); Fx.bg(rushBg); smallReels(false);
-  if (plan.early) { await puchun(260); await rushAnnounce('early', plan.m); told = true; }     // 押した瞬間にプチュン → 告知
+  if (plan.early) { if (plan.m !== 'lize') await puchun(260); await rushAnnounce('early', plan.m); told = true; }   // 凸リゼは押した瞬間にいきなり     // 押した瞬間にプチュン → 告知
   else if (!last) { const rn = bigNum(RS.left, 'rnum'); setTimeout(() => rn.remove(), 420); }
   gs('rTick'); roll([0, 1, 2]);
   // 回転の頭：保留・一発告知
@@ -819,7 +808,7 @@ async function spinRush(s) {
     if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
       if (re.sp) { await puchun(); await spIntro(s.reach); smallReels(true); }
-      else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); smallReels(true); }   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
+      else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); hideReels(true); }   // 瞬間決着：図柄は消して相手の絵を見せる   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
       sideTitle(re.name, !!re.sp);
       await wait(re.sp ? 3000 : 1600);
       if (re.sp) {
@@ -849,7 +838,7 @@ async function spinRush(s) {
   if (s.hit && !told && last && (forceRevive || rnd() < LAST_REVIVE)) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
   if (s.hit && !told) await rushAnnounce('end', plan.m);
   if (s.hit) gs('rHit');
-  smallReels(false); focus(false); if (!s.hit) Fx.bg(rushBg);
+  smallReels(false); focus(false); hideReels(false); if (!s.hit) Fx.bg(rushBg);
   setReel(0, s.digits[0], false); setReel(2, s.digits[2], false); setReel(1, s.digits[1]); stopRoll(); await wait(s.hit ? 600 : 300);
   if (s.hold) R.stat('play', s.hold, s.hit); if (s.reach) R.stat('play', s.reach, s.hit);
   spinning = false;
