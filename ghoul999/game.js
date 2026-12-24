@@ -491,6 +491,8 @@ async function reach(s) {
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); S('slash'); await wait(1400); }
     if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }
+    if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
+      await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); hideReels(false); smallReels(true); }
     else { Fx.bg(art.bg || 'bg_fire'); smallReels(true); }
     sideTitle(re.name, true);
     S('judge');
