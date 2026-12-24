@@ -336,6 +336,7 @@ async function spinNormal(s) {
     // 確定の予告（鎖が切れる・僕は喰種だ・落下音の低音）が出た当たりは、長い煽りをせずにそのまま全部落とす
     const sure = s.k === 'zoro' && (s.yokoku.some(id => ALL[id] && ALL[id].r >= 1) || s.dropSnd === 'lo');
     if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); dropped = true; }
+    else if (s.k === 'zoro' && (s._kak || (!s._dev && rnd() < KAKUSEI_RATE))) { await kakuseiFlow(s); }   // 覚醒 → 喰種クライマックス（このあと全落ち）
     else { if (s.k === 'zoro' && (s._dev || rnd() < DEV_RATE)) await devFlow(s); dropped = (await reach(s)) || dropped; }
   } else {
     await wait(base * 0.55); setReel(0, s.digits[0], false); await wait(base * 0.15); setReel(2, s.digits[2], false); await wait(base * 0.18); setReel(1, s.digits[1], false); S('stop');
@@ -385,6 +386,30 @@ async function yokoku(id, s) {
   return false;
 }
 
+const KAKUSEI_RATE = 0.15;  // 図柄揃いのうち「覚醒 → 喰種クライマックス」で見せる割合（見せ方だけ）
+async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
+  bigFx(true); focus(true); hideReels(true); clean(true);
+  const sh = async (img, ms, o = {}) => { if (o.cut !== false) await cut(1, 60, 30); Fx.clear(); Fx.bg(img); if (o.fl) Fx.flash(o.fl, 220, .8); if (o.sk) Fx.shake(o.sk); if (o.snd) gs(o.snd); await wait(ms); };
+  await yakuDrop('hand', { col: '#fff' }); Fx.glass(); await wait(300);
+  await sh('c_kk_eyeglass', 1500, { cut: false, fl: '#ff1a3c', sk: 2, snd: 'eye' }); Yaku.rise(300);   // 割れた画面の奥の赤い目
+  await sh('c_kk_mouth', 1600, { fl: '#fff' });                                     // 口の中のリゼ
+  await sh('c_kk_yuki', 2800, { fl: '#fff' });                                      // 雪原（見せ場）
+  await sh('bg_red', 450, { cut: false, fl: '#ff0000', sk: 2 });
+  await sh('c_kk_redeye', 1200, { cut: false, snd: 'eye' });                        // 暗い中の赤い目
+  await sh('c_kk_redhair', 1200);                                                   // 赤く染まる
+  await sh('c_kk_hair', 800, { cut: false, fl: '#fff', sk: 2 });                    // 白くなる髪
+  await sh('c_kk_white', 1800, { cut: false, fl: '#ff1a3c' });                      // 白髪・片目が赤い
+  await sh('c_kk_kuishuda', 2000, { sk: 1 });                                       // 喰種だ（見せ場）
+  await sh('c_kk_vs1', 1400, { fl: '#ff1a3c', sk: 2 });                             // 喰種クライマックス VSヤモリ
+  await sh('c_kk_vs2', 1400, { cut: false, fl: '#fff', sk: 2 });
+  await sh('c_clx_mono', 900);                                                      // 白黒の金木 → 目が赤く
+  Fx.add('', 'colr eyeR'); gs('eye'); await wait(1200);
+  await sh('c_kk_kuwarete', 1500, { fl: '#ff0000' });
+  await sh('c_kk_shikata', 1800);                                                   // 仕方ないよね…
+  Fx.flash('#fff', 500, 1); Fx.shake(3); await wait(400);
+  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
+  R.stat('play', 'kakusei', true);
+}
 const DEV_RATE = 0.3;    // 図柄揃いのうち、発展演出から SP に入る割合（見せ方だけ）
 async function devFlow(s) {
   bigFx(true); focus(true); smallReels(true);
@@ -1033,7 +1058,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">役物（いますぐ）</h4><div class="tgrid">${btn('a:hand', '手だけ落ちる')}${btn('a:all', '全部落ちる')}</div>
 <h4 style="margin:10px 0 6px">予告・リーチの結果</h4><div class="seg" id="wantRow"><button data-w="any">どちらでも</button><button data-w="hit">当たり</button><button data-w="miss">ハズレ</button></div>
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
-<h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('dv:1', '発展演出（開眼）→ 当たり', 'rb')}</div>
+<h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('dv:1', '発展演出（開眼）→ 当たり', 'rb')}${btn('kk:1', '覚醒 → 喰種クライマックス → 当たり', 'rb')}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
 <h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}${btn('x:spHit', 'SP（守りたい）→ 当たり', 'hot')}${btn('x:spMiss', 'SP（守りたい）→ ハズレ')}${btn('x:rendaHit', 'SP（連打）→ 当たり', 'hot')}${btn('x:rendaMiss', 'SP（連打）→ ハズレ')}</div>
 <h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:infra', 'インパクトフラッシュ', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
@@ -1064,6 +1089,7 @@ function testPick(code) {
   if (t === 'y') { const k = e.r >= 1 ? 'zoro' : want(); return queue(() => sample(k, s => s.yokoku.includes(id)), name); }
   if (t === 'r') { const k = e.r >= 1 ? 'zoro' : want(); return queue(() => sample(k, s => s.reach === id), name); }
   if (t === 'j') return queue(() => sample('zoro', s => s.judge && s.judge.op === id && !s.judge.prem && (testWant === 'any' || s.rush === (testWant === 'hit'))), name);
+  if (t === 'kk') return queue(() => { const x = sample('zoro', q => q.reach && !q.yokoku.some(y => ALL[y].r >= 1) && q.dropSnd !== 'lo'); x._kak = true; return x; }, '覚醒');
   if (t === 'dv') return queue(() => { const x = sample('zoro', q => q.reach && ALL[q.reach].sp && !q.yokoku.some(y => ALL[y].r >= 1) && q.dropSnd !== 'lo'); x._dev = true; return x; }, '発展演出');
   if (t === 'jp') return queue(() => sample('zoro', s => s.judge && s.judge.prem === id), name);
 }
