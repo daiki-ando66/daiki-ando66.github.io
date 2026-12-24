@@ -430,7 +430,7 @@ async function reach(s) {
     S('judge');
     await wait(re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
-    Fx.word('決着', { cls: 'title low', y: 76 }); await waitPush(900, { lever: true }); Fx.clear();
+    Fx.word('決着', { cls: 'title low', y: 76 }); { const lv = useLever(s.hit); await waitPush(900, { lever: lv, img: lv ? 'btn_lever' : 'btn_push' }); } Fx.clear();
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
@@ -550,7 +550,7 @@ async function bonusCharge(s) {
   hideReels(true); Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); S('stHit');
   Fx.add(`<span class="ni">${numHTML('+300')}</span>`, 'bnum pnum chg');
   const hint = Fx.word('タップでスキップ', { cls: 'xs', y: 90 });
-  pay(300); await bonusCounter(0, 300, 1800, () => chargeSkip);
+  pay(300); $('bonusNow').textContent = '300'; await wait(chargeSkip ? 200 : 900);
   skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up);
   if (s.up) {
@@ -1076,22 +1076,23 @@ function drawSet() {
   document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
-function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）
-  const lv = $('lever'); let y0 = null, dy = 0;
+function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）。軽く引くだけ・タップでも決まる
+  const lv = $('lever'); let y0 = null, dy = 0, t0 = 0;
   const set = (v) => { dy = v; lv.style.setProperty('--dy', v + 'px'); };
-  lv.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; lv.setPointerCapture(e.pointerId); lv.classList.add('hold'); S('unlock'); });
-  lv.addEventListener('pointermove', (e) => { if (y0 == null) return; set(Math.max(0, Math.min(56, e.clientY - y0))); });
+  const fire = () => { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } };
+  lv.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; t0 = performance.now(); try { lv.setPointerCapture(e.pointerId); } catch (_) {} lv.classList.add('hold'); S('unlock'); });
+  lv.addEventListener('pointermove', (e) => { if (y0 == null) return; set(Math.max(0, Math.min(50, e.clientY - y0))); });
   const up = () => {
     if (y0 == null) return; y0 = null; lv.classList.remove('hold');
-    const pulled = dy > 32; set(0);
-    if (pulled) { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } }
+    const pulled = dy > 16, tap = dy < 8 && performance.now() - t0 < 400; set(0);
+    if (pulled || (tap && leverWaiter)) fire();
   };
-  lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', up);
+  lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', up); lv.addEventListener('lostpointercapture', up);
 }
 function press() {      // 右下のボタン
   const b = $('btnWrap'); b.classList.add('pressed'); setTimeout(() => b.classList.remove('pressed'), 120);
   S('unlock');
-  if (pushWaiter) pushWaiter(); else if (skipNow) skipNow();
+  if (pushWaiter) pushWaiter(); else if (leverWaiter) { const lv = $('lever'); lv.classList.remove('nudge'); void lv.offsetWidth; lv.classList.add('nudge'); setTimeout(() => lv.classList.remove('nudge'), 360); } else if (skipNow) skipNow();
 }
 function bind() {
   // 長押しハンドル（単押し＝1回転、押し続けると連続で回る）

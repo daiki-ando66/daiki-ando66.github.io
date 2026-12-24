@@ -285,7 +285,7 @@
   #dock { position:fixed; left:50%; bottom:0; transform:translateX(-50%); z-index:45; width:min(100%,560px); display:flex; align-items:center; gap:8px; padding:8px 8px calc(8px + env(safe-area-inset-bottom)); background:linear-gradient(180deg,rgba(11,6,16,0),rgba(11,6,16,.95) 22%); }
   #dockMain { flex:1; min-width:0; }
   .dg { display:grid; grid-template-columns:repeat(2,1fr); gap:6px; }
-  .dg button { height:44px; border-radius:12px; font-weight:900; font-size:13px; color:#fff; border:1px solid rgba(255,255,255,.25); white-space:nowrap; padding:0 4px; background:#24123a; box-shadow:0 3px 0 rgba(0,0,0,.45); transition:transform .06s, filter .06s; }
+  .dg button { height:44px; border-radius:12px; font-weight:900; font-size:12px; overflow:hidden; text-overflow:ellipsis; min-width:0; color:#fff; border:1px solid rgba(255,255,255,.25); white-space:nowrap; padding:0 4px; background:#24123a; box-shadow:0 3px 0 rgba(0,0,0,.45); transition:transform .06s, filter .06s; }
   .dg button:active, .dg button.pressed { transform:translateY(3px) scale(.97); filter:brightness(.85); box-shadow:none; }
   .bHandle { background:linear-gradient(180deg,#d4f54a,#a6c80f 55%,#6f8a06) !important; color:#132000 !important; border-color:#f0ffb0 !important; touch-action:none; }
   .bHandle.active { filter:brightness(1.2); box-shadow:0 0 14px #c6e81a !important; }
@@ -296,7 +296,7 @@
   body.busy #busyNotice { display:block; } body.busy .dg { display:none; }
   /* ボタンとレバー（絵）。ボタンは押す、レバーは下に引いて離す */
   #pad { flex:0 0 auto; display:flex; align-items:flex-end; gap:4px; }
-  #btnWrap { position:relative; width:86px; height:80px; cursor:pointer; touch-action:manipulation; transition:transform .06s, filter .1s; filter:brightness(.8) saturate(.8); }
+  #btnWrap { position:relative; width:72px; height:68px; cursor:pointer; touch-action:manipulation; transition:transform .06s, filter .1s; filter:brightness(.8) saturate(.8); }
   #btnWrap img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; filter:drop-shadow(0 5px 0 rgba(0,0,0,.6)); }
   #btnWrap span { position:absolute; left:-9999px; }
   #btnWrap.pressed, #btnWrap:active { transform:translateY(4px) scale(.93); }
@@ -304,13 +304,14 @@
   @keyframes pushPulse { 50% { transform:scale(1.08); filter:brightness(1.35) drop-shadow(0 0 16px #33e1ff); } }
   #btnWrap.vcon { filter:none; animation:vconC 1s linear infinite; }
   @keyframes vconC { 0% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(0deg); } 100% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(360deg); } }
-  #lever { --dy:0px; position:relative; width:50px; height:92px; touch-action:none; cursor:grab; filter:grayscale(.75) brightness(.45); transition:filter .2s; }
+  #lever { --dy:0px; position:relative; width:44px; height:82px; touch-action:none; cursor:grab; filter:grayscale(.75) brightness(.45); transition:filter .2s; }
   #lever img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; transform:translateY(var(--dy)) scaleY(calc(1 - var(--dy) / 400)); transform-origin:50% 100%; transition:transform .18s cubic-bezier(.3,1.6,.5,1); }
   #lever.hold img { transition:none; }
   #lever i { position:absolute; left:50%; bottom:-2px; transform:translateX(-50%); font-style:normal; font-size:10px; font-weight:900; color:#fff; opacity:0; white-space:nowrap; text-shadow:0 0 6px #000; }
   #lever.ready { filter:none; animation:lvGlow .6s ease-in-out infinite alternate; }
   #lever.ready i { opacity:1; animation:lvHint .8s ease-in-out infinite; }
   @keyframes lvGlow { from { filter:brightness(1) drop-shadow(0 0 6px #4aa8ff); } to { filter:brightness(1.35) drop-shadow(0 0 20px #8fd0ff); } }
+  #lever.nudge { animation:blurV .08s linear 4; }
   @keyframes lvHint { 50% { transform:translate(-50%,5px); } }
   #lever.snap img { animation:lvSnap .26s ease-out; }
   @keyframes lvSnap { 0% { transform:translateY(20px) scaleY(.92); } 60% { transform:translateY(-4px); } 100% { transform:none; } }
@@ -407,7 +408,7 @@
 <section id="dock">
   <div id="dockMain">
     <div class="dg">
-      <button class="bHandle" id="bHandle">✋ 長押しハンドル</button>
+      <button class="bHandle" id="bHandle">✋ ハンドル</button>
       <button id="bOne">1回転</button>
       <button id="bSb">🔥 先バレオート</button>
       <button id="bHit">⚡ 当りオート</button>
@@ -500,13 +501,13 @@
 
 <script src="/common/kingando.js?v=12"></script>
 <script>if (window.KA) KA.enter('ghoul');</script>
-<script src="spec.js?v=g2.3a"></script>
-<script src="studio.js?v=g2.3a"></script>
-<script src="sound.js?v=g2.3a"></script>
-<script src="gsound.js?v=g2.3a"></script>
-<script src="fx.js?v=g2.3a"></script>
-<script src="yaku.js?v=g2.3a"></script>
-<script src="game.js?v=g2.3a"></script>
-<script src="hall-link.js?v=g2.3a"></script>
+<script src="spec.js?v=g2.3b"></script>
+<script src="studio.js?v=g2.3b"></script>
+<script src="sound.js?v=g2.3b"></script>
+<script src="gsound.js?v=g2.3b"></script>
+<script src="fx.js?v=g2.3b"></script>
+<script src="yaku.js?v=g2.3b"></script>
+<script src="game.js?v=g2.3b"></script>
+<script src="hall-link.js?v=g2.3b"></script>
 </body>
 </html>
