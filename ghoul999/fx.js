@@ -32,7 +32,7 @@ const Fx = (() => {
     const a = $('bgA'), b = $('bgB');
     // 文字が上や端で見切れる絵は、少し小さくして下に寄せる（周りは同じ絵を暗くして埋める）
     if (name && SHRINK[name]) { const k = SHRINK[name]; b.style.backgroundImage = `url(${IMG(name)}), linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62)), url(${IMG(name)})`; b.style.backgroundSize = `${k}% auto, cover, cover`; b.style.backgroundPosition = '50% 100%, center, center'; b.style.backgroundRepeat = 'no-repeat'; }
-    else { b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = ''; }
+    else { b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = /^c_clx_/.test(name || '') ? '100% 100%' : ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = ''; }   // クライマックスは目の重ねと同じ伸ばし方にする（ずれないように）
     b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
     b.style.opacity = 1;
     setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.backgroundSize = b.style.backgroundSize; a.style.backgroundPosition = b.style.backgroundPosition; a.style.backgroundRepeat = b.style.backgroundRepeat; b.style.opacity = 0; }, 260);

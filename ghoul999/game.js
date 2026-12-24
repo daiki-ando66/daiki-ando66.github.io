@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.7a';
+const APP_VERSION = 'g2.7c';
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
 const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
@@ -131,15 +131,16 @@ async function rainbowNum(t) {     // 数字の絵を並べて、左から右へ
   if (ims.some(x => !x)) return null;
   const H = 200, ov = 0.06, ws = ims.map(i => i.width * H / i.height), W = Math.round(ws.reduce((a, b) => a + b, 0) * (1 - ov) + ws[ws.length - 1] * ov);
   const c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
-  let px = 0; x.filter = 'grayscale(1) contrast(1.15)'; ims.forEach((im, k) => { x.drawImage(im, px, 0, ws[k], H); px += ws[k] * (1 - ov); }); x.filter = 'none';
+  let px = 0; x.filter = 'grayscale(1) contrast(1.25) brightness(1.25)'; ims.forEach((im, k) => { x.drawImage(im, px, 0, ws[k], H); px += ws[k] * (1 - ov); }); x.filter = 'none';
   const mask = document.createElement('canvas'); mask.width = W; mask.height = H; mask.getContext('2d').drawImage(c, 0, 0);
   const g = x.createLinearGradient(0, H * .15, W, H * .85);     // 全体に1本の斜めの虹（1つの数字の中でも色が変わる）
   ['#ff2a4a', '#ff8a1a', '#ffe14a', '#3dff7a', '#22d3ff', '#3b5bff', '#c44dff'].forEach((col, k, a) => g.addColorStop(k / (a.length - 1), col));
   x.filter = 'none';
   x.globalCompositeOperation = 'color'; x.fillStyle = g; x.fillRect(0, 0, W, H);
-  x.globalCompositeOperation = 'soft-light'; x.fillStyle = g; x.globalAlpha = .45; x.fillRect(0, 0, W, H); x.globalAlpha = 1;
-  x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);
-  return c.toDataURL('image/png');
+  x.globalCompositeOperation = 'destination-in'; x.drawImage(mask, 0, 0);          // 数字の形で切り抜く
+  x.globalCompositeOperation = 'source-atop'; x.globalAlpha = .28; x.fillStyle = g; x.fillRect(0, 0, W, H); x.globalAlpha = 1;   // 色をもう一段のせて鮮やかに
+  const c2 = document.createElement('canvas'); c2.width = W; c2.height = H; const x2 = c2.getContext('2d'); x2.filter = 'saturate(1.7) brightness(1.12) contrast(1.08)'; x2.drawImage(c, 0, 0);
+  return c2.toDataURL('image/png');
 }
 // プチュン：画面・役物・筐体のランプを一度ぜんぶ落とす
 async function starRevive() {      // 失敗…と思いきや：真っ暗 → 星が一瞬光る → 間 → 手が落ちる
@@ -451,8 +452,8 @@ async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
   await sh('c_kk_kuwarete', 1500, { fl: '#ff0000' });
   await sh('c_kk_shikata', 1800);                                                   // 仕方ないよね…
   Fx.flash('#fff', 500, 1); Fx.shake(3); await wait(400);
-  Fx.bg('c_kaneki_win'); clean(false); hideReels(false); smallReels(false);
-  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop'); await wait(1300); clean(true); hideReels(true);
+  s._win = true;
+  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
   R.stat('play', 'kakusei', true);
 }
 const DEV_RATE = 0.3;    // 図柄揃いのうち、発展演出から SP に入る割合（見せ方だけ）
@@ -517,8 +518,8 @@ async function reach(s) {
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
     await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true);
-    if (id === 'r_yamori') { await wait(400); Fx.bg('c_kaneki_win'); Fx.flash('#fff', 260, .8); clean(false); hideReels(false); }   // ヤモリに勝った金木の上に図柄が揃う
-    smallReels(false); setReel(1, s.digits[1]); await wait(id === 'r_yamori' ? 1500 : 800); Fx.higan(false);
+    if (id === 'r_yamori') s._win = true;           // 全落ちのあと、手が戻ってから「勝った金木」の上で揃える
+    smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
     return true;
   }
   smallReels(false); setReel(1, s.digits[1]); S('pushNg'); Fx.flash('#000', 500, .6); await wait(700); Fx.clear(); Fx.bg(null); bigFx(false); focus(false);
@@ -555,7 +556,8 @@ async function bonusZoro(s, dropped) {
   Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
   await Yaku.rise(520); Fx.higan(false);
   smallReels(false); hideReels(false); clean(false);
-  $('lcd').classList.add('bigReels'); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); Fx.flash('#fff', 260, .8); S('stop'); await wait(1100);   // 揃った図柄を大きく
+  if (s._win) Fx.bg('c_kaneki_win');                 // ヤモリに勝った時は、勝った金木の上に揃った図柄
+  $('lcd').classList.add('bigReels'); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); Fx.flash('#fff', 260, .8); S('stop'); await wait(s._win ? 1500 : 1100);   // 揃った図柄を大きく
   $('lcd').classList.remove('bigReels');
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
