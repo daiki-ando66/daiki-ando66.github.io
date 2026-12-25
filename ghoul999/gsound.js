@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（g2.12）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+// gsound.js（g2.13）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
 //   ・g2.9：daiki と作った音（snd/*.mp3）を足した。先バレ・リゼ・初当たりの一連。読み込めない時は合成の音で鳴らす
 //   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
 //     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
@@ -47,7 +47,7 @@ const GS = (() => {
     teo: 1, teo_all: 1, kaigan: 1, cutin: 1, slam: 1, glass: 1, heart: 1, judge: 1, don: 1, infra: 0, vcon: 0, charin: 1 };   // 1＝頭から鳴る音（出だしをそろえる）
   const SAKI_PA = 0.156;                                   // 先バレ「ドドパーン」の「パ」の位置（秒）
   const raw = {}, buf = {}, live = {};
-  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.12`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
+  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.13`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
   function decode(k) {
     raw[k].then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => {
       if (!b) return;
@@ -103,8 +103,15 @@ const GS = (() => {
     return true;
   }
   function firstLand() { try { if (level() > 0 && navigator.vibrate) navigator.vibrate([180, 120, 1900]); } catch (e) {} }
-  function kuishu() { stopS('niji'); if (!play('kuishu')) judgeHit(); }
-  function edm() { stopS('kuishu'); return play('edm'); }
+  function kuishu(g = 1) { stopS('niji'); if (!play('kuishu', 0, g)) judgeHit(); }
+  function edm(g = 1) { stopS('kuishu'); return play('edm', 0, g); }
+  function edmEnd() { stopS('edm', 0.35); }
+  // RUSH 中の「僕は喰種だ」：初当たりと同じ流れ。初当たりより目立たないように小さめ（game.js は RUSH_G を渡す）
+  const RUSH_G = .5;
+  function rushFall(fall = 360) {
+    hush(); play('shu', Math.max(0, fall / 1000 - 0.36), RUSH_G); play('ban', fall / 1000, RUSH_G); play('niji', fall / 1000 + 0.3, RUSH_G);
+    return !!(buf.ban && buf.niji);
+  }
 
   // ---- 部品 ----
   function env(g, t, a, peak, d, end = 0.0001) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(end, t + a + d); }
@@ -286,5 +293,5 @@ const GS = (() => {
 
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
-  return { charin, teochi, cutin, slam, don, glass, judgeIn, softReach, saki, firstFall, firstLand, kuishu, edm, lizeHit, hush, unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
+  return { rushFall, RUSH_G, edmEnd, charin, teochi, cutin, slam, don, glass, judgeIn, softReach, saki, firstFall, firstLand, kuishu, edm, lizeHit, hush, unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
 })();
