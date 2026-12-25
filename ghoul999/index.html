@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.20">
+<meta name="app-version" content="g2.21">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -80,8 +80,6 @@
   .reel.d7 { background:linear-gradient(180deg,#fff2a8 0%,#ff9a1a 40%,#d40f2a 60%,#ffcf4a 100%); -webkit-background-clip:text; background-clip:text; filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 12px #ff2a2a); }
   .reel.tenpai { animation:tenp .6s ease-in-out infinite; }
   @keyframes tenp { 50% { transform:scale(1.07); } }
-  #reachTxt { position:absolute; left:0; right:0; top:34%; text-align:center; font-weight:900; font-size:min(8cqh,12cqw); color:#fff; text-shadow:0 0 8px #e11d48,0 0 18px #e11d48,0 2px 0 #000; letter-spacing:.2em; opacity:0; z-index:5; transition:opacity .2s; }
-  #reachTxt.on { opacity:1; animation:pop .3s ease-out; }
 
   /* 保留・HUD */
   #holds { display:none !important; position:absolute; left:3%; bottom:2%; display:flex; align-items:center; gap:2.4%; width:60%; z-index:6; }
@@ -146,8 +144,6 @@
   #lcd.rush #migi, #lcd.bonus #migi { display:block; animation:orbP .8s ease-in-out infinite alternate; }
   #lcd.focus #rushBox, #lcd.focus #hud, #lcd.focus #holds, #lcd.focus #migi { opacity:0 !important; transition:opacity .15s; }
   #lcd.clean #reels, #lcd.clean #rushBox, #lcd.clean #hud, #lcd.clean #holds, #lcd.clean #migi { opacity:0 !important; transition:opacity .15s; }
-  .fx.word.low span { font-size:min(6.2cqh,8.4cqw); white-space:nowrap; }
-  .fx.word.low small { display:inline-block; font-size:.42em; margin-right:.5em; vertical-align:.35em; padding:2px 10px; border-radius:999px; background:#000b; border:1px solid #ffffff40; text-shadow:none; font-family:inherit; }
 
   /* 液晶に出すボタンの絵 */
   .fx.lbtn { left:50%; top:68%; width:30%; transform:translate(-50%,-50%); animation:lbIn .25s ease-out both, lbP .55s ease-in-out .25s infinite alternate; z-index:30; pointer-events:none; }
@@ -243,16 +239,6 @@
   .fx.slam.out { animation:fadeOut .25s forwards; }
   @keyframes slamIn { 0% { transform:translateY(-50%) scale(2.4); opacity:0; } 60% { opacity:1; } 100% { transform:translateY(-50%) scale(1); opacity:1; } }
   @keyframes fadeOut { to { opacity:0; } }
-  .fx.word { left:0; right:0; transform:translateY(-50%); text-align:center; animation:pop .3s ease-out both; padding:0 3%; }
-  .fx.word span { display:inline-block; font-weight:900; font-size:min(8.5cqh,11.5cqw); line-height:1.15; letter-spacing:.04em; color:#fff; text-shadow:0 0 10px #e11d48,0 0 22px #e11d48,0 3px 0 #000,0 0 2px #000; }
-  .fx.word.sm span { font-size:min(5.2cqh,7.4cqw); }
-  .fx.word.xs span { font-size:min(3.8cqh,5.4cqw); padding:3px 12px; border-radius:999px; background:#000b; border:1px solid #ffffff40; text-shadow:none; }
-  .fx.word.title span { font-family:"Hiragino Mincho ProN","Yu Mincho","Noto Serif JP",serif; font-size:min(9.5cqh,12.5cqw); color:#fff; text-shadow:0 0 6px #ff1a3c,0 0 18px #e11d48,0 0 34px #e11d48,0 4px 0 #2a0008,0 0 2px #000; }
-  .fx.word.title.long span { font-size:min(6.6cqh,8.6cqw); }      /* 長い名前（スクラッパー）が右で切れないように */
-  .fx.word.gold span { color:#ffe27a; text-shadow:0 0 10px #f59e0b,0 0 24px #f59e0b,0 3px 0 #3a1a00; }
-  .fx.word.rb span { background:linear-gradient(90deg,#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); background-size:200% 100%; -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent; filter:drop-shadow(0 0 2px #000) drop-shadow(0 0 10px #fff); animation:rbRun 1s linear infinite; }
-  .fx.word.blue span { text-shadow:0 0 10px #3b82f6,0 0 22px #3b82f6,0 3px 0 #000; }
-  .fx.word.lose span { color:#c4b5fd; text-shadow:0 0 8px #4c1d95,0 3px 0 #000; }
   @keyframes rbRun { to { background-position:200% 0; } }
   @keyframes pop { from { transform:translateY(-50%) scale(.6); opacity:0; } to { transform:translateY(-50%) scale(1); opacity:1; } }
   .fx.band { left:0; right:0; top:0; bottom:0; animation:fadeIn .2s both; }
@@ -452,7 +438,6 @@
     <div id="lcd">
       <div id="lcdIn">
         <div class="bgL def" id="bgA"></div><div class="bgL def" id="bgB"></div>
-        <div id="reachTxt">リーチ</div>
         <div id="reels"><div class="reel" id="r0" data-d="1"></div><div class="reel" id="r1" data-d="5"></div><div class="reel" id="r2" data-d="8"></div></div>
         <div id="holds"></div>
         <div id="hud"><b class="num" id="hudSpin">0</b> 回転</div>
@@ -560,7 +545,7 @@
 
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
-  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.20</span></h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.21</span></h3><button class="x" data-close>✕</button></div>
   <div class="set"><h4>🔊 音</h4>
     <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
     <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
@@ -587,7 +572,6 @@
   </div>
   <div class="set"><h4>⏩ 演出の速さ</h4><div class="seg" id="speedRow"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button><button data-sp="10">×10</button></div></div>
   <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
-  <div class="set"><h4>🔤 演出の文字</h4><div class="seg" id="wordsRow"><button data-w="on">出す</button><button data-w="off">出さない</button></div><p class="dim">絵がまだ無いリーチ5つの名前と「リーチ」の文字です。絵がそろうまでは「出す」にしています。</p></div>
   <div class="set"><h4>⏩ 喰種CHARGE を飛ばす</h4><div class="seg" id="cskipRow"><button data-cs="off">タップで飛ばす</button><button data-cs="on">いつも自動で飛ばす</button></div><div class="seg" id="cstopRow" style="margin-top:6px"><button data-cst="off">当りオートは止まらない</button><button data-cst="on">当りオートも止まる</button></div><p class="dim">CHARGE の 300個の払い出しを飛ばします。昇格（7500 BONUS）する時は昇格の演出は見せます。</p></div>
   <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="1">自動で押す</button></div><p class="dim">「自動で押す」は約1秒で押します。リザルトは押すまで閉じません。</p></div>
   <div class="set"><h4>🧪 テストメニュー</h4>
@@ -603,14 +587,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.20"></script>
-<script src="studio.js?v=g2.20"></script>
-<script src="sound.js?v=g2.20"></script>
-<script src="gsound.js?v=g2.20"></script>
-<script src="fx.js?v=g2.20"></script>
-<script src="yaku.js?v=g2.20"></script>
-<script src="records.js?v=g2.20"></script>
-<script src="game.js?v=g2.20"></script>
-<script src="hall-link.js?v=g2.20"></script>
+<script src="spec.js?v=g2.21"></script>
+<script src="studio.js?v=g2.21"></script>
+<script src="sound.js?v=g2.21"></script>
+<script src="gsound.js?v=g2.21"></script>
+<script src="fx.js?v=g2.21"></script>
+<script src="yaku.js?v=g2.21"></script>
+<script src="records.js?v=g2.21"></script>
+<script src="game.js?v=g2.21"></script>
+<script src="hall-link.js?v=g2.21"></script>
 </body>
 </html>

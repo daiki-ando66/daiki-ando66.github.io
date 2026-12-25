@@ -2,7 +2,6 @@
 // fx.js（g1.0）: 液晶の演出（見せ方だけ。抽選・出玉には関わらない）
 //   ・Fx.bg       ：液晶の背景を切り替える（画像の名前 or null＝通常時のステージ。Fx.setNormal で変える）
 //   ・Fx.slam     ：画像を大きく叩きつける（光と揺れつき）
-//   ・Fx.word     ：文字を叩きつける（画像の無いリーチ名など）
 //   ・Fx.band     ：横長の画像を帯で出す（上下は同じ絵をぼかして敷く）
 //   ・Fx.slide    ：キャラを横から乗り出させる
 //   ・Fx.glass    ：画面が割れる
@@ -17,7 +16,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_tsuki_rb', 'c_tsuki_mono', 'cut_kaneki_eye', 'c_eyeclose', 'bg_cafe', 'bg_aurora', 'c_lize_hit', 'fx_chain', 'c_kk_white', 'c_kk_kuwarete', 'c_kk_yuki', 'c_kk_shikata', 'c_kk_redhair', 'c_kk_kuishuda', 'c_kk_vs1', 'c_kk_hair', 'c_kk_vs2', 'c_kk_mouth', 'c_kk_redeye', 'bg_red', 'c_kk_eyeglass', 'c_plus1500', 'c_kaneki_mono', 'c_kaneki_line', 'c_kaneki_neon', 'c_vs_amon', 'c_amon_dame', 'bg_road', 'c_tooru', 'c_rush_hall', 'bg_genko', 'c_soredeii', 'premium_frame', 'c_clx_col_m', 'hud_card_def', 'hud_card_totsu', 'hud_card_lize', 'hud_card_tsuki', 'ng_0', 'ng_1', 'ng_2', 'ng_3', 'ng_4', 'ng_5', 'ng_6', 'ng_7', 'ng_8', 'ng_9', 'ng_plus', 'nr_0', 'nr_1', 'nr_2', 'nr_3', 'nr_4', 'nr_5', 'nr_6', 'nr_7', 'nr_8', 'nr_9', 'c_yamori_cut', 'c_kurona_cut', 'c_uwa_title', 'c_uwa_bg', 'c_ayato_cut', 'c_unknown_blond', 'c_bonus_end', 'c_result', 't_last', 't_last_neon', 'cnt1', 'cnt2', 'cnt3', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_tsuki_rb', 'c_tsuki_mono', 'c_vs_tsuki', 'c_vs_scrap', 'c_hankaku_t', 'c_hankaku', 'c_fukuro', 'c_ranbu', 'cut_kaneki_eye', 'c_eyeclose', 'bg_cafe', 'bg_aurora', 'c_lize_hit', 'fx_chain', 'c_kk_white', 'c_kk_kuwarete', 'c_kk_yuki', 'c_kk_shikata', 'c_kk_redhair', 'c_kk_kuishuda', 'c_kk_vs1', 'c_kk_hair', 'c_kk_vs2', 'c_kk_mouth', 'c_kk_redeye', 'bg_red', 'c_kk_eyeglass', 'c_plus1500', 'c_kaneki_mono', 'c_kaneki_line', 'c_kaneki_neon', 'c_vs_amon', 'c_amon_dame', 'bg_road', 'c_tooru', 'c_rush_hall', 'bg_genko', 'c_soredeii', 'premium_frame', 'c_clx_col_m', 'hud_card_def', 'hud_card_totsu', 'hud_card_lize', 'hud_card_tsuki', 'ng_0', 'ng_1', 'ng_2', 'ng_3', 'ng_4', 'ng_5', 'ng_6', 'ng_7', 'ng_8', 'ng_9', 'ng_plus', 'nr_0', 'nr_1', 'nr_2', 'nr_3', 'nr_4', 'nr_5', 'nr_6', 'nr_7', 'nr_8', 'nr_9', 'c_yamori_cut', 'c_kurona_cut', 'c_uwa_title', 'c_uwa_bg', 'c_ayato_cut', 'c_unknown_blond', 'c_bonus_end', 'c_result', 't_last', 't_last_neon', 'cnt1', 'cnt2', 'cnt3', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
@@ -52,16 +51,6 @@ const Fx = (() => {
     if (o.flash !== false) flash(o.col || '#fff', 300, .9);
     if (o.shake !== false) shake(o.power || 1);
     if (typeof GS !== 'undefined' && o.snd !== false) { if ((o.power || 1) > 1) GS.slam(); else GS.don(); }
-    return d;
-  }
-  // 文字は基本出さない（展開は絵・光・音で分かるように）。確かめる時だけ設定で表示する。光・揺れはそのまま
-  let showWords = true;                 // 素材がそろうまでは出す（設定で切り替え）
-  function word(text, o = {}) {
-    if (o.flash) flash(o.col || '#fff', 260, .7);
-    if (o.shake) shake(1);
-    if (!showWords) return document.createElement('div');
-    const d = add(`<span>${text}</span>`, 'word ' + (o.cls || ''));
-    const y = o.y == null ? 50 : o.y; d.style.top = (y < 75 ? y + 6 : y) + '%';   // 役物を避けて少し下に
     return d;
   }
   function band(name, o = {}) {
@@ -102,5 +91,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, chainBreak, glass, bloom, higan, petals, count, sleep };
+  return { preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, band, slide, chainBreak, glass, bloom, higan, petals, count, sleep };
 })();
