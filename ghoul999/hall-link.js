@@ -4,7 +4,7 @@
 //   ★ホールのチャットが直すファイル（約束ごと v5）。game.js のあとに読む
 //   ・game.js の G・R・phase・spinning・resultClose・testMode・$・toast・drawAll・stopAuto・lcdStatus・newDayRate・HIST・drawHist・renderTab・APP_VERSION・CHANGELOG を使う
 //   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
-//   ・準備中（kingando.js の soon: true）の間は KA.unit が無いので、ここは何もしない（単体で動く・記録しない）
+//   ・準備中（kingando.js の soon: true）の間は KA.unit が無い。画面だけ開店後と同じにして（preview）、財布・記録・ランキングには一切つながない
 //   ・ランキング：/ghoul999/rush・/ghoul999/bal（リコリコと同じ形。n6000＝喰MAXループの上乗せ回数）
 // =========================================================================
 const Hall = (() => {
@@ -114,6 +114,8 @@ const Hall = (() => {
     KA.overlay(`<h3>更新情報</h3><div style="max-height:55vh;overflow:auto;font-size:13px;line-height:1.7">${CHANGELOG.map(c => `<b>${KA.esc(c.v)}（${KA.esc(c.d)}）</b><br>${c.items.map(x => '・' + KA.esc(x)).join('<br>')}`).join('<br><br>')}</div><button class="ka-btn">閉じる</button>`, (ov, close) => ov.querySelector('button').onclick = close);
   }
   function loadHist() { HIST.length = 0; R.data.hist.slice(0, 30).forEach(h => HIST.push(h)); drawHist(); }
+  // 準備中は、本物のデータに触るボタンを押せなくする（名前・ランキング参加・書き出し・読み込み・消去）
+  const live = (fn) => on ? fn : () => { paint(); toast('開店したら使えます'); };
   function mountUI() {
     const st = document.createElement('style');
     // 先バレオートの場所に 🏠 ホール を置く（狭いので先バレオートは出さない）。RUSH中はホールに戻れないので隠す
@@ -130,13 +132,13 @@ const Hall = (() => {
 <div class="set"><h4>📢 お知らせ</h4><div class="hBtns"><button id="hUpd">更新情報を見る</button></div></div>`);
     $('testSet').insertAdjacentHTML('beforebegin', '<div id="hTestGate" class="hBtns"><input id="hPw" class="hIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button id="hPwOk">開く</button></div>');
     document.body.insertAdjacentHTML('beforeend', '<button id="hNew">新しい版があります（タップで更新）</button>');
-    $('hNameOk').onclick = () => toast(setName($('hName').value) ? '名前を決めました' : '名前を入れてください');
-    $('hOnline').onchange = () => { R.data.set.online = $('hOnline').checked; R.flush(); if (onlineOn()) { flush(); pushBal(true); } };
+    $('hNameOk').onclick = live(() => toast(setName($('hName').value) ? '名前を決めました' : '名前を入れてください'));
+    $('hOnline').onchange = live(() => { R.data.set.online = $('hOnline').checked; R.flush(); if (onlineOn()) { flush(); pushBal(true); } });
     $('hUpd').onclick = showUpdate;
     $('hPwOk').onclick = () => { const ok = $('hPw').value === '0218'; $('hPw').value = ''; if (ok) document.body.classList.add('tunlock'); else toast('パスワードが違います'); };
     const idle = () => { if (isIdle() && !autoMode && !testMode) return true; toast('通常時の待機中（テスト以外）にできます'); return false; };
-    $('hExp').onclick = () => { if (testMode) return void idle(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([R.exportText()], { type: 'application/json' })); a.download = `ghoul999-records-${R.dayOf()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('記録ファイルを書き出しました'); };
-    $('hImp').onclick = () => { if (idle()) { $('hFile').value = ''; $('hFile').click(); } };
+    $('hExp').onclick = live(() => { if (testMode) return void idle(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([R.exportText()], { type: 'application/json' })); a.download = `ghoul999-records-${R.dayOf()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('記録ファイルを書き出しました'); });
+    $('hImp').onclick = live(() => { if (idle()) { $('hFile').value = ''; $('hFile').click(); } });
     $('hFile').onchange = async () => {
       const f = $('hFile').files[0]; if (!f) return; const t = await f.text();
       KA.overlay('<h3>記録を読み込みます</h3><div style="font-size:13px;line-height:1.7">今のグール999の記録を、このファイルの中身に置き換えます。</div><button class="ka-btn" data-a="ok">置き換える</button><button class="ka-btn ka-alt" data-a="no">やめる</button>', (ov, close) => {
@@ -144,7 +146,7 @@ const Hall = (() => {
         ov.querySelector('[data-a=ok]').onclick = () => { close(); if (!idle()) return; const r = R.importText(t); toast(r.msg); if (r.ok) { reattach(); R.flush(true); summary(); pushBal(true); paint(); } };
       });
     };
-    $('hDel').onclick = () => { if (!idle()) return; const b = $('hDel'); if (b.dataset.arm) { R.resetAll().then(() => location.reload()); return; } b.dataset.arm = 1; b.textContent = 'もう一度押すと全部消えます'; setTimeout(() => { delete b.dataset.arm; b.textContent = 'データを消す'; }, 3000); };
+    $('hDel').onclick = live(() => { if (!idle()) return; const b = $('hDel'); if (b.dataset.arm) { R.resetAll().then(() => location.reload()); return; } b.dataset.arm = 1; b.textContent = 'もう一度押すと全部消えます'; setTimeout(() => { delete b.dataset.arm; b.textContent = 'データを消す'; }, 3000); });
     $('hNew').onclick = () => { if (!isIdle()) return toast('当たりが終わってから更新してください'); R.flush(true); location.reload(); };
     const check = async () => { try { const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /<meta name="app-version" content="([^"]+)"/.exec(await r.text()); if (m && m[1] !== APP_VERSION) $('hNew').style.display = 'block'; } catch (e) {} };
     setTimeout(check, 20000); setInterval(check, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
@@ -155,12 +157,20 @@ const Hall = (() => {
   }
   // データのタブ。描いたら true
   function pane(tab, el) {
-    if (!on) return false;
+    if (!on && (tab === 'rank' || tab === 'hall')) { el.innerHTML = `<p class="dim" style="padding:36px 12px;text-align:center">${tab === 'rank' ? 'ランキング' : 'ホールのデータ'}は、開店すると出ます。<br>今は準備中なので、記録は残りません。</p>`; return true; }
     const f = { my: R.mountMy, rank: R.mountRank, titles: R.mountTitles }[tab]; if (!f) return false;
     el.innerHTML = '<div></div>'; f(el.firstChild); return true;
   }
+  // 準備中：開店後と同じ画面だけ出す（持ち玉はこの台だけのもの。閉じると消える）
+  function preview() {
+    if (!window.KA) return;
+    KA.injectCSS();
+    $('unitLbl').textContent = '準備中（記録は残りません）　KingAndoサウザンド';
+    const hb = $('bHome'); hb.style.display = ''; hb.onclick = () => { if (!isIdle()) return toast('当たりが終わってから戻れます'); stopAuto(); location.href = '/'; };
+    mountUI(); drawAll();
+  }
   function init() {
-    if (!on) return;
+    if (!on) return preview();
     KA.init({ machine: MID, isTest: () => testMode, isIdle, onDayEnd,
       onSave: () => { if (testMode || R.dead()) return; KA.wallet.sync(G.balls, G.invest); R.flush(true); summary(); pushBal(true); },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });

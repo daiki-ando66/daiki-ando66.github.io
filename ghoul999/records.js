@@ -2,7 +2,7 @@
 // =========================================================================
 // records.js（グール999）：記録の保存・マイデータ・ランキング・称号の画面
 //   ★ホールのチャットが直すファイル（約束ごと v5）。game.js より先に読む
-//   ・ホールの台一覧（/common/kingando.js）で「準備中（soon: true）」の間は SOLO：設定だけ覚えて、記録は一切残さない
+//   ・ホールの台一覧（/common/kingando.js）で「準備中（soon: true）」の間は SOLO：画面は開店後と同じ。設定だけ覚えて、記録は一切残さない
 //   ・開店すると（soon を外すと）SOLO が false になり、記録・財布・ランキングが動き出す
 //   ・日付のキーは 'YYYYMMDD'、月は 'YYYYMM'（日本時間）。テストモード中は書かない
 //   ・保存：localStorage ＋ 直前の控え ＋ IndexedDB の写し（localStorage が消えた時に戻す）
@@ -119,6 +119,7 @@ const R = (() => {
   const boardOf = (per) => `/${MID}/bal/${per === 'a' ? 'all' : (per === 'd' || per === 'y' ? 'day/' : 'month/') + keyOf(per)}`;
 
   async function loadRank(per, cb) {
+    if (SOLO) return;                       // 準備中はランキングを読まない
     const path = boardOf(per), c = MY.rank[path]; if (c && Date.now() - c.t < 30000) return;
     MY.rank[path] = { t: Date.now(), txt: (c && c.txt) || '' };
     try {
