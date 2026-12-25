@@ -9,6 +9,7 @@
 'use strict';
 const LySound = (() => {
   const KEY = 'ghoul999:snd';
+  const MIX = 0.5;              // 初当たりの音（gsound.js）が一番目立つように、こちらの効果音は控えめに
   let ctx = null, bus = null, noiseBuf = null;
   let vol = 0.8, muted = false, se = 1, jg = 1;   // ly2.5：vol＝全体、se＝効果音、jg＝演出音（studio.js のジングル）
   const c01 = (v) => Math.max(0, Math.min(1, +v));
@@ -19,7 +20,7 @@ const LySound = (() => {
     if (!ctx) {
       const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
       ctx = new AC();
-      bus = ctx.createGain(); bus.gain.value = vol * se;
+      bus = ctx.createGain(); bus.gain.value = vol * se * MIX;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 8; comp.knee.value = 6;
       bus.connect(comp); comp.connect(ctx.destination);
       const len = Math.floor(ctx.sampleRate * 1.0); noiseBuf = ctx.createBuffer(1, len, ctx.sampleRate);
@@ -52,7 +53,7 @@ const LySound = (() => {
   // リゼロの音（studio.js）を鳴らす。消音・音量・裏画面はこちらの設定に合わせる
   function rz(fn, ...a) {
     if (muted || vol * jg <= 0.01 || document.hidden || typeof LyStudio === 'undefined') return false;
-    try { LyStudio.setVolume(vol * jg); LyStudio[fn](...a); return true; } catch (e) { return false; }
+    try { LyStudio.setVolume(vol * jg * MIX * .6); LyStudio[fn](...a); return true; } catch (e) { return false; }
   }
   const NOTE = (n) => 440 * Math.pow(2, (n - 69) / 12);
 
@@ -202,8 +203,8 @@ const LySound = (() => {
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; }, get seVol() { return se; }, get jgVol() { return jg; },
-    setVolume(v) { vol = c01(+v || 0); if (bus) bus.gain.value = vol * se; persist(); },
-    setPart(k, v) { if (k === 'se') se = c01(+v || 0); else jg = c01(+v || 0); if (bus) bus.gain.value = vol * se; persist(); },
+    setVolume(v) { vol = c01(+v || 0); if (bus) bus.gain.value = vol * se * MIX; persist(); },
+    setPart(k, v) { if (k === 'se') se = c01(+v || 0); else jg = c01(+v || 0); if (bus) bus.gain.value = vol * se * MIX; persist(); },
     toggleMute() { muted = !muted; persist(); return muted; }
   };
 })();

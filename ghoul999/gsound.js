@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（g2.11）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+// gsound.js（g2.12）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
 //   ・g2.9：daiki と作った音（snd/*.mp3）を足した。先バレ・リゼ・初当たりの一連。読み込めない時は合成の音で鳴らす
 //   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
 //     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
@@ -36,7 +36,7 @@ const GS = (() => {
   function unlock() { if (!init()) return; if (ctx.state === 'suspended') ctx.resume(); }
   const level = () => { try { if (typeof LySound !== 'undefined') { if (LySound.muted) return 0; return (LySound.volume == null ? .8 : LySound.volume); } } catch (e) {} return .8; };
   // 鳴らす前の準備。戻り値 false なら鳴らさない
-  function ready() { if (document.hidden || !init()) return false; if (ctx.state === 'suspended') ctx.resume(); const v = level(); out.gain.setValueAtTime(v * 1.1, now()); smp.gain.setValueAtTime(v, now()); return v > 0; }
+  function ready() { if (document.hidden || !init()) return false; if (ctx.state === 'suspended') ctx.resume(); const v = level(); out.gain.setValueAtTime(v * .5, now()); smp.gain.setValueAtTime(v, now()); return v > 0; }
 
   // =====================================================================
   // 録音した音（snd/*.mp3）
@@ -47,7 +47,7 @@ const GS = (() => {
     teo: 1, teo_all: 1, kaigan: 1, cutin: 1, slam: 1, glass: 1, heart: 1, judge: 1, don: 1, infra: 0, vcon: 0, charin: 1 };   // 1＝頭から鳴る音（出だしをそろえる）
   const SAKI_PA = 0.156;                                   // 先バレ「ドドパーン」の「パ」の位置（秒）
   const raw = {}, buf = {}, live = {};
-  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.11`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
+  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.12`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
   function decode(k) {
     raw[k].then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => {
       if (!b) return;
@@ -70,8 +70,9 @@ const GS = (() => {
     return true;
   }
   function stopS(k, fade = 0.12) { const l = live[k]; if (!l) return; delete live[k]; try { l.a.gain.cancelScheduledValues(now()); l.a.gain.setTargetAtTime(0, now(), fade / 3); l.n.stop(now() + fade * 2); } catch (e) {} }
-  // 演出の衝撃音：場面ごとの大きさ（先バレ＝1 より前に出ないように）
-  const GAIN = { teo: .95, teo_all: 1, kaigan: .85, cutin: .55, slam: .8, glass: .5, heart: .6, judge: .85, don: .55, infra: .9, vcon: .85, charin: .25 };
+  // 音の大きさの段階：初当たりの一連＝1（一番目立たせる）＞ 先バレ ＞ リゼ ＞ 手落ち ＞ ほかの演出
+  const SAKI_G = .72, LIZE_G = .6, TEO_G = { hand: .42, all: .52 };
+  const GAIN = { teo: .45, teo_all: .55, kaigan: .42, cutin: .24, slam: .36, glass: .22, heart: .2, judge: .28, don: .22, infra: .5, vcon: .45, charin: .18 };
   const hit = (k) => play(k, 0, GAIN[k]);
   function cutin() { hit('cutin'); }                             // カットイン・絵の切り替え「ザンッ」
   function slam() { stopS('don'); stopS('cutin'); hit('slam'); } // 大きい文字・数字を叩きつける「ドゴーン」
@@ -85,7 +86,7 @@ const GS = (() => {
   // 先バレ「ドドパーン」：手が動き出す時に呼ぶ。fall ミリ秒後（手が一番下に着く時）に「パ」が来る
   function saki(kind, fall = 220) {
     hush();                                                      // 先バレは必ず単独で聞かせる
-    if (!play(kind === 'lo' ? 'saki_lo' : 'saki_hi', fall / 1000 - SAKI_PA)) return false;
+    if (!play(kind === 'lo' ? 'saki_lo' : 'saki_hi', fall / 1000 - SAKI_PA, SAKI_G)) return false;
     try { if (navigator.vibrate) navigator.vibrate([0, Math.max(0, fall - 156), 30, 48, 30, 48, 220]); } catch (e) {}
     return true;
   }
@@ -95,9 +96,9 @@ const GS = (() => {
   function teochi(mode, fall = 220) {
     if (!ready()) return true;
     if (!buf.ban || !buf.shu) return false;
-    const f = fall / 1000, all = mode === 'all';
+    const f = fall / 1000, all = mode === 'all', g = TEO_G[all ? 'all' : 'hand'];
     ['kaigan', 'slam', 'glass', 'cutin', 'don', 'heart'].forEach(k => stopS(k, 0.1));
-    play('shu', Math.max(0, f - 0.36), .9, Math.max(0, 0.36 - f)); play('ban', f, all ? .9 : .75); play(all ? 'teo_all' : 'teo', f, .5);
+    play('shu', Math.max(0, f - 0.36), g, Math.max(0, 0.36 - f)); play('ban', f, g); play(all ? 'teo_all' : 'teo', f, g * .6);
     try { if (navigator.vibrate) navigator.vibrate(all ? [0, fall, 180, 50, 260] : [0, fall, 90, 40, 160]); } catch (e) {}
     return true;
   }
@@ -206,7 +207,7 @@ const GS = (() => {
   // =====================================================================
   // リゼ：甘く不気味な声の気配（高い揺れる音＋ささやきのノイズ＋低いうなり）
   // =====================================================================
-  function lizeHit() { if (!play('lize')) lize(); }             // いきなり鳴るリゼ（B→Bb）：凸リゼ（game.js の lizeFlash）だけ
+  function lizeHit() { if (!play('lize', 0, LIZE_G)) lize(); }             // いきなり鳴るリゼ（B→Bb）：凸リゼ（game.js の lizeFlash）だけ
   function lize() {
     if (!ready()) return; const t = now();
     [880, 1046.5, 1318.5].forEach((f, i) => {
