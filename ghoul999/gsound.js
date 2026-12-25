@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（g2.19）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+// gsound.js（g2.20）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
 //   ・g2.9：daiki と作った音（snd/*.mp3）を足した。先バレ・リゼ・初当たりの一連。読み込めない時は合成の音で鳴らす
 //   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
 //     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
@@ -47,7 +47,7 @@ const GS = (() => {
     teo: 1, teo_all: 1, kaigan: 1, cutin: 1, slam: 1, glass: 1, heart: 1, judge: 1, don: 1, infra: 0, vcon: 0, charin: 1 };   // 1＝頭から鳴る音（出だしをそろえる）
   const SAKI_PA = 0.156;                                   // 先バレ「ドドパーン」の「パ」の位置（秒）
   const raw = {}, buf = {}, live = {};
-  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.19`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
+  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.20`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
   function decode(k) {
     raw[k].then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => {
       if (!b) return;

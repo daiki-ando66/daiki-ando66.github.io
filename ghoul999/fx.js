@@ -17,7 +17,7 @@ const Fx = (() => {
   const IMG = (n) => `img/${n}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）
   const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_tsuki_rb', 'c_kk_white', 'c_kk_kuwarete', 'c_kk_yuki', 'c_kk_shikata', 'c_kk_redhair', 'c_kk_kuishuda', 'c_kk_vs1', 'c_kk_hair', 'c_kk_vs2', 'c_kk_mouth', 'c_kk_redeye', 'bg_red', 'c_kk_eyeglass', 'c_plus1500', 'c_kaneki_mono', 'c_kaneki_line', 'c_kaneki_neon', 'c_vs_amon', 'c_amon_dame', 'bg_road', 'c_tooru', 'c_rush_hall', 'bg_genko', 'c_soredeii', 'premium_frame', 'c_clx_col_m', 'hud_card_def', 'hud_card_totsu', 'hud_card_lize', 'hud_card_tsuki', 'ng_0', 'ng_1', 'ng_2', 'ng_3', 'ng_4', 'ng_5', 'ng_6', 'ng_7', 'ng_8', 'ng_9', 'ng_plus', 'nr_0', 'nr_1', 'nr_2', 'nr_3', 'nr_4', 'nr_5', 'nr_6', 'nr_7', 'nr_8', 'nr_9', 'c_yamori_cut', 'c_kurona_cut', 'c_uwa_title', 'c_uwa_bg', 'c_ayato_cut', 'c_unknown_blond', 'c_bonus_end', 'c_result', 't_last', 't_last_neon', 'cnt1', 'cnt2', 'cnt3', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
+    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_tsuki_rb', 'c_tsuki_mono', 'cut_kaneki_eye', 'c_eyeclose', 'bg_cafe', 'bg_aurora', 'c_lize_hit', 'fx_chain', 'c_kk_white', 'c_kk_kuwarete', 'c_kk_yuki', 'c_kk_shikata', 'c_kk_redhair', 'c_kk_kuishuda', 'c_kk_vs1', 'c_kk_hair', 'c_kk_vs2', 'c_kk_mouth', 'c_kk_redeye', 'bg_red', 'c_kk_eyeglass', 'c_plus1500', 'c_kaneki_mono', 'c_kaneki_line', 'c_kaneki_neon', 'c_vs_amon', 'c_amon_dame', 'bg_road', 'c_tooru', 'c_rush_hall', 'bg_genko', 'c_soredeii', 'premium_frame', 'c_clx_col_m', 'hud_card_def', 'hud_card_totsu', 'hud_card_lize', 'hud_card_tsuki', 'ng_0', 'ng_1', 'ng_2', 'ng_3', 'ng_4', 'ng_5', 'ng_6', 'ng_7', 'ng_8', 'ng_9', 'ng_plus', 'nr_0', 'nr_1', 'nr_2', 'nr_3', 'nr_4', 'nr_5', 'nr_6', 'nr_7', 'nr_8', 'nr_9', 'c_yamori_cut', 'c_kurona_cut', 'c_uwa_title', 'c_uwa_bg', 'c_ayato_cut', 'c_unknown_blond', 'c_bonus_end', 'c_result', 't_last', 't_last_neon', 'cnt1', 'cnt2', 'cnt3', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
   function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
 
   let bgNow = null, normal = 'bg_bar';
@@ -33,7 +33,7 @@ const Fx = (() => {
     // 文字が上や端で見切れる絵は、少し小さくして下に寄せる（周りは同じ絵を暗くして埋める）
     if (name && SHRINK[name]) { const k = SHRINK[name]; b.style.backgroundImage = `url(${IMG(name)}), linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62)), url(${IMG(name)})`; b.style.backgroundSize = `${k}% auto, cover, cover`; b.style.backgroundPosition = '50% 100%, center, center'; b.style.backgroundRepeat = 'no-repeat'; }
     else { b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = /^c_clx_/.test(name || '') ? '100% 100%' : ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = ''; }   // クライマックスは目の重ねと同じ伸ばし方にする（ずれないように）
-    b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : '';
+    b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : name === 'bg_fire' ? 'brightness(.6)' : '';      // 炎は暗めにして、金の数字を浮かせる
     b.style.opacity = 1;
     setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.backgroundSize = b.style.backgroundSize; a.style.backgroundPosition = b.style.backgroundPosition; a.style.backgroundRepeat = b.style.backgroundRepeat; b.style.opacity = 0; }, 260);
   }
@@ -79,6 +79,12 @@ const Fx = (() => {
     if (typeof GS !== 'undefined' && !quiet) GS.glass();
     return d;
   }
+  // 鎖が切れる：鎖の絵を6つに割って、外へ飛ばす
+  const SHARDS = [['0 0,55% 0,42% 34%,0 28%', -70, -40, -28], ['55% 0,100% 0,100% 36%,42% 34%', 70, -44, 24], ['0 28%,42% 34%,50% 58%,0 66%', -90, 6, -20], ['42% 34%,100% 36%,100% 62%,50% 58%', 90, 2, 22], ['0 66%,50% 58%,58% 100%,0 100%', -64, 60, 26], ['50% 58%,100% 62%,100% 100%,58% 100%', 66, 64, -30]];
+  function chainBreak() {
+    shake(2);
+    return add(SHARDS.map(([c, x, y, r]) => `<i style="clip-path:polygon(${c});--x:${x}%;--y:${y}%;--r:${r}deg"></i>`).join(''), 'chainBrk');
+  }
   function bloom() { return null; }      // 彼岸花が上から出る演出はやめた（邪魔なので）
   // 彼岸花の役物：0＝消灯、1＝点灯（テンパイ）、2＝少し開く（SP・VS）、3＝液晶の下からせり上がって満開（図柄揃い）。col 'rb'＝虹
   function higan(lv, col) {
@@ -96,5 +102,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, petals, count, sleep };
+  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, chainBreak, glass, bloom, higan, petals, count, sleep };
 })();

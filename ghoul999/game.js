@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.19';
+const APP_VERSION = 'g2.20';
 const CHANGELOG = [
+  { v: 'g2.20', d: '2026-12-26', items: ['リーチ名などの文字をやめて、絵と動きで見せるようにしました（絵がまだ無い5つは名前を残しています）', '炎の背景を少し暗くして、金の数字を見やすくしました'] },
   { v: 'g2.19', d: '2026-12-26', items: ['RUSH突入のロゴが役物に隠れないように、大きさと位置を直しました'] },
   { v: 'g2.18', d: '2026-12-26', items: ['図柄が揃う当たりで、筐体も虹に光るようにしました', 'RUSH中の「僕は喰種だ」は曲を最後まで流し、そのぶん前後をテンポよくしました'] },
   { v: 'g2.17', d: '2026-12-26', items: ['RUSHオートが途中で止まらないようにし、演出中でも止められるようにしました', '上の帯とボタンの並びを3台でそろえました（ホールへは左上から）'] },
@@ -92,9 +93,12 @@ function lcdStatus(a, b) { $('stTitle').textContent = a || ''; $('stSub').textCo
 function reachTxt(on) { $('reachTxt').classList.toggle('on', !!on && Fx.showWords); }   // 文字を出さない時は図柄の点滅だけ
 function smallReels(on) { $('lcd').classList.toggle('small', !!on); }
 function bigFx(on) { document.body.classList.toggle('bigfx', !!on); }
-function sideTitle(name, big) {        // リーチ名：役物と顔に重ならない下の帯に出す（小さく種類 → 大きく名前）
+const NAMED = ['r_hankaku', 'r_fukoroshi', 'r_tsukiyama', 'r_scrapper', 'rr_ranbu'];      // 専用の絵がまだ無いリーチ：絵が届くまで名前を出す（届いたらここから外す）
+function sideTitle(id, big) {        // リーチ名：役物と顔に重ならない下の帯に出す（小さく種類 → 大きく名前）。絵がある所は光と揺れだけ
+  if (!NAMED.includes(id)) { Fx.flash('#fff', 260, .7); if (big) Fx.shake(1); return; }
+  const name = ALL[id].name;
   const m = name.match(/^(.*?)（(.*)）$/), main = m ? m[2] : name, sub = m ? m[1] : '';
-  Fx.word(sub ? `<small>${sub}</small>${main}` : main, { cls: 'title low', y: 76, flash: true, shake: !!big });
+  Fx.word(sub ? `<small>${sub}</small>${main}` : main, { cls: 'title low' + (main.length > 5 ? ' long' : ''), y: 76, flash: true, shake: !!big });
 }
 // 暗転をくり返して切り替える（開眼などの決めの瞬間に）
 async function cut(n = 2, on = 70, off = 60) { for (let i = 0; i < n; i++) { const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(on); d.remove(); yakuTone(rbOn ? 'bright' : null); await wait(off); } }
@@ -435,7 +439,7 @@ async function yokoku(id, s) {
   if (id === 'y_kaneki' || id === 'y_kaneki2') {
     curHold = (curHold || '') + ' kaneki'; drawHolds(); gs('softReach');
     await wait(1300);
-    if (id === 'y_kaneki2') { gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); curHold = 'kaneki2'; drawHolds(); Fx.clear(); Fx.word('鎖が切れた！', { cls: 'sm gold', y: 84, flash: true }); await wait(1100); }
+    if (id === 'y_kaneki2') { Fx.add('', 'chain'); gs('chain', .5); await wait(450); gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); curHold = 'kaneki2'; drawHolds(); Fx.clear(); Fx.chainBreak(); await wait(1100); }
     Fx.clear(); return false;
   }
   if (id === 'y_lize') {
@@ -517,24 +521,28 @@ async function climaxYamori(hit) {
   hideReels(false);
 }
 // ---- リーチ（返り値：役物が全部落ちたら true） ----
-const SP_ART = {          // リーチの見せ方：背景・入り方
+const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝横長の目のカットイン・face＝図柄を消して顔を見せる）
+  r_katto: { face: 'c_eyeclose' }, r_ue: { eye: 'cut_kaneki_eye' }, r_tencho: { bg: 'bg_cafe' }, r_touka: { bg: 'bg_bar_touka' },
   r_yamori: { band: 't_climax' }, r_amon: { band: 't_climax' },
   r_hankaku: { glass: 1, bg: 'c_kakugo' }, r_fukoroshi: { glass: 1, bg: 'bg_space1' },
   r_nishio: { cut: 'c_nishio', bg: 'c_nishio' },
-  r_family: { cut: 'c_hinami', bg: 'bg_space2' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
+  r_family: { cut: 'c_hinami', bg: 'c_hinami' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
 async function reach(s) {
   const re = ALL[s.reach], hit = s.k === 'zoro', id = s.reach;
   if (id === 'r_normal') { await wait(1800); setReel(1, s.digits[1], hit || !!s.drop); return false; }
   if (id === 'r_zenkai') {
-    bigFx(true); focus(true); Fx.bg('bg_aurora'); Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); S('fanfare');
+    bigFx(true); focus(true); Fx.bg('bg_aurora'); Fx.flash('#fff', 260, .7); S('fanfare');
     for (let i = 0; i < 14; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
     [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); await wait(600); return true;
   }
   const art = SP_ART[id] || {};
-  if (!re.sp) {            // ロング・キャラ：背景を変えて名前を出す
-    Fx.bg('bg_tunnel'); sideTitle(re.name);      // 通常時のリーチは地下通路（RUSH の渦は RUSH だけで使う）
-    await wait(2400); Fx.clear();
+  if (!re.sp) {            // ロング・キャラ：誰のリーチかを絵で見せる
+    const lc = $('lcd').classList;
+    if (art.eye) { Fx.band(art.eye); gs('cutin'); await wait(900); Fx.clear(); }
+    if (art.face) { hideReels(true); Fx.bg(art.face); Fx.flash('#fff', 220, .6); gs('cutin'); await wait(1100); hideReels(false); }
+    Fx.bg(art.bg || 'bg_tunnel'); sideTitle(id); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
+    await wait(art.eye || art.face ? 1500 : 2400); lc.remove('panL'); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     await puchun(); bigFx(true); focus(true);
     if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
@@ -544,7 +552,7 @@ async function reach(s) {
     else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); gs('cutin'); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
-    sideTitle(re.name, true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
+    sideTitle(id, true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
     await wait(id === 'r_yamori' ? 1800 : re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
@@ -751,8 +759,8 @@ const QUICK_CUT = { rr_shachi: 'c_shachi', rr_yamori: 'c_yamori_cut', rr_ayato: 
 const SP_INTRO = {
   rr_amon: [['c_tooru', 1300], ['c_amon_dame', 1200], 'c_vs_amon'],        // 通ってもいいですか → ああ、駄目だ → 橋の上で対決
   rr_byamori: [['c_yamori_cut', 1100], 'c_unknown_blond'], rr_bayato: [['c_ayato_cut', 1100], 'c_ayato'],
-  rr_ookui: [['c_lize_glass', 1000], 'bg_blood'], rr_hoshoku: ['bg_blood'],
-  rr_ranbu: ['c_kakugo'], rr_kyushutsu: [['c_hinami', 1000], 'bg_space2'], rr_zenkai: ['bg_aurora']
+  rr_ookui: [['bg_blood', 600], 'c_lize_glass'], rr_hoshoku: [['bg_blood', 600], 'c_lize_hit'],
+  rr_ranbu: ['c_kakugo'], rr_kyushutsu: [['bg_space2', 600], 'c_hinami'], rr_zenkai: ['bg_aurora']
 };
 async function spIntro(id) {
   const L = SP_INTRO[id] || ['c_kakugo'];
@@ -865,7 +873,7 @@ async function rushVs(s) {
   else {
     Fx.band('t_climax'); gs('slam'); await wait(1200); Fx.clear(); hideReels(true); await spIntro(id);
   }
-  hideReels(false); smallReels(true); sideTitle(ALL[id].name, true); Fx.higan(2);
+  hideReels(false); smallReels(true); sideTitle(id, true); Fx.higan(2);
   await wait(1900); Fx.clear();
   const lv = useLever(s.hit); await waitPush(1300, { lever: lv, img: lv ? 'btn_lever' : 'btn_push' }); Fx.clear(); hideReels(true);
   if (s.hit) { testBoku = true; await omedetoDrop(); return true; }
@@ -889,9 +897,9 @@ async function spinRush(s) {
   if (s.hold) { Fx.add('', 'orb ' + (s.hold === 'rh_rb' ? 'rb' : 'red')); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
-    hideReels(true); focus(true); Fx.word('月山絶叫', { cls: 'title', y: 50 }); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
+    hideReels(true); focus(true); Fx.bg('c_tsuki_mono'); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
     await waitPush(700, { lever: useLever(s.hit) }); Fx.clear(); if (!s.hit) hideReels(false);
-    if (s.hit) { Fx.clear(); Fx.bg('c_tsuki_rb'); Fx.add('', 'rbf'); Fx.flash('#fff', 260, .9); Fx.shake(3); gs('rainbow'); await wait(1100); await omedetoDrop(); told = true; } else { await breakMiss(); }   // 虹の月山＝当たり
+    if (s.hit) { Fx.clear(); Fx.bg('c_tsuki_rb'); Fx.add('', 'rbf'); Fx.flash('#fff', 260, .9); Fx.shake(3); gs('rainbow'); await wait(1100); await omedetoDrop(); told = true; } else { await breakMiss(); Fx.bg(rushBg); }   // 虹の月山＝当たり
     R.stat('play', 'r_scream', s.hit);
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
@@ -912,15 +920,15 @@ async function spinRush(s) {
     await wait(500); setReel(0, s.digits[0]); setReel(2, s.digits[2]); S('reach');
     await wait(500); reachTxt(false);
     focus(true);
-    if (s.reach === 'rr_zenkai') { Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
+    if (s.reach === 'rr_zenkai') { Fx.bg('bg_aurora'); Fx.flash('#fff', 260, .7); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
       if (RUSH_VS[s.reach]) {
         await puchun(); told = await rushVs(s);
         if (!told) { hideReels(false); smallReels(false); Fx.bg(rushBg); }
       } else {
-      if (re.sp) { await puchun(); await spIntro(s.reach); smallReels(true); }
+      if (re.sp) { await puchun(); hideReels(true); await spIntro(s.reach); hideReels(false); smallReels(true); }
       else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); gs('cutin'); hideReels(true); }   // 瞬間決着：図柄は消して相手の絵を見せる   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
-      sideTitle(re.name, !!re.sp);
+      sideTitle(s.reach, !!re.sp);
       await wait(re.sp ? 3000 : 1300);
       if (!re.sp) { Fx.clear(); hideReels(false); await tenpaiAori(s); }        // 直撃・瞬間決着：図柄を軽く煽ってから結果を見せる
       if (re.sp) {
