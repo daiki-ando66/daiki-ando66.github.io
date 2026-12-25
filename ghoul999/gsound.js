@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（g2.10）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+// gsound.js（g2.11）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
 //   ・g2.9：daiki と作った音（snd/*.mp3）を足した。先バレ・リゼ・初当たりの一連。読み込めない時は合成の音で鳴らす
 //   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
 //     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
@@ -44,10 +44,10 @@ const GS = (() => {
   //   ・mp3 の頭に付く短い無音は、音の出だしを探して飛ばす（端末ごとの差をなくす）
   // =====================================================================
   const FILES = { saki_hi: 1, saki_lo: 1, lize: 1, shu: 0, ban: 1, niji: 1, kuishu: 1, edm: 1,
-    teo: 1, teo_all: 1, kaigan: 1, cutin: 1, slam: 1, glass: 1, heart: 1, judge: 1, don: 1, infra: 0, vcon: 0 };   // 1＝頭から鳴る音（出だしをそろえる）
+    teo: 1, teo_all: 1, kaigan: 1, cutin: 1, slam: 1, glass: 1, heart: 1, judge: 1, don: 1, infra: 0, vcon: 0, charin: 1 };   // 1＝頭から鳴る音（出だしをそろえる）
   const SAKI_PA = 0.156;                                   // 先バレ「ドドパーン」の「パ」の位置（秒）
   const raw = {}, buf = {}, live = {};
-  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.10`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
+  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.11`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
   function decode(k) {
     raw[k].then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => {
       if (!b) return;
@@ -71,11 +71,12 @@ const GS = (() => {
   }
   function stopS(k, fade = 0.12) { const l = live[k]; if (!l) return; delete live[k]; try { l.a.gain.cancelScheduledValues(now()); l.a.gain.setTargetAtTime(0, now(), fade / 3); l.n.stop(now() + fade * 2); } catch (e) {} }
   // 演出の衝撃音：場面ごとの大きさ（先バレ＝1 より前に出ないように）
-  const GAIN = { teo: .95, teo_all: 1, kaigan: .85, cutin: .55, slam: .8, glass: .5, heart: .6, judge: .85, don: .55, infra: .9, vcon: .85 };
+  const GAIN = { teo: .95, teo_all: 1, kaigan: .85, cutin: .55, slam: .8, glass: .5, heart: .6, judge: .85, don: .55, infra: .9, vcon: .85, charin: .25 };
   const hit = (k) => play(k, 0, GAIN[k]);
   function cutin() { hit('cutin'); }                             // カットイン・絵の切り替え「ザンッ」
   function slam() { stopS('don'); stopS('cutin'); hit('slam'); } // 大きい文字・数字を叩きつける「ドゴーン」
   function don() { hit('don'); }                                 // 小さい文字・ランプ「ドッ」
+  function charin() { hit('charin'); }                           // 喰種CHARGE：小さく「チャリン」
   function glass() { hit('glass'); }                             // 画面が割れる「バリーン」
   function judgeIn() { hit('judge'); }                           // ジャッジメントの入り
   function hush() { Object.keys(live).forEach(k => stopS(k, 0.05)); }
@@ -284,5 +285,5 @@ const GS = (() => {
 
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
-  return { teochi, cutin, slam, don, glass, judgeIn, softReach, saki, firstFall, firstLand, kuishu, edm, lizeHit, hush, unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
+  return { charin, teochi, cutin, slam, don, glass, judgeIn, softReach, saki, firstFall, firstLand, kuishu, edm, lizeHit, hush, unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
 })();
