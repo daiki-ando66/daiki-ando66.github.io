@@ -1,71 +1,172 @@
 'use strict';
 // =========================================================================
-// hall-link.js（g0.1）：KingAndoサウザンド（ホール）とのつなぎ。共通部品 /common/kingando.js
-//   ・game.js のあとに読む。game.js の G・R・phase・resultClose・testMode などをそのまま使う
+// hall-link.js（グール999）：KingAndoサウザンド（ホール）とのつなぎ。共通部品 /common/kingando.js（ka2.2）
+//   ★ホールのチャットが直すファイル（約束ごと v5）。game.js のあとに読む
+//   ・game.js の G・R・phase・spinning・resultClose・testMode・$・toast・drawAll・stopAuto・lcdStatus・newDayRate・HIST・drawHist・renderTab・APP_VERSION・CHANGELOG を使う
 //   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
-//   ・kingando.js が読めなかったとき（window.KA が無い）は、単体で動く
-//   ・グールの台ごとのランキング（/ghoul/rush など）は、まだ作っていない（Firebaseのルールが要る）
+//   ・準備中（kingando.js の soon: true）の間は KA.unit が無いので、ここは何もしない（単体で動く・記録しない）
+//   ・ランキング：/ghoul999/rush・/ghoul999/bal（リコリコと同じ形。n6000＝喰MAXループの上乗せ回数）
 // =========================================================================
 const Hall = (() => {
-  const on = !!(window.KA && KA.unit);
-  let ready = false, hold = false, lastSp = 0, lastHits = 0, sumAt = 0;
-  const isIdle = () => phase === 'NORMAL' || phase === 'END';
-  const allB = () => R.data.life.all;
+  const on = !SOLO, MID = 'ghoul999', ALL_MIN = 10000;
+  const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
+  let ready = false, hold = false, lastSp = 0, sumAt = 0, balAt = 0, balSig = '', flushing = false, asked = false;
+  const isIdle = () => (phase === 'NORMAL' || phase === 'END') && !spinning && !resultClose;
+  const onlineOn = () => on && R.data.set.online !== false;
+  const nameOf = () => (KA.player && KA.player.name) || '';
+  const n0 = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0);
+  const hitsOf = (b) => (b.hits || 0) + (b.charges || 0);
+  function net(path, opt) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000); return fetch(FB + path, Object.assign({ signal: ac.signal, cache: 'no-store' }, opt)).finally(() => clearTimeout(tm)); }
+  const patch = (body, keep) => net('/.json', { method: 'PATCH', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+
+  // ---- まとめ（生涯収支のもと）・財布・みんなのデータ ----
   function summary() {
     if (!on || testMode) return;
-    try {
-      const L = R.data.life, pick = (b) => ({ spins: b.spins, hits: (b.hits || 0) + (b.charges || 0), rushes: b.rushes, invest: b.invest, profit: b.profit, maxTotal: b.maxTotal, maxHama: b.maxHama });
-      const m = (o) => { const r = {}; Object.keys(o).forEach(k => r[k] = pick(Object.assign(blank(), o[k]))); return r; };
-      KA.summary({ ver: APP_VERSION, all: pick(L.all), days: m(L.days), months: m(L.months) });
-    } catch (e) {}
+    try { const L = R.data.life, c = (b) => Object.assign({}, b, { hits: hitsOf(b) }), m = (o) => { const r = {}; Object.keys(o).forEach(k => r[k] = c(o[k])); return r; }; KA.summary({ ver: APP_VERSION, all: c(L.all), days: m(L.days), months: m(L.months) }); } catch (e) {}
   }
   function sync() {
-    if (!on || !ready || hold) return;
+    if (!on || !ready || hold || R.dead()) return;
     if (!testMode) {
       if (G.sday !== R.dayOf() && isIdle()) sessionDay();
       KA.wallet.sync(G.balls, G.invest);
-      const a = allB(), hits = (a.hits || 0) + (a.charges || 0), ds = a.spins - lastSp;
-      if (ds > 0) KA.track('spin', ds);
-      lastSp = a.spins; lastHits = hits;
+      const sp = R.data.life.all.spins; if (sp > lastSp) KA.track('spin', sp - lastSp); lastSp = sp;
       if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); }
+      if (Date.now() - balAt > 45000) pushBal(false);
     }
-    KA.busy(!testMode && (phase === 'BONUS' || phase === 'RUSH' || phase === 'RESULT'));
+    KA.busy(!testMode && !resultClose && (phase === 'BONUS' || phase === 'RUSH'));
+  }
+  function attach() { G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0; KA.wallet.resetRef(0); lastSp = R.data.life.all.spins; }
+  function reattach() { if (!on || !ready || testMode) return; if (R.data.G) Object.assign(G, R.data.G); attach(); loadHist(); drawAll(); }
+  const ZERO = () => ({ spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, sday: R.dayOf() });
+  function sessionDay() { if (testMode || G.sday === R.dayOf()) return; Object.assign(G, ZERO()); newDayRate(); R.flush(); try { drawAll(); } catch (e) {} }
+  function onDayEnd() {                       // 日付が変わった：財布は共通部品が精算済み
+    hold = true;
+    try { stopAuto(); Object.assign(G, ZERO(), { balls: 0, invest: 0, sit: 0, dayOut: 0, outDay: R.dayOf() }); if (phase === 'END') phase = 'NORMAL'; PTS.length = 0; PTS.push(0); R.flush(); } catch (e) {} finally { hold = false; }
+    KA.wallet.resetRef(0);
+    try { newDayRate(); drawAll(); toast('日付が変わったので精算しました'); } catch (e) {}
+    sync();
   }
   function hit() { if (on && ready && !testMode) KA.track('hit', 1); }
-  function rushDone(total, chains, loops) { if (on && ready && !testMode) KA.track('rush', total, { chains, ud: loops }); }
-  function attach() {
-    G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0;
-    KA.wallet.resetRef(0);
-    const a = allB(); lastSp = a.spins; lastHits = (a.hits || 0) + (a.charges || 0);
+
+  // ---- ランキング ----
+  function rushDone(total, chains, loops) {
+    if (!on || !ready || testMode) return;
+    R.max('mc', n0(chains)); R.add('rushDisp', n0(total)); R.add('loops', n0(loops));
+    KA.track('rush', total, { chains: n0(chains), ud: n0(loops) });
+    if (!onlineOn() || !(total > 0)) return;
+    R.data.outbox.push({ id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(loops), ts: Date.now(), no: KA.unit } });
+    R.data.outbox = R.data.outbox.slice(-60); R.flush();
+    setTimeout(() => { flush(); pushBal(true); }, 1500);
   }
-  function sessionDay() {
-    const d = R.dayOf(); if (G.sday === d) return;
-    Object.assign(G, { spins: 0, hits: 0, rushes: 0, maxOne: 0, sday: d });
-    R.flush();
+  async function flush() {
+    if (flushing || !onlineOn() || testMode || !R.data.outbox.length) return;
+    if (!nameOf()) { askName(); return; }     // 名前が決まるまで送信待ちに残す
+    flushing = true;
+    try {
+      for (const it of R.data.outbox.slice()) {
+        const p = it.p, k = KA.jst(p.ts), v = { name: nameOf(), disp: p.disp, chains: p.chains, n6000: p.n6000, wed: 0, ts: p.ts, no: p.no }, b = {};
+        b[`${MID}/rush/day/${k.d}/${it.id}`] = v; b[`${MID}/rush/month/${k.m}/${it.id}`] = v; if (p.disp >= ALL_MIN) b[`${MID}/rush/all/${it.id}`] = v;
+        let r; try { r = await patch(b); } catch (e) { break; }
+        // 401・403：Firebaseのルールがまだ／送信済みのどちらか。3回までは送信待ちに残して、あとで送り直す
+        if (r.ok || (r.status >= 400 && r.status < 500 && (it.n = (it.n || 0) + 1) >= 3)) { R.data.outbox = R.data.outbox.filter(x => x.id !== it.id); R.flush(); } else break;
+      }
+    } finally { flushing = false; }
   }
-  function onDayEnd() {
-    hold = true;
-    try { stopAuto(); Object.assign(G, { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, sday: R.dayOf(), dayOut: 0, outDay: R.dayOf() }); if (phase === 'END') phase = 'NORMAL'; R.flush(); } catch (e) {} finally { hold = false; }
-    KA.wallet.resetRef(0);
-    try { newDayRate(); lcdStatus('STANDBY', '日付が変わったので精算しました'); drawAll(); } catch (e) {}
-    sync();
+  function trendOf(kind) {
+    const L = R.data.life, g = R.data.graph; let a = [];
+    if (kind === 'day') a = g.day === R.dayOf() ? g.p.map(x => x[1]) : [];
+    else { let t = 0; a = Object.keys(L.days).sort().filter(k => kind !== 'month' || k.slice(0, 6) === R.dayOf().slice(0, 6)).slice(-60).map(k => (t += L.days[k].profit)); }
+    if (a.length > 48) { const o = []; for (let i = 0; i < 48; i++) o.push(a[Math.round(i * (a.length - 1) / 47)]); a = o; }
+    const s = a.map(n0).join(','); return s.length <= 600 ? s : '';
+  }
+  function entryOf(b, kind) {
+    const spins = n0(b.spins), o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(hitsOf(b), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: n0(b.maxTotal), n6000: n0(b.loops), wed: 0, maxHama: n0(b.maxHama), ts: Date.now() };
+    if (b.used >= 500 && spins >= 30) o.rot = Math.min(100, Math.round(spins / (b.used / 250) * 100) / 100);
+    if (b.mc > 0) o.mc = Math.min(n0(b.mc), 3000);
+    const t = trendOf(kind); if (t) o.trend = t;
+    return o;
+  }
+  async function pushBal(force) {
+    if (!onlineOn() || testMode || R.dead() || !nameOf()) return;
+    const pid = KA.player.pid, L = R.data.life; if (!/^[A-Za-z0-9]{8,24}$/.test(pid || '') || !(L.all.spins >= 1)) return;
+    const sig = `${L.all.spins}:${Math.round(L.all.profit)}:${L.all.rushes}:${nameOf()}`; balAt = Date.now(); if (!force && sig === balSig) return;
+    const k = KA.jst(), body = {}; body[`${MID}/bal/all/${pid}`] = entryOf(L.all, 'all');
+    if (L.months[k.m] && L.months[k.m].spins >= 1) body[`${MID}/bal/month/${k.m}/${pid}`] = entryOf(L.months[k.m], 'month');
+    if (L.days[k.d] && L.days[k.d].spins >= 1) body[`${MID}/bal/day/${k.d}/${pid}`] = entryOf(L.days[k.d], 'day');
+    try { const r = await patch(body, true); if (r.ok) balSig = sig; } catch (e) {}
+  }
+
+  // ---- 名前（ホールと全部の台で共通） ----
+  function setName(n) { n = Array.from(String(n || '').trim()).slice(0, 10).join(''); if (!n) return false; KA.setName(n); paint(); flush(); pushBal(true); return true; }
+  function askName() {
+    if (asked || !isIdle()) return; asked = true;
+    KA.overlay(`<h3>名前を決めてください</h3><div style="font-size:13px;line-height:1.7">ランキングにのせる名前です（10文字まで）。ホールと全部の台で同じ名前になります。</div><input class="ka-name" maxlength="10" placeholder="名前" style="width:100%;box-sizing:border-box;margin:10px 0;padding:10px;border-radius:10px;border:1px solid #ccc;font-size:16px;color:#222;background:#fff"><button class="ka-btn" data-a="ok">決定</button><button class="ka-btn ka-alt" data-a="later">あとで（送らずに待つ）</button>`, (ov, close) => {
+      const i = ov.querySelector('.ka-name');
+      ov.querySelector('[data-a=ok]').onclick = () => { if (setName(i.value)) { close(); toast('名前を決めました'); } else i.focus(); };
+      ov.querySelector('[data-a=later]').onclick = () => close();
+    });
+  }
+
+  // ---- 開店している時だけ出す画面（設定・データのタブ） ----
+  function paint() { $('hName').value = nameOf(); $('hOnline').checked = R.data.set.online !== false; }
+  function showUpdate() {
+    KA.overlay(`<h3>更新情報</h3><div style="max-height:55vh;overflow:auto;font-size:13px;line-height:1.7">${CHANGELOG.map(c => `<b>${KA.esc(c.v)}（${KA.esc(c.d)}）</b><br>${c.items.map(x => '・' + KA.esc(x)).join('<br>')}`).join('<br><br>')}</div><button class="ka-btn">閉じる</button>`, (ov, close) => ov.querySelector('button').onclick = close);
+  }
+  function loadHist() { HIST.length = 0; R.data.hist.slice(0, 30).forEach(h => HIST.push(h)); drawHist(); }
+  function mountUI() {
+    const st = document.createElement('style');
+    // 先バレオートの場所に 🏠 ホール を置く（狭いので先バレオートは出さない）。RUSH中はホールに戻れないので隠す
+    st.textContent = 'body.hall .tabs button{flex:0 0 calc(25% - 3px)} body.hall #bSb,body.hall.rushCtl #bHomeD{display:none} body.hall #bHomeD{grid-column:auto;height:44px !important;background:linear-gradient(180deg,#4b2a86,#24123a)} body.hall:not(.tunlock):not(.testing) #testSet{display:none} body.tunlock #hTestGate,body.testing #hTestGate{display:none} .hBtns{display:flex;flex-wrap:wrap;gap:6px} .hBtns button{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1d0f2c;font-size:12px} .hIn{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#0b0610;color:var(--ink);font-size:16px} #hNew{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;padding:9px 16px;border-radius:99px;border:1px solid #fff;background:#e11d48;font-size:13px;font-weight:900;white-space:nowrap}';
+    document.head.appendChild(st); document.body.classList.add('hall');
+    $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my">マイデータ</button><button data-t="rank">ランキング</button><button data-t="titles">称号</button>');
+    $('tabHall').style.display = '';
+    const test = $('testSet').closest('.set');
+    test.insertAdjacentHTML('beforebegin', `<div class="set"><h4>👤 名前・ランキング</h4><div class="hBtns"><input id="hName" class="hIn" maxlength="10" placeholder="名前（10文字まで）"><button id="hNameOk">決定</button></div><label style="display:block;margin-top:8px;font-size:12px"><input type="checkbox" id="hOnline"> ランキングに参加する</label></div>
+<div class="set"><h4>💾 データ</h4><div class="hBtns"><button id="hExp">書き出し（ファイル保存）</button><button id="hImp">読み込み</button><button id="hDel">データを消す</button></div><input type="file" id="hFile" accept=".json,application/json" style="display:none"><p class="dim">この台の記録だけです。機種変更の前に書き出しておくと、新しい端末で読み込めます。</p></div>
+<div class="set"><h4>📢 お知らせ</h4><div class="hBtns"><button id="hUpd">更新情報を見る</button></div></div>`);
+    $('testSet').insertAdjacentHTML('beforebegin', '<div id="hTestGate" class="hBtns"><input id="hPw" class="hIn" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button id="hPwOk">開く</button></div>');
+    document.body.insertAdjacentHTML('beforeend', '<button id="hNew">新しい版があります（タップで更新）</button>');
+    $('hNameOk').onclick = () => toast(setName($('hName').value) ? '名前を決めました' : '名前を入れてください');
+    $('hOnline').onchange = () => { R.data.set.online = $('hOnline').checked; R.flush(); if (onlineOn()) { flush(); pushBal(true); } };
+    $('hUpd').onclick = showUpdate;
+    $('hPwOk').onclick = () => { const ok = $('hPw').value === '0218'; $('hPw').value = ''; if (ok) document.body.classList.add('tunlock'); else toast('パスワードが違います'); };
+    const idle = () => { if (isIdle() && !autoMode && !testMode) return true; toast('通常時の待機中（テスト以外）にできます'); return false; };
+    $('hExp').onclick = () => { if (testMode) return void idle(); const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([R.exportText()], { type: 'application/json' })); a.download = `ghoul999-records-${R.dayOf()}.json`; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000); toast('記録ファイルを書き出しました'); };
+    $('hImp').onclick = () => { if (idle()) { $('hFile').value = ''; $('hFile').click(); } };
+    $('hFile').onchange = async () => {
+      const f = $('hFile').files[0]; if (!f) return; const t = await f.text();
+      KA.overlay('<h3>記録を読み込みます</h3><div style="font-size:13px;line-height:1.7">今のグール999の記録を、このファイルの中身に置き換えます。</div><button class="ka-btn" data-a="ok">置き換える</button><button class="ka-btn ka-alt" data-a="no">やめる</button>', (ov, close) => {
+        ov.querySelector('[data-a=no]').onclick = close;
+        ov.querySelector('[data-a=ok]').onclick = () => { close(); if (!idle()) return; const r = R.importText(t); toast(r.msg); if (r.ok) { reattach(); R.flush(true); summary(); pushBal(true); paint(); } };
+      });
+    };
+    $('hDel').onclick = () => { if (!idle()) return; const b = $('hDel'); if (b.dataset.arm) { R.resetAll().then(() => location.reload()); return; } b.dataset.arm = 1; b.textContent = 'もう一度押すと全部消えます'; setTimeout(() => { delete b.dataset.arm; b.textContent = 'データを消す'; }, 3000); };
+    $('hNew').onclick = () => { if (!isIdle()) return toast('当たりが終わってから更新してください'); R.flush(true); location.reload(); };
+    const check = async () => { try { const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /<meta name="app-version" content="([^"]+)"/.exec(await r.text()); if (m && m[1] !== APP_VERSION) $('hNew').style.display = 'block'; } catch (e) {} };
+    setTimeout(check, 20000); setInterval(check, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+    try { const k = MID + ':seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdate, 900); } } catch (e) {}
+    document.querySelectorAll('#mHow th').forEach(x => { if (x.textContent === '先バレオート') { x.textContent = '🏠 ホール'; x.nextElementSibling.textContent = 'ホールに戻る（通常時だけ）'; } });
+    const foot = $('slumpBox').parentNode.querySelector('.cardFoot span'); if (foot) foot.textContent = '座ってから';
+    paint();
+  }
+  // データのタブ。描いたら true
+  function pane(tab, el) {
+    if (!on) return false;
+    const f = { my: R.mountMy, rank: R.mountRank, titles: R.mountTitles }[tab]; if (!f) return false;
+    el.innerHTML = '<div></div>'; f(el.firstChild); return true;
   }
   function init() {
     if (!on) return;
-    KA.init({
-      machine: 'ghoul',
-      isTest: () => testMode,
-      isIdle: () => isIdle() && !spinning && !resultClose,
-      onDayEnd,
-      onSave: () => { R.flush(); if (!testMode) KA.wallet.sync(G.balls, G.invest); summary(); },
-      onLost: () => stopAuto()
-    });
+    KA.init({ machine: MID, isTest: () => testMode, isIdle, onDayEnd,
+      onSave: () => { if (testMode || R.dead()) return; KA.wallet.sync(G.balls, G.invest); R.flush(true); summary(); pushBal(true); },
+      onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
     attach(); ready = true;
     $('unitLbl').textContent = `${KA.unit}番台　KingAndoサウザンド`;
     const hb = $('bHome'); hb.style.display = ''; KA.mountHome(hb);
-    $('tabHall').style.display = '';
-    newDayRate(); drawAll(); summary();
+    mountUI(); loadHist(); newDayRate(); drawAll(); summary();
+    setTimeout(() => { flush(); pushBal(false); }, 3000);
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !testMode && !R.dead()) { KA.wallet.sync(G.balls, G.invest); summary(); pushBal(true); } });
   }
-  return { init, sync, hit, rushDone, summary };
+  return { init, sync, hit, rushDone, summary, reattach, pane, get on() { return on; } };
 })();
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => Hall.init(), 0));

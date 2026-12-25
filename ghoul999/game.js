@@ -8,9 +8,11 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.8b';
+const APP_VERSION = 'g2.8b-h1';
+const CHANGELOG = [
+  { v: 'g2.8b', d: '2026-12-25', items: ['グール999 が開店しました'] }
+];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
-const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
 const yen = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v)).toLocaleString()}`;
@@ -19,33 +21,7 @@ const pad = (n) => String(n).padStart(2, '0');
 function jstKey(t) { const d = new Date((t == null ? Date.now() : t) + 9 * 3600e3); return { d: `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`, m: `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}` }; }
 const S = (fn, ...a) => { try { if (typeof LySound !== 'undefined') LySound[fn](...a); } catch (e) {} };   // 効果音（無くても動く）
 
-// ---- 記録（g0.1 と同じ） ----
-const blank = () => ({ spins: 0, hits: 0, charges: 0, rushes: 0, invest: 0, profit: 0, maxTotal: 0, maxHama: 0, used: 0 });
-const SOLO = true;   // ホールとつながない・記録を残さない（設定だけ覚える）。正式に出す時に false
-const R = {
-  data: null,
-  load() {
-    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (SOLO) d = d ? { set: d.set } : null;            // 記録は読まない（設定だけ）
-    d = d || {};
-    d.life = d.life || {}; d.life.all = Object.assign(blank(), d.life.all); d.life.days = d.life.days || {}; d.life.months = d.life.months || {};
-    d.stats = d.stats || {}; d.stats.play = d.stats.play || {}; d.stats.sim = d.stats.sim || {}; d.stats.simSpins = d.stats.simSpins || 0;
-    d.set = Object.assign({ auto: false, speed: 1, autoPush: false }, d.set);
-    d.G = d.G || null;
-    this.data = d;
-  },
-  flush() { if (SOLO) { try { localStorage.setItem(KEY, JSON.stringify({ set: this.data.set })); } catch (e) {} return; } if (testMode) return; try { this.data.G = G; this.data.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
-  dayOf: () => jstKey().d,
-  buckets() {
-    const k = jstKey(), L = this.data.life;
-    L.days[k.d] = Object.assign(blank(), L.days[k.d]); L.months[k.m] = Object.assign(blank(), L.months[k.m]);
-    const ks = Object.keys(L.days).sort(); while (ks.length > 60) delete L.days[ks.shift()];
-    return [L.all, L.days[k.d], L.months[k.m]];
-  },
-  add(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = (b[f] || 0) + v); },
-  max(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = Math.max(b[f] || 0, v)); },
-  stat(bucket, id, hit) { if (testMode) return; const s = this.data.stats[bucket], e = s[id] || (s[id] = [0, 0]); e[0]++; if (hit) e[1]++; }
-};
+// 記録（R・SOLO・blank）は records.js
 
 // ---- 台の状態 ----
 let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, used: 0, sday: '', dayOut: 0, outDay: '' };
@@ -201,9 +177,9 @@ function drawHolds() {
   h.innerHTML = s;
 }
 const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);
-// ---- 大当たり履歴・差玉グラフ（今は記録しない：この画面を開いている間だけ） ----
+// ---- 大当たり履歴・差玉グラフ（準備中は、この画面を開いている間だけ。開店後は履歴を records.js が残す） ----
 const HIST = [], PTS = [0]; let ptSpin = 0, hitSpin = 0;
-function addHist(kind, total, chains) { HIST.unshift({ spin: hitSpin, kind, total, chains, at: Date.now() }); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
+function addHist(kind, total, chains) { const h = { spin: hitSpin, kind, total, chains, at: Date.now() }; HIST.unshift(h); R.pushHist(h); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
 function drawHist() {
   const el = $('histMini'); if (!el) return;
   if (!HIST.length) { el.innerHTML = '<div class="empty">まだ大当たりがありません</div>'; return; }
@@ -257,7 +233,7 @@ function drawAll() { drawStats(); drawHolds(); if (curTab === 'data' && $('mData
 function pay(disp) {
   const gain = Math.round(disp * SPEC.NET);
   G.balls += gain; G.dayOut += disp;
-  R.add('profit', gain * SPEC.YEN_PER_BALL);
+  R.add('profit', gain * SPEC.YEN_PER_BALL); R.add('disp', disp);
 }
 function spend(cost) {
   costAcc += cost; cost = Math.floor(costAcc); costAcc -= cost;
@@ -837,7 +813,8 @@ function drawRushBox() {
   $('rushLeft').parentNode.classList.toggle('last', RS.left === 0);
 }
 async function spinRush(s) {
-  spinning = true; G.spins++; R.add('spins', 1);
+  spinning = true; R.add('rushSpins', 1);   // RUSH の回転は総回転・回転率に入れない（リゼロ・リコリコと同じ）
+ 
   if (!s.hit && s.reach && (s.digits[0] === 7 || s.digits[0] === 3)) { const P = [1, 2, 4, 5, 6, 8], d = P[Math.floor(rnd() * P.length)]; s.digits = [d, d === 1 ? 2 : 1, d]; }   // RUSH の 3・7 テンパイは大当り濃厚（解析）。ハズレでは出さない
   if (!s.hit && !s.reach && s.digits[2] === s.digits[0]) s.digits = [s.digits[0], s.digits[1], s.digits[0] % 8 + 1 === s.digits[1] ? (s.digits[0] + 1) % 8 + 1 : s.digits[0] % 8 + 1];   // リーチでないのに左右がそろって見えないように
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
@@ -1001,6 +978,7 @@ function renderTab() {
   const p = $('pane');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === curTab));
   if (curTab === 'data') p.innerHTML = paneData();
+  else if (typeof Hall !== 'undefined' && Hall.pane(curTab, p)) return;
   else if (curTab === 'enshutsu') p.innerHTML = paneEnshutsu();
   else if (curTab === 'calc') { p.innerHTML = paneCalc(); calcDraw(); }
   else if (curTab === 'spec') p.innerHTML = paneSpec();
@@ -1010,12 +988,12 @@ function paneData() {
   const L = R.data.life, k = jstKey(), d = Object.assign(blank(), L.days[k.d]), a = L.all;
   const rot = (b) => b.used > 0 ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) : '-';
   const row = (t, b) => `<tr><td>${t}</td><td>${fmt(b.spins)}</td><td>${fmt(b.hits)}${b.charges ? `<span class="dim">＋C${fmt(b.charges)}</span>` : ''}</td><td>${fmt(b.rushes)}</td><td>${rot(b)}</td><td class="${b.profit > 0 ? 'pos' : b.profit < 0 ? 'neg' : ''}">${yen(b.profit)}</td></tr>`;
-  return `<h3>この台（今日・座ってから）</h3>
+  return `${SOLO ? '' : R.unitHtml()}<h3>この台（今日・座ってから）</h3>
 <table class="t"><tr><th></th><th>回転</th><th>初当り</th><th>RUSH</th><th>最大出玉</th><th>ハマり</th></tr>
 <tr><td>今</td><td>${fmt(G.spins)}</td><td>${fmt(G.hits)}</td><td>${fmt(G.rushes)}</td><td>${fmt(G.maxOne)}</td><td>${fmt(G.cur)}</td></tr></table>
 <h3>記録</h3>
 <table class="t"><tr><th></th><th>回転</th><th>図柄揃い</th><th>RUSH</th><th>回転率</th><th>収支(円)</th></tr>${row('今日', d)}${row('通算', a)}</table>
-<p class="dim">図柄揃いの横の「C」は喰種CHARGEの回数。回転率は1,000円あたりの実測。最高RUSH出玉 ${fmt(a.maxTotal)}個・最大ハマり ${fmt(a.maxHama)}回転</p>`;
+<p class="dim">図柄揃いの横の「C」は喰種CHARGEの回数。回転率は1,000円あたりの実測。最高RUSH出玉 ${fmt(a.maxTotal)}個・最大ハマり ${fmt(a.maxHama)}回転</p>${SOLO ? '' : R.histHtml()}`;
 }
 function paneEnshutsu() {
   const st = R.data.stats[simBucket];
@@ -1126,8 +1104,9 @@ function paneSpec() {
 let testSnap = null, testWant = 'any';
 function setTest(on) {
   if (on === testMode) return;
+  if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
   if (on) { testSnap = JSON.parse(JSON.stringify(G)); testMode = true; }
-  else { testMode = false; holds = []; forceNext = null; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
+  else { testMode = false; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();
@@ -1292,7 +1271,7 @@ function bind() {
 function start() {
   R.load();
   if (R.data.G) Object.assign(G, R.data.G);
-  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: G.cur, hits: 0, rushes: 0, maxOne: 0, sday: R.dayOf() }); }
+  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: SOLO ? G.cur : 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, sday: R.dayOf() }); }
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
   phase = 'NORMAL';
   newDayRate();
