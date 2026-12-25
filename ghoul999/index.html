@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.15">
+<meta name="app-version" content="g2.16">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -48,7 +48,7 @@
   /* 図柄 */
   #reels { position:absolute; left:-2%; right:-2%; top:30%; height:44%; display:flex; justify-content:center; align-items:center; gap:0; z-index:4; transition:top .3s, transform .3s, opacity .3s; }
   #lcd.rush.small #reels { bottom:17%; }
-  #lcd.small #reels { top:auto; bottom:2.5%; height:14%; justify-content:flex-start; padding-left:4%; }
+  #lcd.small #reels { top:auto; bottom:2.5%; height:14%; justify-content:flex-start; padding-left:1%; }
   #lcd.hideReels #reels, #lcd.bonus #reels { opacity:0; }
   .reel { width:35%; height:100%; display:flex; align-items:center; justify-content:center; font-size:min(30cqh,30cqw); font-weight:900; font-family:"Times New Roman","Hiragino Mincho ProN",serif; font-style:italic;
           color:#e9edf5; background:linear-gradient(180deg,#ffffff 0%,#c9d2e0 45%,#7d8899 55%,#eef2f8 100%); -webkit-background-clip:text; background-clip:text; -webkit-text-fill-color:transparent;
@@ -57,7 +57,7 @@
   /* 図柄 1〜8（絵）。数字の文字は使わない */
   .reel { font-size:0 !important; background:none !important; -webkit-text-fill-color:initial; }
   .reel::before { content:''; display:block; width:100%; height:100%; background:center/contain no-repeat; }
-  #lcd.small .reel { width:15%; }
+  #lcd.small .reel { width:14%; }
   .reel[data-d="1"]::before { background-image:url(img/d1.webp); }
   .reel[data-d="2"]::before { background-image:url(img/d2.webp); }
   .reel[data-d="3"]::before { background-image:url(img/d3.webp); }
@@ -263,6 +263,21 @@
   /* 彼岸花の役物（液晶の下・枠の上） */
   #higan { position:absolute; left:32%; width:36%; bottom:-.5%; z-index:7; pointer-events:none; filter:brightness(.55) saturate(.8); transition:filter .3s, transform .3s; }
   #higan.on { filter:brightness(1.2) saturate(1.2) drop-shadow(0 0 14px #ff2040); transform:translateY(-2%) scale(1.04); }
+  #higan { transform-origin:50% 100%; }
+  #higan.l2 { transform:translate(5%,-1%) scale(1.12); animation:hiPulse .5s ease-in-out infinite alternate; }
+  #higan.l3 { transform:translateY(-22%) scale(1.98); transition:filter .2s, transform .42s cubic-bezier(.2,1.5,.4,1); }
+  @keyframes hiPulse { from { filter:brightness(1) saturate(1.1) drop-shadow(0 0 8px #ff2040); } to { filter:brightness(1.45) saturate(1.3) drop-shadow(0 0 20px #ff2040); } }
+  /* 彼岸花の背景（図柄の後ろ） */
+  #petals { position:absolute; inset:0; z-index:3; pointer-events:none; background:url(img/bg_higanbana.webp) center bottom/cover; opacity:0; transform:translateY(45%) scale(1.05); transition:opacity .25s, transform .6s cubic-bezier(.2,.9,.3,1); }
+  #petals.on { opacity:1; transform:none; }
+  #petals::after { content:''; position:absolute; inset:-40% 0 0; opacity:0; background:radial-gradient(ellipse 5px 11px at 20% 20%,#ff2a4a 90%,transparent),radial-gradient(ellipse 4px 9px at 70% 45%,#e01030 90%,transparent),radial-gradient(ellipse 5px 10px at 45% 75%,#ff4a5a 90%,transparent); background-size:34% 38%,27% 31%,41% 45%; }
+  #petals.on::after { opacity:.75; animation:petFall 2.4s linear infinite; }
+  @keyframes petFall { from { transform:translate(-3%,-12%) rotate(0); } to { transform:translate(4%,26%) rotate(5deg); } }
+  /* 図柄揃い：図柄を上へ寄せて、下に役物が咲く場所を空ける。inv＝白黒に反転 */
+  #lcd.zoro #reels { top:25%; height:44%; }
+  #lcd.zoro #rushBox, #lcd.zoro #hud, #lcd.zoro #migi { opacity:0 !important; }
+  #lcd.zoro.inv #lcdIn { background:#efe9e2; } #lcd.zoro.inv .bgL { opacity:0 !important; }
+  #lcd.zoro.inv .reel { animation:none; filter:grayscale(1) contrast(1.9) brightness(.55) !important; }
   #higan.rb { animation:hiRb .6s linear infinite; }
   @keyframes hiRb { 0% { filter:brightness(1.3) drop-shadow(0 0 14px #ff2040) hue-rotate(0); } 100% { filter:brightness(1.3) drop-shadow(0 0 14px #ff2040) hue-rotate(360deg); } }
   body.bigfx #higan:not(.on) { filter:brightness(.3) saturate(.6); transform:translateY(8%); }
@@ -405,7 +420,7 @@
 <body>
 <header id="topBar">
   <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.15</span><span class="pill test">🧪 テスト中</span>
+  <span class="pill" id="verPill">g2.16</span><span class="pill test">🧪 テスト中</span>
   <span class="sp"></span>
   <button class="tb" id="bHow">📖</button>
   <button class="tb hot" id="bData">📊 データ</button>
@@ -429,6 +444,7 @@
         <img id="migi" src="img/hud_migi.webp" alt="">
         <div id="bonusBox"><span class="num" id="bonusNow">0</span> / <span class="num" id="bonusMax">3000</span></div>
         <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドルか自動で開始</span></div>
+        <div id="petals"></div>
         <div id="fxl"></div>
       </div>
       <div id="flash"></div>
@@ -566,14 +582,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.15"></script>
-<script src="studio.js?v=g2.15"></script>
-<script src="sound.js?v=g2.15"></script>
-<script src="gsound.js?v=g2.15"></script>
-<script src="fx.js?v=g2.15"></script>
-<script src="yaku.js?v=g2.15"></script>
-<script src="records.js?v=g2.15"></script>
-<script src="game.js?v=g2.15"></script>
-<script src="hall-link.js?v=g2.15"></script>
+<script src="spec.js?v=g2.16"></script>
+<script src="studio.js?v=g2.16"></script>
+<script src="sound.js?v=g2.16"></script>
+<script src="gsound.js?v=g2.16"></script>
+<script src="fx.js?v=g2.16"></script>
+<script src="yaku.js?v=g2.16"></script>
+<script src="records.js?v=g2.16"></script>
+<script src="game.js?v=g2.16"></script>
+<script src="hall-link.js?v=g2.16"></script>
 </body>
 </html>
