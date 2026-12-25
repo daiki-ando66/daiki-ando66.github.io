@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.8b-h2">
+<meta name="app-version" content="g2.8b-h3">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -405,7 +405,7 @@
 <body>
 <header id="topBar">
   <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.8b-h2</span><span class="pill test">🧪 テスト中</span>
+  <span class="pill" id="verPill">g2.8b-h3</span><span class="pill test">🧪 テスト中</span>
   <span class="sp"></span>
   <button class="tb" id="bHow">📖</button>
   <button class="tb hot" id="bData">📊 データ</button>
@@ -499,7 +499,7 @@
   <p class="dim">出典：nana-press「e東京喰種 超デカ超一撃ver.」・p-town・ちょんぼりすた・P-WORLD（2026-12-21 調査、元は HAZUSE の解析）。サイトの間で数値が違うもの（RUSH中 瞬間決着SPヤモリ 約2%／約20%）は p-town の値を使っています。</p></div>
   <div class="set"><h4>🔁 ゲームの流れ</h4><ol class="howL">
     <li><b>通常時</b>：長押しハンドルで打ちます。何も起きない回転は一瞬で終わり、先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せます。</li>
-    <li><b>役物</b>：金木の手がガシャーンと落ちたらチャンス。全身が落ちたら当たり。</li>
+    <li><b>役物</b>：玉が入った瞬間に金木の手がガシャーンと落ちたら、図柄揃いの信頼度50%。手が落ちずに揃う「すり抜け」はRUSH確定。全身が落ちたら当たり。</li>
     <li><b>HYPER喰種BONUS</b>：3000個のボーナス中にジャッジメント。ボタンで決着。</li>
     <li><b>勝利</b>：4500 → 6000 → PREMIUM 7500 BONUS。そのまま HYPER喰種RUSH へ。</li>
     <li><b>RUSH</b>：5回転以内に当てれば継続。当たりのたびに上乗せジャッジ。</li>
@@ -547,7 +547,6 @@
   <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
   <div class="set"><h4>🔤 演出の文字</h4><div class="seg" id="wordsRow"><button data-w="on">出す</button><button data-w="off">出さない</button></div><p class="dim">素材がそろうまでは「出す」にしています。</p></div>
   <div class="set"><h4>⏩ 喰種CHARGE を飛ばす</h4><div class="seg" id="cskipRow"><button data-cs="off">タップで飛ばす</button><button data-cs="on">いつも自動で飛ばす</button></div><div class="seg" id="cstopRow" style="margin-top:6px"><button data-cst="off">当りオートは止まらない</button><button data-cst="on">当りオートも止まる</button></div><p class="dim">CHARGE の 300個の払い出しを飛ばします。昇格（7500 BONUS）する時は昇格の演出は見せます。</p></div>
-  <div class="set"><h4>✋ 先役物落下カスタム</h4><div class="seg" id="dropRow"><button data-dc="off">OFF</button><button data-dc="p25">25%</button><button data-dc="p50">50%</button><button data-dc="p99">99%</button><button data-dc="ex">EX</button></div><p class="dim">玉が入った瞬間に手が落ちる信頼度（図柄揃いになる割合）。図柄揃いは97%で手が落ちます。落ちない当たり（すり抜け）は RUSH 確定。EX は落ちたら RUSH 突入の当たり濃厚。喰種CHARGE では落ちません。</p></div>
   <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="1">自動で押す</button></div><p class="dim">「自動で押す」は約1秒で押します。リザルトは押すまで閉じません。</p></div>
   <div class="set"><h4>🧪 テストメニュー</h4>
     <div id="testSet">
@@ -562,14 +561,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.8b-h2"></script>
-<script src="studio.js?v=g2.8b-h2"></script>
-<script src="sound.js?v=g2.8b-h2"></script>
-<script src="gsound.js?v=g2.8b-h2"></script>
-<script src="fx.js?v=g2.8b-h2"></script>
-<script src="yaku.js?v=g2.8b-h2"></script>
-<script src="records.js?v=g2.8b-h2"></script>
-<script src="game.js?v=g2.8b-h2"></script>
-<script src="hall-link.js?v=g2.8b-h2"></script>
+<script src="spec.js?v=g2.8b-h3"></script>
+<script src="studio.js?v=g2.8b-h3"></script>
+<script src="sound.js?v=g2.8b-h3"></script>
+<script src="gsound.js?v=g2.8b-h3"></script>
+<script src="fx.js?v=g2.8b-h3"></script>
+<script src="yaku.js?v=g2.8b-h3"></script>
+<script src="records.js?v=g2.8b-h3"></script>
+<script src="game.js?v=g2.8b-h3"></script>
+<script src="hall-link.js?v=g2.8b-h3"></script>
 </body>
 </html>

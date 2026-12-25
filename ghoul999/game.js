@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.8b-h2';
+const APP_VERSION = 'g2.8b-h3';
 const CHANGELOG = [
   { v: 'g2.8b', d: '2026-12-25', items: ['グール999 が開店しました'] }
 ];
@@ -257,12 +257,12 @@ function drawSpin() {
   if (s.drop == null) s.drop = decideDrop(s);
   if (s.dropSnd === undefined) s.dropSnd = dropSound(s);
   if (s.tease === undefined) s.tease = decideTease(s);
-  if (s.drop) R.stat('play', 'drop_' + dropCustom(), hit);
+  if (s.drop) R.stat('play', 'drop_p50', hit);
   if (s.tease) R.stat('play', 'tz_' + s.tease, s.drop);         // 前ぶれの「当たり」は手が落ちたかどうか
   if (s.dropSnd === 'hi') R.stat('play', 'snd_hi', hit);
   if (s.dropSnd === 'lo') R.stat('play', 'snd_lo', hit);
-  if (isSb(s)) { G.sb++; R.add('sb', 1); if (s.k !== 'miss') { G.sbw++; R.add('sbw', 1); } }   // 先バレ勝率（当たりは CHARGE も数える）
-  if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) R.stat('play', 'suri', s.rush);   // すり抜け（手が落ちない図柄揃い）→ RUSH
+  if (s.drop) { G.sb++; R.add('sb', 1); if (hit) { G.sbw++; R.add('sbw', 1); } }   // 先バレ勝率＝手が落ちた回数のうち図柄揃いになった回数（理論値50%）
+  if (hit && !s.drop) R.stat('play', 'suri', s.rush);   // すり抜け（手が落ちない図柄揃い）→ RUSH
   return s;
 }
 // ---- 先役物落下（保留入賞時＝玉が入った瞬間に手が落ちる）。実機の「通常時 先役物落下カスタム」 ----
@@ -271,18 +271,14 @@ function drawSpin() {
 //     → RUSH なしの図柄揃いは必ず落ちる、RUSH ありは 94% で落ちる（0.5×100% + 0.5×94% = 97%）
 //   ハズレで落ちる割合は「信頼度が解析の値になる」ように逆算する
 //   喰種CHARGE では落とさない。見せ方だけの抽選なので、当たる確率・RUSH・出玉は変わらない
-const DROP_CUSTOM = { off: { name: 'OFF' }, p25: { name: '25%', r: 0.25 }, p50: { name: '50%', r: 0.50 }, p99: { name: '99%', r: 0.99 }, ex: { name: 'EX', r: 1, ex: 1 } };
+const DROP_R = 0.50;                                // 信頼度は50%に固定（作者の決め。カスタムは無くした）
 const DROP_SHARE = 0.97, SURI_RUSH = 0.06;          // 図柄揃いで落ちる割合／RUSH の当たりで落ちない割合
-const dropCustom = () => (DROP_CUSTOM[R.data.set.drop] ? R.data.set.drop : 'p50');
 function decideDrop(s) {
-  const c = DROP_CUSTOM[dropCustom()];
-  if (!c.r || s.k === 'charge') return false;
-  if (c.ex) return s.k === 'zoro' && !!s.rush && rnd() >= SURI_RUSH;
+  if (s.k === 'charge') return false;
   if (s.k === 'zoro') return !s.rush || rnd() >= SURI_RUSH;
-  return rnd() < SPEC.ZORO * DROP_SHARE * (1 - c.r) / c.r / (1 - SPEC.ZORO - SPEC.CHARGE);
+  return rnd() < SPEC.ZORO * DROP_SHARE * (1 - DROP_R) / DROP_R / (1 - SPEC.ZORO - SPEC.CHARGE);
 }
-// 1回転あたり手が落ちる確率（カスタムごと）
-function dropRate() { const c = DROP_CUSTOM[dropCustom()]; if (!c.r) return 0; return c.ex ? SPEC.ZORO * 0.5 * (1 - SURI_RUSH) : SPEC.ZORO * DROP_SHARE / c.r; }
+const dropRate = () => SPEC.ZORO * DROP_SHARE / DROP_R;   // 1回転あたり手が落ちる確率（約1/515）
 // ---- 落下音（g1.1）：低音＝図柄揃いだけ（濃厚）、高音＝信頼度 約75%（推定）、ほかは通常のガシャーン ----
 const SND_LO = 0.25, SND_HI = 0.25, R_HI = 0.75;
 function dropSound(s) {
@@ -992,12 +988,12 @@ function paneData() {
   const H = (live ? HIST : R.data.hist.filter(h => +h.no === KA.unit)).slice(0, 50), hm = (t) => { const d = new Date((+t || 0) + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${pad(d.getUTCMinutes())}`; };
   return `<p class="dim dcap">${live ? 'この台に座ってからの実戦データ' : `今日の${KA.unit}番台（自分が打った分）`}</p>
 <div class="dgrid">${dcard('総回転', fmt(b.spins))}${dcard('初当たり（実測確率）', `${fmt(b.n)}回 (${b.n ? '1/' + (b.spins / b.n).toFixed(1) : '-'})`, 'c-gold')}
-${dcard('RUSH突入（突入率）', `${fmt(b.rushes)}回 (${b.n ? pct(b.rushes / b.n) : '-'})`, 'c-pink')}${dcard('先バレ勝率', `${fmt(b.sbw)}/${fmt(b.sb)} (${b.sb ? pct(b.sbw / b.sb) : '-'})`, 'c-gold')}
+${dcard('RUSH突入（突入率）', `${fmt(b.rushes)}回 (${b.n ? pct(b.rushes / b.n) : '-'})`, 'c-pink')}${dcard('先バレ勝率（手の落下）', `${fmt(b.sbw)}/${fmt(b.sb)} (${b.sb ? pct(b.sbw / b.sb) : '-'})`, 'c-gold')}
 ${dcard('最大連チャン', b.mc ? fmt(b.mc) + '連' : '-', 'c-vio')}${dcard('最大一撃（払出）', fmt(b.top || 0) + '個', 'c-gold')}
 ${dcard('今のハマり', fmt(G.cur) + '回転')}${dcard('実測回転率', b.used >= SPEC.BALLS_PER_1K ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) + '回/1k' : '-', 'c-cyan')}
 ${dcard('総投資', fmt(b.invest) + '円', 'neg')}${dcard('差玉', (diff > 0 ? '+' : '') + fmt(diff) + '発', sign(diff))}
 <div class="dwide">${dcard('収支（換金）', yen(b.profit) + '円', 'big ' + sign(b.profit))}</div></div>
-<p class="dim">初当たりは図柄揃いと喰種CHARGEの合計です。</p>
+<p class="dim">初当たりは図柄揃いと喰種CHARGEの合計です。先バレ勝率は、手が落ちて図柄揃いになった割合です（理論値50%）。</p>
 <details class="dlog"><summary>📜 実戦履歴ログ（タップで開く）</summary><div class="dlogB">${H.length ? `<table class="t"><tr><th>時刻</th><th>回転</th><th>種別</th><th>結果・出玉</th></tr>${H.map(h => `<tr><td>${hm(h.at)}</td><td>${fmt(h.spin)}</td><td>${{ rush: 'RUSH', up: 'CHARGE→RUSH', b3000: 'BONUS', charge: 'CHARGE' }[h.kind] || ''}</td><td>${h.chains ? +h.chains + '連 ' : ''}<b>${fmt(h.total)}個</b></td></tr>`).join('')}</table>` : '<p class="dim">まだ大当たりがありません</p>'}</div></details>`;
 }
 function drawEns() { $('ensPane').innerHTML = paneEnshutsu(); }     // 演出の信頼度（📖 遊び方から開く）
@@ -1013,7 +1009,7 @@ function paneEnshutsu() {
   let s = head + simCtl;
   GSpec.GROUPS.forEach(g => {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
-    if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); }); if (g.id === 'yokoku') { s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' }); s += tr({ id: 'snd_hi', name: '落下音・高音', r: R_HI, note: '推定' }); s += tr({ id: 'snd_lo', name: '落下音・低音', r: 1, note: '当たり濃厚' }); for (const k in TEASE) s += tr({ id: 'tz_' + k, name: `前ぶれ：${TEASE[k].name}（→ 手が落ちる）`, r: TEASE[k].r, note: k === 'twitch' ? '前作の値' : '' }); }
+    if (g.id === 'yokoku') s += tr({ id: 'drop_p50', name: '先役物落下（先バレ）', r: DROP_R }); if (g.id === 'yokoku') { s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' }); s += tr({ id: 'snd_hi', name: '落下音・高音', r: R_HI, note: '推定' }); s += tr({ id: 'snd_lo', name: '落下音・低音', r: 1, note: '当たり濃厚' }); for (const k in TEASE) s += tr({ id: 'tz_' + k, name: `前ぶれ：${TEASE[k].name}（→ 手が落ちる）`, r: TEASE[k].r, note: k === 'twitch' ? '前作の値' : '' }); }
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
     if (g.id === 'reach') s += tr({ id: 'dev', name: '発展演出（開眼）', r: 1, note: '当たりのみ' });
     if (g.id === 'rreach') { s += tr({ id: 'r_mamoru_p', name: '守りたい（紫）', r: null }); s += tr({ id: 'r_mamoru_g', name: '守りたい（金）', r: null }); s += tr({ id: 'r_aori', name: '赫眼あおり', r: AORI_R }); s += tr({ id: 'r_aori_ok', name: '赫眼あおり（成功）', r: 0.70 }); s += tr({ id: 'r_aori_ng', name: '赫眼あおり（失敗）', r: 0.46 }); s += tr({ id: 'r_revive', name: '終わりかと思いきや手が落ちる（LAST）', r: 1 }); s += tr({ id: 'r_scream', name: '月山絶叫（月山絶叫モード）', r: TSUKI_R }); }
@@ -1034,7 +1030,7 @@ function runSim(n) {
     const m = Math.min(CH, n - done);
     for (let i = 0; i < m; i++) {
       const s = GSpec.drawNormal(rnd), hit = s.k === 'zoro';
-      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); s.dropSnd = dropSound(s); s.tease = decideTease(s); if (s.drop) add('drop_' + dropCustom(), hit); if (s.tease) add('tz_' + s.tease, s.drop); if (s.dropSnd === 'hi') add('snd_hi', hit); if (s.dropSnd === 'lo') add('snd_lo', hit); if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) add('suri', s.rush);
+      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); s.dropSnd = dropSound(s); s.tease = decideTease(s); if (s.drop) add('drop_p50', hit); if (s.tease) add('tz_' + s.tease, s.drop); if (s.dropSnd === 'hi') add('snd_hi', hit); if (s.dropSnd === 'lo') add('snd_lo', hit); if (hit && !s.drop) add('suri', s.rush);
       if (hit) { add(s.judge.op, s.rush); if (s.judge.prem) add(s.judge.prem, s.rush); }
       if (s.k === 'charge') add('c_up', s.up);
       if (i % 7 === 0) { const r = GSpec.drawRush(rnd); if (r.hold) add(r.hold, r.hit); if (r.reach) add(r.reach, r.hit); if (r.hit) add('loop', GSpec.drawRushPay(rnd).loops > 0); const pl = rushPlan(r); if (pl.scream) add('r_scream', r.hit); if (pl.aori) { add('r_aori', r.hit); add('r_aori_' + pl.aori, r.hit); } }
@@ -1130,7 +1126,6 @@ function drawSet() {
   document.querySelectorAll('#cstopRow button').forEach(b => b.classList.toggle('on', (b.dataset.cst === 'on') === !!R.data.set.chargeStop));
   document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
-  document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
 function pullable(el) {   // 液晶に出たレバーの絵も、下に引く・タップで引ける
@@ -1193,7 +1188,6 @@ function bind() {
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
-  $('dropRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.drop = b.dataset.dc; R.flush(); drawSet(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
