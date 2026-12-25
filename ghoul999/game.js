@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.18';
+const APP_VERSION = 'g2.19';
 const CHANGELOG = [
+  { v: 'g2.19', d: '2026-12-26', items: ['RUSH突入のロゴが役物に隠れないように、大きさと位置を直しました'] },
   { v: 'g2.18', d: '2026-12-26', items: ['図柄が揃う当たりで、筐体も虹に光るようにしました', 'RUSH中の「僕は喰種だ」は曲を最後まで流し、そのぶん前後をテンポよくしました'] },
   { v: 'g2.17', d: '2026-12-26', items: ['RUSHオートが途中で止まらないようにし、演出中でも止められるようにしました', '上の帯とボタンの並びを3台でそろえました（ホールへは左上から）'] },
   { v: 'g2.16', d: '2026-12-26', items: ['図柄が揃うと、彼岸花の役物がせり上がって咲くようにしました', 'リーチやRUSH突入でも彼岸花が光る・咲くようにしました'] },
@@ -646,7 +647,7 @@ async function bonusZoro(s, dropped) {
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
       await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
       if (fin) { Fx.higan(2); Fx.petals(true); }
-      Fx.slam(num, { w: fin ? 150 : 140, y: 46, power: 2 }); S(fin ? 'ud' : 'plus');   // 画面いっぱいに
+      Fx.slam(num, { w: fin ? 150 : 140, y: 54, power: 2 }); S(fin ? 'ud' : 'plus');   // 画面いっぱいに
       pay(to - cnt); await bonusCounter(cnt, to, fin ? 900 : 500); cnt = to; await wait(fin ? 1500 : 500);
       Fx.clear();
     }
@@ -785,7 +786,7 @@ async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); gs('judgeIn'); await wait(1100);
-  await cut(1, 60, 30); Fx.bg(rushBg); Fx.higan(2); Fx.petals(true); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1500); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
+  await cut(1, 60, 30); Fx.bg(rushBg); Fx.higan(2); Fx.petals(true); Fx.slam('logo_rush5', { w: 70, y: 58, power: 2 }); await wait(1500); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
   clean(false);
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
