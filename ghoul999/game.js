@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.21';
+const APP_VERSION = 'g2.22';
 const CHANGELOG = [
+  { v: 'g2.22', d: '2026-12-26', items: ['全回転リーチを作り直しました（図柄が揃ったまま、金木の場面が次々に流れます）', 'キャラリーチ（ウタ）を無くし、その分を店長と董香に分けました（当たる確率は同じです）', '「仕方ないよね」の文字が役物の手に隠れないようにしました'] },
   { v: 'g2.21', d: '2026-12-26', items: ['半赫者SP・不殺の梟・VS月山・VSスクラッパー・乱舞リーチに専用の絵を入れました', '設定の「演出の文字」は役目が終わったので外しました'] },
   { v: 'g2.20', d: '2026-12-26', items: ['リーチ名などの文字をやめて、絵と動きで見せるようにしました（絵がまだ無い5つは名前を残しています）', '炎の背景を少し暗くして、金の数字を見やすくしました'] },
   { v: 'g2.19', d: '2026-12-26', items: ['RUSH突入のロゴが役物に隠れないように、大きさと位置を直しました'] },
@@ -514,6 +515,17 @@ async function climaxYamori(hit) {
   } else await wait(700);
   hideReels(false);
 }
+// 全回転：図柄が3つ揃ったまま下で送られ、その上で金木の場面が次々に変わる（最後は虹の線の金木）
+const ZENKAI = ['c_eyeclose', 'c_lize', 'c_kakugo', 'c_kk_redhair', 'c_kk_white', 'c_hankaku', 'c_kaneki_neon'], ZENKAI_R = ['c_vs_amon', 'c_ayato', 'c_hankaku', 'c_kaneki_neon'];
+async function zenkai(list, ms, digits) {
+  const l = $('lcd').classList; l.add('zenkai'); let d = 0;
+  for (const c of list) {
+    Fx.bg(c); Fx.flash('#fff', 200, .75); gs('cutin');
+    for (let i = 0; i < 4; i++) { d = d % 8 + 1; [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(ms / 4); }
+  }
+  [0, 1, 2].forEach(k => setReel(k, digits[k], false)); Fx.flash('#fff', 260, .9); Fx.shake(2); gs('slam'); await wait(600);
+  l.remove('zenkai');
+}
 // ---- リーチ（返り値：役物が全部落ちたら true） ----
 const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝横長の目のカットイン・face＝図柄を消して顔を見せる）
   r_katto: { face: 'c_eyeclose' }, r_ue: { eye: 'cut_kaneki_eye' }, r_tencho: { bg: 'bg_cafe' }, r_touka: { bg: 'bg_bar_touka' },
@@ -527,9 +539,7 @@ async function reach(s) {
   const re = ALL[s.reach], hit = s.k === 'zoro', id = s.reach;
   if (id === 'r_normal') { await wait(1800); setReel(1, s.digits[1], hit || !!s.drop); return false; }
   if (id === 'r_zenkai') {
-    bigFx(true); focus(true); Fx.bg('bg_aurora'); Fx.flash('#fff', 260, .7); S('fanfare');
-    for (let i = 0; i < 14; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
-    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); await wait(600); return true;
+    bigFx(true); focus(true); await zenkai(ZENKAI, 720, s.digits); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); await wait(600); return true;
   }
   const art = SP_ART[id] || {};
   if (!re.sp) {            // ロング・キャラ：誰のリーチかを絵で見せる
@@ -755,7 +765,7 @@ const SP_INTRO = {
   rr_amon: [['c_tooru', 1300], ['c_amon_dame', 1200], 'c_vs_amon'],        // 通ってもいいですか → ああ、駄目だ → 橋の上で対決
   rr_byamori: [['c_yamori_cut', 1100], 'c_unknown_blond'], rr_bayato: [['c_ayato_cut', 1100], 'c_ayato'],
   rr_ookui: [['bg_blood', 600], 'c_lize_glass'], rr_hoshoku: [['bg_blood', 600], 'c_lize_hit'],
-  rr_ranbu: ['c_ranbu'], rr_kyushutsu: [['bg_space2', 600], 'c_hinami'], rr_zenkai: ['bg_aurora']
+  rr_ranbu: ['c_ranbu'], rr_kyushutsu: [['bg_space2', 600], 'c_hinami']
 };
 async function spIntro(id) {
   const L = SP_INTRO[id] || ['c_kakugo'];
@@ -915,7 +925,7 @@ async function spinRush(s) {
     await wait(500); setReel(0, s.digits[0]); setReel(2, s.digits[2]); S('reach');
     await wait(500);
     focus(true);
-    if (s.reach === 'rr_zenkai') { Fx.bg('bg_aurora'); Fx.flash('#fff', 260, .7); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
+    if (s.reach === 'rr_zenkai') await zenkai(ZENKAI_R, 560, s.digits);
     else {
       if (RUSH_VS[s.reach]) {
         await puchun(); told = await rushVs(s);
