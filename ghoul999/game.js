@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.15';
+const APP_VERSION = 'g2.16';
 const CHANGELOG = [
+  { v: 'g2.16', d: '2026-12-26', items: ['図柄が揃うと、彼岸花の役物がせり上がって咲くようにしました', 'リーチやRUSH突入でも彼岸花が光る・咲くようにしました'] },
   { v: 'g2.15', d: '2026-12-26', items: ['画面を開店後と同じ形にしました（記録はまだ残りません）'] },
   { v: 'g2.14', d: '2026-12-26', items: ['RUSH中のテンパイは、図柄を煽ってから結果を見せるようにしました', 'RUSH中のVSヤモリ・VS絢都・VS亜門を作り直しました', 'RUSHオートを少しゆっくりにしました'] },
   { v: 'g2.13', d: '2026-12-26', items: ['RUSH中の「僕は喰種だ」を、初当たりと同じ流れにしました'] },
@@ -362,7 +363,7 @@ async function yakuDrop(mode, opt = {}) {
   const pre = (fall) => { if (typeof GS === 'undefined') return; own = opt.rush ? GS.rushFall(fall) : opt.first ? GS.firstFall(fall) : (mode === 'hand' && opt.snd) ? GS.saki(opt.snd, fall) : GS.teochi(mode, fall); };
   await Yaku.drop(mode, () => {
     if (opt.first) { firstAt = performance.now(); gs('firstLand'); }
-    if (opt.rb) { Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
+    if (opt.rb) { Fx.higan(2, 'rb'); Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
     if (opt.omedeto) { Fx.bg('c_omedeto'); Fx.clear(); clean(true); }    // RUSH の手落ち：「おめでとう」だけ（手が上がるまで）
     if (opt.glass) Fx.glass(!!opt.snd);               // 手が落ちて画面が割れる
     if (!opt.rb && !opt.omedeto) impactBurst(opt.snd === 'lo' || opt.low);   // 着地の炎と火の粉（軽く）
@@ -406,7 +407,7 @@ async function spinNormal(s) {
   } else if (s.reach) {
     await wait(base * 0.35); setReel(0, s.digits[0], loud); await wait(300); setReel(2, s.digits[2], loud);
     if (s.tenpai === 7) { reelEl(0).classList.add('tenpai'); reelEl(2).classList.add('tenpai'); }
-    if (loud) S('reach'); else gs('softReach'); await wait(800);
+    Fx.higan(1); if (loud) S('reach'); else gs('softReach'); await wait(800);      // テンパイ：彼岸花が点灯
     // 確定の予告（鎖が切れる・僕は喰種だ・落下音の低音）が出た当たりは、長い煽りをせずにそのまま全部落とす
     const sure = s.k === 'zoro' && (s.yokoku.some(id => ALL[id] && ALL[id].r >= 1) || s.dropSnd === 'lo');
     if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); dropped = true; }
@@ -539,7 +540,7 @@ async function reach(s) {
     else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); gs('cutin'); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
-    sideTitle(re.name, true);
+    sideTitle(re.name, true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
     await wait(id === 'r_yamori' ? 1800 : re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
@@ -549,7 +550,7 @@ async function reach(s) {
     // 当たり：全部落下で告知（当たりでしか出ない）
     await yakuDrop('all', { col: '#fff', rb: 1, first: 1 });
     if (id === 'r_yamori') s._win = true;           // 全落ちのあと、手が戻ってから「勝った金木」の上で揃える
-    smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
+    smallReels(false); setReel(1, s.digits[1]); await wait(800);
     return true;
   }
   smallReels(false); setReel(1, s.digits[1], !!re.sp); if (re.sp) S('pushNg'); Fx.flash('#000', 500, .6); await wait(700); Fx.clear(); Fx.bg(null); bigFx(false); focus(false);
@@ -573,6 +574,15 @@ function firstHit(charge) { hitSpin = G.cur; G.hits++; R.add(charge ? 'charges' 
 async function bonusCounter(from, to, ms, skip) { await Fx.count($('bonusNow'), from, to, ms / speed(), skip); }
 // 喰種CHARGE を飛ばす：液晶をタップ（設定で「自動で飛ばす」も）。昇格の時は 300 の払い出しだけ飛ばして、昇格は見せる
 let chargeSkip = false;
+// 図柄揃い：彼岸花の役物がせり上がって満開 → 白黒に反転 → 次の場面へ（実機の流れ）。left()＝終わりまでの残り（ms）
+const ZOROME = 2300;
+async function zorome(left, o = {}) {
+  const l = $('lcd'); l.classList.add('bigReels', 'zoro'); Fx.flash('#fff', 260, .8); Fx.higan(3); Fx.petals(!o.noPetals); if (o.snd) gs('slam');
+  await wait(Math.max(500, left() - 650));
+  l.classList.add('inv'); Fx.flash('#fff', 160, 1); Fx.shake(2); if (o.snd) gs('cutin');
+  await wait(Math.max(300, left()));
+  l.classList.remove('bigReels', 'zoro', 'inv'); Fx.higan(0);
+}
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
   if (!dropped) await yakuDrop('all', { col: '#fff', rb: 1, first: 1 });
@@ -585,12 +595,12 @@ async function bonusZoro(s, dropped) {
   yakuTone(null); Fx.clear();
   // 虹の背景：EDM が鳴り終わる所で「3000」を叩きつける（弱起＋3小節、テンポ160）
   const edm0 = performance.now(), edmLeft = (keep) => Math.max(0, EDM_MS - keep - (performance.now() - edm0) * speed()); gs('edm');
-  Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(Math.max(700, edmLeft(520 * speed() + (s._win ? 1500 : 1100))));
-  await Yaku.rise(520); Fx.higan(false);
+  Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(Math.max(700, edmLeft(520 * speed() + ZOROME)));
+  await Yaku.rise(520);
   smallReels(false); hideReels(false); clean(false);
   if (s._win) Fx.bg('c_kaneki_win');                 // ヤモリに勝った時は、勝った金木の上に揃った図柄
-  $('lcd').classList.add('bigReels'); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); Fx.flash('#fff', 260, .8); S('stop'); await wait(edmLeft(0) || (s._win ? 1500 : 1100));   // 揃った図柄を大きく
-  $('lcd').classList.remove('bigReels');
+  [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop');
+  { const z0 = performance.now(), end = edmLeft(0) || ZOROME; await zorome(() => end - (performance.now() - z0) * speed(), { noPetals: s._win }); }   // 揃った図柄を大きく＋彼岸花が満開
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   if (speed() > 1) gs('hush');                       // 早送りの時は、曲を途中で消す
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
@@ -632,6 +642,7 @@ async function bonusZoro(s, dropped) {
       await Yaku.rise(650); await wait(250);
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
       await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
+      if (fin) { Fx.higan(2); Fx.petals(true); }
       Fx.slam(num, { w: fin ? 150 : 140, y: 46, power: 2 }); S(fin ? 'ud' : 'plus');   // 画面いっぱいに
       pay(to - cnt); await bonusCounter(cnt, to, fin ? 900 : 500); cnt = to; await wait(fin ? 1500 : 500);
       Fx.clear();
@@ -770,7 +781,7 @@ async function rush(startDisp, chains) {
   phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 });
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   lcdStatus(''); clean(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); gs('judgeIn'); await wait(1100);
-  await cut(1, 60, 30); Fx.bg(rushBg); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1500); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
+  await cut(1, 60, 30); Fx.bg(rushBg); Fx.higan(2); Fx.petals(true); Fx.slam('logo_rush5', { w: 86, y: 46, power: 2 }); await wait(1500); Fx.clear(); Fx.clear(); Fx.higan(false); bigFx(false); hideReels(false);
   clean(false);
   while (RS.left > 0 && phase === 'RUSH') {
     drawRushBox();
@@ -835,12 +846,12 @@ function drawRushBox() {
 // テンパイの煽り：真ん中が1つずつゆっくり進む。ハズレはテンパイの図柄をかすめて1つ先で止まる。当たりは止まりきる前に告知へ
 async function tenpaiAori(s) {
   const d = s.digits[0], at = (k) => ((d - 1 + k) % 8 + 8) % 8 + 1;
-  [0, 2].forEach(i => reelEl(i).classList.add('tenpai'));
+  [0, 2].forEach(i => reelEl(i).classList.add('tenpai')); Fx.higan(1);
   const step = (k, snd) => { setReel(1, at(k), false); if (snd) gs('rTick'); };
   for (const [k, ms] of [[-5, 130], [-4, 150], [-3, 190], [-2, 260], [-1, 380]]) { step(k, true); await wait(ms); }
-  if (s.hit) return;
+  Fx.higan(2); if (s.hit) return;
   step(0, true); await wait(480);                                   // そろった？
-  s.digits = [d, at(1), d]; setReel(1, s.digits[1]); [0, 2].forEach(i => reelEl(i).classList.remove('tenpai')); await wait(900);   // 1つずれて止まる
+  s.digits = [d, at(1), d]; setReel(1, s.digits[1]); Fx.higan(0); [0, 2].forEach(i => reelEl(i).classList.remove('tenpai')); await wait(900);   // 1つずれて止まる
 }
 const RUSH_VS = { rr_byamori: 1, rr_amon: 1, rr_bayato: 1 };          // RUSH の VS：通常時の演出 → ボタン → 初当たりと同じ流れ
 async function rushVs(s) {
@@ -849,7 +860,7 @@ async function rushVs(s) {
   else {
     Fx.band('t_climax'); gs('slam'); await wait(1200); Fx.clear(); hideReels(true); await spIntro(id);
   }
-  hideReels(false); smallReels(true); sideTitle(ALL[id].name, true);
+  hideReels(false); smallReels(true); sideTitle(ALL[id].name, true); Fx.higan(2);
   await wait(1900); Fx.clear();
   const lv = useLever(s.hit); await waitPush(1300, { lever: lv, img: lv ? 'btn_lever' : 'btn_push' }); Fx.clear(); hideReels(true);
   if (s.hit) { testBoku = true; await omedetoDrop(); return true; }
@@ -941,7 +952,7 @@ async function spinRush(s) {
   if (s.hit) gs('rHit');
   smallReels(false); focus(false);
   [0, 2, 1].forEach(i => { const el = reelEl(i); if (el.classList.contains('roll') || +el.dataset.d !== s.digits[i]) setReel(i, s.digits[i], i === 1 && !s.hit); el.classList.remove('tenpai'); }); stopRoll();   // もう止まっている図柄は動かさない
-  if (s.hit) { hideReels(true); clean(true); } else { hideReels(false); Fx.bg(rushBg); await wait(rushAuto ? 1100 : 700); }   // 当たりは元の画面に戻さない
+  if (s.hit) { hideReels(true); clean(true); } else { Fx.higan(0); hideReels(false); Fx.bg(rushBg); await wait(rushAuto ? 1100 : 700); }   // 当たりは元の画面に戻さない
   if (s.hold) R.stat('play', s.hold, s.hit); if (s.reach) R.stat('play', s.reach, s.hit);
   spinning = false;
 }
@@ -984,7 +995,11 @@ async function upJudge(ok) {
   return false;
 }
 async function rushBonus(p) {
-  R.add('rushHits', 1); bigFx(true); hideReels(true);
+  R.add('rushHits', 1); bigFx(true);
+  if (Yaku.state !== 'up') await Yaku.rise(300);
+  Fx.clear(); Fx.bg(rushBg); smallReels(false); hideReels(false); clean(false);
+  { const z0 = performance.now(); await zorome(() => 1900 - (performance.now() - z0) * speed(), { snd: 1 }); }      // 揃った図柄＋彼岸花が満開 → 白黒 → 金木の目
+  hideReels(true);
   await cut(1, 60, 20); Fx.clear(); Fx.bg('c_kaneki_mono'); clean(false); hideReels(true); Yaku.eye(500); gs('eye'); await wait(450);           // 目だけ赤い金木
   Fx.flash('#fff', 200, .7); Fx.shake(2);
   for (let i = 0; i < 10; i++) { Fx.bg(i % 2 ? 'c_kaneki_neon' : 'c_kaneki_line'); await wait(80); }              // 赤い線 ⇄ 虹の線（速く）

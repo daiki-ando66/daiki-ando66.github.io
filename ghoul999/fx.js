@@ -80,10 +80,14 @@ const Fx = (() => {
     return d;
   }
   function bloom() { return null; }      // 彼岸花が上から出る演出はやめた（邪魔なので）
-  function higan(on, col) {
-    const h = $('higan'); if (!h) return;
-    h.classList.toggle('on', !!on); h.classList.toggle('rb', col === 'rb');
+  // 彼岸花の役物：0＝消灯、1＝点灯（テンパイ）、2＝少し開く（SP・VS）、3＝液晶の下からせり上がって満開（図柄揃い）。col 'rb'＝虹
+  function higan(lv, col) {
+    const h = $('higan'); if (!h) return; lv = lv === true ? 1 : +lv || 0;
+    h.classList.toggle('on', lv > 0); h.classList.toggle('l2', lv === 2); h.classList.toggle('l3', lv === 3); h.classList.toggle('rb', lv > 0 && col === 'rb');
+    if (!lv) petals(false);
   }
+  // 彼岸花の背景：図柄の後ろに、下から咲いて花びらが舞う（おめでたい場面だけ）
+  function petals(on) { const p = $('petals'); if (p) p.classList.toggle('on', !!on); }
   // 数字の表示（出玉のカウントなど）
   function count(el, from, to, ms, skip) {      // skip()：true を返したら最後の数字まで飛ばす
     return new Promise(res => {
@@ -92,5 +96,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, count, sleep };
+  return { set showWords(v) { showWords = !!v; }, get showWords() { return showWords; }, preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, word, band, slide, glass, bloom, higan, petals, count, sleep };
 })();
