@@ -8,7 +8,7 @@
 //   ・保存：localStorage ＋ 直前の控え ＋ IndexedDB の写し（localStorage が消えた時に戻す）
 // =========================================================================
 const SOLO = !(window.KA && KA.unit);
-const blank = () => ({ spins: 0, hits: 0, charges: 0, rushes: 0, invest: 0, profit: 0, used: 0, disp: 0, rushDisp: 0, rushHits: 0, rushSpins: 0, loops: 0, maxTotal: 0, maxHama: 0, mc: 0 });
+const blank = () => ({ spins: 0, hits: 0, charges: 0, rushes: 0, invest: 0, profit: 0, used: 0, disp: 0, rushDisp: 0, rushHits: 0, rushSpins: 0, loops: 0, maxTotal: 0, maxHama: 0, mc: 0, pk: 0, tr: 0, sb: 0, sbw: 0 });
 const R = (() => {
   const KEY = 'ghoul999:records', BAK = KEY + ':bak', APP = 'ghoul999', MID = 'ghoul999';
   const DAYS_KEEP = 180, HIST_MAX = 200, PTS_MAX = 400;
@@ -73,8 +73,8 @@ const R = (() => {
       if (!L.months[k.m]) L.months[k.m] = blank();
       return [L.all, L.days[k.d], L.months[k.m]];
     },
-    add(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = (b[f] || 0) + v); if (!SOLO) { const u = this.unitDay(); u[f] = (u[f] || 0) + v; } },
-    max(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = Math.max(b[f] || 0, v)); },
+    add(f, v) { if (testMode) return; this.buckets().forEach(b => { b[f] = (b[f] || 0) + v; if (f === 'profit') { b.pk = Math.max(b.pk || 0, b.profit); b.tr = Math.min(b.tr || 0, b.profit); } }); if (!SOLO) { const u = this.unitDay(); u[f] = (u[f] || 0) + v; } },
+    max(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = Math.max(b[f] || 0, v)); if (!SOLO) { const u = this.unitDay(); u[f] = Math.max(u[f] || 0, v); } },
     stat(bucket, id, hit) { if (testMode) return; const s = this.data.stats[bucket], e = s[id] || (s[id] = [0, 0]); e[0]++; if (hit) e[1]++; },
     // 今日のこの台（台番号ごと。回転率は台ごとに違うため）
     unitDay() { const d = this.dayOf(), U = this.data.units; if (U.day !== d) { U.day = d; U.u = {}; } const no = KA.unit; return U.u[no] || (U.u[no] = blank()); },
@@ -104,15 +104,13 @@ const R = (() => {
   };
 
   // =======================================================================
-  // 画面：今日のこの台・大当たり履歴・マイデータ・ランキング・称号
+  // 画面：マイデータ・ランキング・称号
   // =======================================================================
   const MY = { per: 'd', rank: {} };
   const LAB = { d: '今日', y: '昨日', m: '今月', pm: '先月', a: '通算' };
   const f0 = (n) => Math.round(n || 0).toLocaleString();
-  const cls = (n) => n > 0 ? 'ka-pos' : n < 0 ? 'ka-neg' : '';
   const hitsOf = (b) => (b.hits || 0) + (b.charges || 0);
-  const rot = (b) => b.used >= 250 ? (b.spins / (b.used / 250)).toFixed(1) : '-';
-  const tile = (k, v) => `<div class="ka-dt"><i>${k}</i><b>${v}</b></div>`;
+  const tile = (k, v, c) => `<div class="dc"><i>${k}</i><b class="num ${c || ''}">${v}</b></div>`;
   const wrap = (h) => `<div class="ka-wrap ka-th-${MID}">${h}</div>`;
   const yest = () => jstKey(Date.now() - 864e5).d;
   const prevM = () => { const m = jstKey().m; let y = +m.slice(0, 4), x = +m.slice(4) - 1; if (!x) { x = 12; y--; } return `${y}${pad(x)}`; };
@@ -120,15 +118,6 @@ const R = (() => {
   const bucketOf = (per) => { const L = api.data.life, k = keyOf(per); return per === 'a' ? L.all : per === 'd' || per === 'y' ? L.days[k] : L.months[k]; };
   const boardOf = (per) => `/${MID}/bal/${per === 'a' ? 'all' : (per === 'd' || per === 'y' ? 'day/' : 'month/') + keyOf(per)}`;
 
-  api.unitHtml = () => {
-    const b = api.unitDay();
-    return wrap(`<div class="ka-h">今日の ${KA.unit}番台（あなたが打った分）</div><div class="ka-dts" style="margin:6px 0 10px">${tile('回転率', rot(b) + (rot(b) === '-' ? '' : '回/1k'))}${tile('総回転', f0(b.spins) + '回転')}${tile('大当たり', `${f0(hitsOf(b))}回（うちCHARGE ${f0(b.charges)}）`)}${tile('今のハマり', f0(G.cur) + '回転')}</div>`);
-  };
-  const KIND = { rush: 'RUSH', up: 'CHARGE→RUSH', b3000: 'BONUS', charge: 'CHARGE' };
-  api.histHtml = () => {
-    const H = api.data.hist.slice(0, 100), hm = (t) => { const d = new Date(t + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${pad(d.getUTCMinutes())}`; };
-    return `<h3>大当たり履歴（直近100回）</h3>` + (H.length ? `<table class="t"><tr><th>時刻</th><th>台</th><th>回転</th><th>種類</th><th>連</th><th>出玉</th></tr>${H.map(h => `<tr><td>${hm(+h.at || 0)}</td><td>${+h.no || ''}</td><td>${f0(h.spin)}</td><td>${KIND[h.kind] || ''}</td><td>${h.chains ? +h.chains : '-'}</td><td>${f0(h.total)}</td></tr>`).join('')}</table>` : '<p class="dim">まだ大当たりがありません</p>');
-  };
   async function loadRank(per, cb) {
     const path = boardOf(per), c = MY.rank[path]; if (c && Date.now() - c.t < 30000) return;
     MY.rank[path] = { t: Date.now(), txt: (c && c.txt) || '' };
@@ -145,21 +134,42 @@ const R = (() => {
     let t = per === 'a' ? b.profit - ks.reduce((s, k) => s + L.days[k].profit, 0) : 0;       // 残っている日より前の分を最初に足す
     return KA.cumChart(ks.map(k => ({ k, day: Math.round(L.days[k].profit), cum: Math.round(t += L.days[k].profit) })), LAB[per] + 'の収支推移', 'その日');
   }
+  // 引き（運）：打った回転数から見込める出玉と、実際に出た出玉の差。σ は1回転あたりのばらつきから
+  const LUCK = (() => {
+    const S = GSpec.SPEC, T = GSpec.THEORY, P = S.PAY, K = T.KEEP, L = S.LOOP, eh = T.RUSH_HIT_AVG;
+    const vh = P.UP3000 * P.UP3000 * L / (1 - L) ** 2, vr = K / (1 - K) * vh + K / (1 - K) ** 2 * eh * eh, r2 = vr + T.RUSH_AVG ** 2;
+    const ev = S.ZORO * (S.JUDGE_OK * T.RUSH_AVG + (1 - S.JUDGE_OK) * P.BONUS3000) + S.CHARGE * (S.CHARGE_UP * T.RUSH_AVG + (1 - S.CHARGE_UP) * P.CHARGE);
+    const e2 = S.ZORO * (S.JUDGE_OK * r2 + (1 - S.JUDGE_OK) * P.BONUS3000 ** 2) + S.CHARGE * (S.CHARGE_UP * r2 + (1 - S.CHARGE_UP) * P.CHARGE ** 2);
+    return { ev, sig: Math.sqrt(e2 - ev * ev), yen: S.NET * S.YEN_PER_BALL };
+  })();
+  function luckTile(b) {
+    if (b.spins < 300) return tile('引き（運）', '300回転から出ます', 'c-mute');
+    const d = b.disp - b.spins * LUCK.ev, z = d / (LUCK.sig * Math.sqrt(b.spins)), w = z >= 2 ? '絶好調' : z >= 1 ? '好調' : z > -1 ? 'ふつう' : z > -2 ? '不調' : '超不調';
+    return tile('引き（運）', `${KA.yen(d * LUCK.yen)}（${z >= 0 ? '+' : '−'}${Math.abs(z).toFixed(1)}σ・${w}）`, d >= 0 ? 'pos' : 'neg');
+  }
+  const titleOf = () => { const a = api.data.life.all, t = TITLES.filter(([n]) => a.rushes > 0 && a.maxTotal >= n).pop(); return t ? t[1] : 'なし'; };
+  // マイデータ（リゼロの「マイデータ」と同じ並び）
   api.mountMy = (root) => {
-    KA.injectCSS(); const per = MY.per, b = bucketOf(per), L = api.data.life, rk = (MY.rank[boardOf(per)] || {}).txt;
-    const seg = `<div class="ka-pills">${Object.keys(LAB).map(k => `<button data-myper="${k}" class="${k === per ? 'on' : ''}">${LAB[k]}</button>`).join('')}</div>`;
+    KA.injectCSS(); const per = MY.per, b = bucketOf(per), rk = (MY.rank[boardOf(per)] || {}).txt, bd = GSpec.SPEC.BORDER;
+    const seg = `<div class="mySeg">${Object.keys(LAB).map(k => `<button data-myper="${k}" class="${k === per ? 'on' : ''}">${LAB[k]}</button>`).join('')}</div>`;
     let h = `<div class="ka-empty">${LAB[per]}の記録はまだありません</div>`;
     if (b && b.spins > 0) {
-      const n = hitsOf(b);
-      h = `<div class="ka-card"><div class="ka-lbl">${LAB[per]}の収支（等価換算）${rk ? `　順位 <b class="ka-h">${rk}</b>` : ''}</div><div class="ka-big ${cls(b.profit)}">${KA.yen(b.profit)}</div></div>${chartOf(per, b)}
-<div class="ka-dts" style="margin-top:6px">${[tile('総回転', f0(b.spins) + '回転'), tile('初当たり', `${f0(n)}回（${n ? '1/' + (b.spins / n).toFixed(0) : '-'}）`), tile('図柄揃い／CHARGE', `${f0(b.hits)}／${f0(b.charges)}`), tile('RUSH', `${f0(b.rushes)}回（${n ? Math.round(b.rushes / n * 100) : 0}%）`),
-        tile('総獲得出玉', f0(b.disp) + '発'), tile('最高TOTAL', f0(b.maxTotal) + '発'), tile('平均TOTAL', b.rushes ? f0(b.rushDisp / b.rushes) + '発' : '-'), tile('最大連チャン', b.mc ? b.mc + '連' : '-'), tile('平均連チャン', b.rushes ? ((b.rushHits + b.rushes) / b.rushes).toFixed(1) + '連' : '-'), tile('上乗せ', f0(b.loops) + '回'),
-        tile('実測回転率', rot(b)), tile('最大ハマり', f0(b.maxHama) + '回転'), tile('平均ハマり', n ? f0(b.spins / n) + '回転' : '-'), tile('投資', f0(b.invest) + '円')].join('')}</div>`;
+      const n = hitsOf(b), r = b.used >= 250 ? b.spins / (b.used / 250) : 0, rc = r >= bd ? 'pos' : 'neg', pn = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+      h = `<div class="myTop"><div><i>${LAB[per]}の収支（等価換算）</i><b class="num ${pn(b.profit)}">${KA.yen(b.profit)}</b><i>投資 ${f0(b.invest)}円</i></div>${rk ? `<div class="r"><i>ランキング</i><em>${rk}</em></div>` : ''}</div>
+${chartOf(per, b)}<div class="dgrid" style="margin-top:6px">${[
+        tile('総回転', f0(b.spins) + '回'), tile('初当たり', `${f0(n)}回 (${n ? '1/' + (b.spins / n).toFixed(1) : '-'})`),
+        tile('図柄揃い', f0(b.hits) + '回'), tile('喰種CHARGE', f0(b.charges) + '回'),
+        tile('RUSH回数', f0(b.rushes) + '回'), tile('総獲得出玉', f0(b.disp) + '個'),
+        tile('最高出玉', f0(b.maxTotal) + '個', 'c-gold'), tile('上乗せ回数', f0(b.loops) + '回'),
+        tile('最大連チャン', b.mc ? b.mc + '連' : '—', 'c-vio'), tile('平均連チャン', b.rushes ? ((b.rushHits + b.rushes) / b.rushes).toFixed(1) + '連' : '—'),
+        tile('最大ハマり', b.maxHama ? f0(b.maxHama) + '回転' : '-'), tile('平均ハマり', n ? f0(b.spins / n) + '回転' : '-'),
+        tile('実測回転率', r ? r.toFixed(1) + '回/1k' : '-', r ? rc : ''), tile('ボーダー差', r ? `${r >= bd ? '+' : '−'}${Math.abs(r - bd).toFixed(1)}` : '-', r ? rc : ''),
+        tile('瞬間最高', KA.yen(b.pk || 0), 'pos'), tile('瞬間最低', KA.yen(b.tr || 0), 'neg'),
+        `<div class="dwide">${luckTile(b)}</div>`].join('')}</div>`;
     }
-    const days = Object.keys(L.days).sort().reverse().filter(k => L.days[k].spins > 0).slice(0, 14);
-    h += `<div class="ka-h" style="margin-top:12px">日別の収支（直近14日）</div>` + (days.length ? `<table class="ka-tbl">${days.map(k => { const d = L.days[k]; return `<tr><td>${+k.slice(4, 6)}/${+k.slice(6)}</td><td class="r ka-dim">${f0(d.spins)}回転・RUSH ${d.rushes}</td><td class="r ${cls(d.profit)}">${KA.yen(d.profit)}</td></tr>`; }).join('')}</table>` : '<div class="ka-note">まだ記録がありません</div>');
-    root.innerHTML = wrap(seg + h + '<div class="ka-note">収支は等価（1発4円）換算です。テスト中の分は入りません。</div>');
+    root.innerHTML = wrap(`<div class="set myBox"><h4>💰 マイデータ</h4>${seg}${h}<div class="myT">🎖 称号：<b>${titleOf()}</b><button data-myt>称号タブを見る</button></div><p class="dim">収支は等価（1発4円）換算です。テストモードは入りません。</p></div>`);
     root.querySelectorAll('[data-myper]').forEach(x => x.onclick = () => { MY.per = x.dataset.myper; api.mountMy(root); });
+    root.querySelector('[data-myt]').onclick = () => { curTab = 'titles'; renderTab(); };
     loadRank(per, () => { if (root.isConnected && MY.per === per && root.querySelector('[data-myper]')) api.mountMy(root); });
   };
   api.mountRank = (root) => { root.innerHTML = wrap('<div class="gRk"></div>'); KA.renderRanking(root.querySelector('.gRk'), { machine: MID }); };

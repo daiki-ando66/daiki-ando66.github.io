@@ -37,7 +37,7 @@ const Hall = (() => {
   }
   function attach() { G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0; KA.wallet.resetRef(0); lastSp = R.data.life.all.spins; }
   function reattach() { if (!on || !ready || testMode) return; if (R.data.G) Object.assign(G, R.data.G); attach(); loadHist(); drawAll(); }
-  const ZERO = () => ({ spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, sday: R.dayOf() });
+  const ZERO = () => ({ spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() });
   function sessionDay() { if (testMode || G.sday === R.dayOf()) return; Object.assign(G, ZERO()); newDayRate(); R.flush(); try { drawAll(); } catch (e) {} }
   function onDayEnd() {                       // 日付が変わった：財布は共通部品が精算済み
     hold = true;
@@ -82,6 +82,7 @@ const Hall = (() => {
   function entryOf(b, kind) {
     const spins = n0(b.spins), o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(hitsOf(b), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: n0(b.maxTotal), n6000: n0(b.loops), wed: 0, maxHama: n0(b.maxHama), ts: Date.now() };
     if (b.used >= 500 && spins >= 30) o.rot = Math.min(100, Math.round(spins / (b.used / 250) * 100) / 100);
+    if (b.pk > 0) o.pk = n0(b.pk); if (b.tr < 0) o.tr = n0(b.tr);
     if (b.mc > 0) o.mc = Math.min(n0(b.mc), 3000);
     const t = trendOf(kind); if (t) o.trend = t;
     return o;
@@ -116,9 +117,9 @@ const Hall = (() => {
   function mountUI() {
     const st = document.createElement('style');
     // 先バレオートの場所に 🏠 ホール を置く（狭いので先バレオートは出さない）。RUSH中はホールに戻れないので隠す
-    st.textContent = 'body.hall .tabs button{flex:0 0 calc(25% - 3px)} body.hall #bSb,body.hall.rushCtl #bHomeD{display:none} body.hall #bHomeD{grid-column:auto;height:44px !important;background:linear-gradient(180deg,#4b2a86,#24123a)} body.hall:not(.tunlock):not(.testing) #testSet{display:none} body.tunlock #hTestGate,body.testing #hTestGate{display:none} .hBtns{display:flex;flex-wrap:wrap;gap:6px} .hBtns button{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1d0f2c;font-size:12px} .hIn{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#0b0610;color:var(--ink);font-size:16px} #hNew{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;padding:9px 16px;border-radius:99px;border:1px solid #fff;background:#e11d48;font-size:13px;font-weight:900;white-space:nowrap}';
+    st.textContent = 'body.hall #bSb,body.hall.rushCtl #bHomeD{display:none} body.hall #bHomeD{grid-column:auto;height:44px !important;background:linear-gradient(180deg,#4b2a86,#24123a)} body.hall:not(.tunlock):not(.testing) #testSet{display:none} body.tunlock #hTestGate,body.testing #hTestGate{display:none} .hBtns{display:flex;flex-wrap:wrap;gap:6px} .hBtns button{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1d0f2c;font-size:12px} .hIn{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#0b0610;color:var(--ink);font-size:16px} #hNew{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;padding:9px 16px;border-radius:99px;border:1px solid #fff;background:#e11d48;font-size:13px;font-weight:900;white-space:nowrap}';
     document.head.appendChild(st); document.body.classList.add('hall');
-    $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my">マイデータ</button><button data-t="rank">ランキング</button><button data-t="titles">称号</button>');
+    $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my">💰 マイデータ</button><button data-t="rank">🏆 ランキング</button><button data-t="titles">🎖 称号</button>');
     $('tabHall').style.display = '';
     const test = $('testSet').closest('.set');
     test.insertAdjacentHTML('beforebegin', `<div class="set"><h4>👤 名前・ランキング</h4><div class="hBtns"><input id="hName" class="hIn" maxlength="10" placeholder="名前（10文字まで）"><button id="hNameOk">決定</button></div><label style="display:block;margin-top:8px;font-size:12px"><input type="checkbox" id="hOnline"> ランキングに参加する</label></div>
