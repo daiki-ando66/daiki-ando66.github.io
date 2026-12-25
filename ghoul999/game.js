@@ -8,9 +8,11 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.8b';
+const APP_VERSION = 'g2.8b-h4';
+const CHANGELOG = [
+  { v: 'g2.8b', d: '2026-12-25', items: ['グール999 が開店しました'] }
+];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
-const KEY = 'ghoul999:records';
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
 const yen = (v) => `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(Math.round(v)).toLocaleString()}`;
@@ -19,36 +21,10 @@ const pad = (n) => String(n).padStart(2, '0');
 function jstKey(t) { const d = new Date((t == null ? Date.now() : t) + 9 * 3600e3); return { d: `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`, m: `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}` }; }
 const S = (fn, ...a) => { try { if (typeof LySound !== 'undefined') LySound[fn](...a); } catch (e) {} };   // 効果音（無くても動く）
 
-// ---- 記録（g0.1 と同じ） ----
-const blank = () => ({ spins: 0, hits: 0, charges: 0, rushes: 0, invest: 0, profit: 0, maxTotal: 0, maxHama: 0, used: 0 });
-const SOLO = true;   // ホールとつながない・記録を残さない（設定だけ覚える）。正式に出す時に false
-const R = {
-  data: null,
-  load() {
-    let d = null; try { d = JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) {}
-    if (SOLO) d = d ? { set: d.set } : null;            // 記録は読まない（設定だけ）
-    d = d || {};
-    d.life = d.life || {}; d.life.all = Object.assign(blank(), d.life.all); d.life.days = d.life.days || {}; d.life.months = d.life.months || {};
-    d.stats = d.stats || {}; d.stats.play = d.stats.play || {}; d.stats.sim = d.stats.sim || {}; d.stats.simSpins = d.stats.simSpins || 0;
-    d.set = Object.assign({ auto: false, speed: 1, autoPush: false }, d.set);
-    d.G = d.G || null;
-    this.data = d;
-  },
-  flush() { if (SOLO) { try { localStorage.setItem(KEY, JSON.stringify({ set: this.data.set })); } catch (e) {} return; } if (testMode) return; try { this.data.G = G; this.data.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(this.data)); } catch (e) {} },
-  dayOf: () => jstKey().d,
-  buckets() {
-    const k = jstKey(), L = this.data.life;
-    L.days[k.d] = Object.assign(blank(), L.days[k.d]); L.months[k.m] = Object.assign(blank(), L.months[k.m]);
-    const ks = Object.keys(L.days).sort(); while (ks.length > 60) delete L.days[ks.shift()];
-    return [L.all, L.days[k.d], L.months[k.m]];
-  },
-  add(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = (b[f] || 0) + v); },
-  max(f, v) { if (testMode) return; this.buckets().forEach(b => b[f] = Math.max(b[f] || 0, v)); },
-  stat(bucket, id, hit) { if (testMode) return; const s = this.data.stats[bucket], e = s[id] || (s[id] = [0, 0]); e[0]++; if (hit) e[1]++; }
-};
+// 記録（R・SOLO・blank）は records.js
 
 // ---- 台の状態 ----
-let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, used: 0, sday: '', dayOut: 0, outDay: '' };
+let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, used: 0, sb: 0, sbw: 0, sday: '', dayOut: 0, outDay: '' };
 let phase = 'NORMAL';           // NORMAL / BONUS / RUSH / RESULT / END
 let testMode = false;
 let resultClose = false;
@@ -201,9 +177,9 @@ function drawHolds() {
   h.innerHTML = s;
 }
 const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);
-// ---- 大当たり履歴・差玉グラフ（今は記録しない：この画面を開いている間だけ） ----
+// ---- 大当たり履歴・差玉グラフ（準備中は、この画面を開いている間だけ。開店後は履歴を records.js が残す） ----
 const HIST = [], PTS = [0]; let ptSpin = 0, hitSpin = 0;
-function addHist(kind, total, chains) { HIST.unshift({ spin: hitSpin, kind, total, chains, at: Date.now() }); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
+function addHist(kind, total, chains) { const h = { spin: hitSpin, kind, total, chains, at: Date.now() }; HIST.unshift(h); R.pushHist(h); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
 function drawHist() {
   const el = $('histMini'); if (!el) return;
   if (!HIST.length) { el.innerHTML = '<div class="empty">まだ大当たりがありません</div>'; return; }
@@ -257,7 +233,7 @@ function drawAll() { drawStats(); drawHolds(); if (curTab === 'data' && $('mData
 function pay(disp) {
   const gain = Math.round(disp * SPEC.NET);
   G.balls += gain; G.dayOut += disp;
-  R.add('profit', gain * SPEC.YEN_PER_BALL);
+  R.add('profit', gain * SPEC.YEN_PER_BALL); R.add('disp', disp);
 }
 function spend(cost) {
   costAcc += cost; cost = Math.floor(costAcc); costAcc -= cost;
@@ -281,11 +257,12 @@ function drawSpin() {
   if (s.drop == null) s.drop = decideDrop(s);
   if (s.dropSnd === undefined) s.dropSnd = dropSound(s);
   if (s.tease === undefined) s.tease = decideTease(s);
-  if (s.drop) R.stat('play', 'drop_' + dropCustom(), hit);
+  if (s.drop) R.stat('play', 'drop_p50', hit);
   if (s.tease) R.stat('play', 'tz_' + s.tease, s.drop);         // 前ぶれの「当たり」は手が落ちたかどうか
   if (s.dropSnd === 'hi') R.stat('play', 'snd_hi', hit);
   if (s.dropSnd === 'lo') R.stat('play', 'snd_lo', hit);
-  if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) R.stat('play', 'suri', s.rush);   // すり抜け（手が落ちない図柄揃い）→ RUSH
+  if (s.drop) { G.sb++; R.add('sb', 1); if (hit) { G.sbw++; R.add('sbw', 1); } }   // 先バレ勝率＝手が落ちた回数のうち図柄揃いになった回数（理論値50%）
+  if (hit && !s.drop) R.stat('play', 'suri', s.rush);   // すり抜け（手が落ちない図柄揃い）→ RUSH
   return s;
 }
 // ---- 先役物落下（保留入賞時＝玉が入った瞬間に手が落ちる）。実機の「通常時 先役物落下カスタム」 ----
@@ -294,18 +271,14 @@ function drawSpin() {
 //     → RUSH なしの図柄揃いは必ず落ちる、RUSH ありは 94% で落ちる（0.5×100% + 0.5×94% = 97%）
 //   ハズレで落ちる割合は「信頼度が解析の値になる」ように逆算する
 //   喰種CHARGE では落とさない。見せ方だけの抽選なので、当たる確率・RUSH・出玉は変わらない
-const DROP_CUSTOM = { off: { name: 'OFF' }, p25: { name: '25%', r: 0.25 }, p50: { name: '50%', r: 0.50 }, p99: { name: '99%', r: 0.99 }, ex: { name: 'EX', r: 1, ex: 1 } };
+const DROP_R = 0.50;                                // 信頼度は50%に固定（作者の決め。カスタムは無くした）
 const DROP_SHARE = 0.97, SURI_RUSH = 0.06;          // 図柄揃いで落ちる割合／RUSH の当たりで落ちない割合
-const dropCustom = () => (DROP_CUSTOM[R.data.set.drop] ? R.data.set.drop : 'p50');
 function decideDrop(s) {
-  const c = DROP_CUSTOM[dropCustom()];
-  if (!c.r || s.k === 'charge') return false;
-  if (c.ex) return s.k === 'zoro' && !!s.rush && rnd() >= SURI_RUSH;
+  if (s.k === 'charge') return false;
   if (s.k === 'zoro') return !s.rush || rnd() >= SURI_RUSH;
-  return rnd() < SPEC.ZORO * DROP_SHARE * (1 - c.r) / c.r / (1 - SPEC.ZORO - SPEC.CHARGE);
+  return rnd() < SPEC.ZORO * DROP_SHARE * (1 - DROP_R) / DROP_R / (1 - SPEC.ZORO - SPEC.CHARGE);
 }
-// 1回転あたり手が落ちる確率（カスタムごと）
-function dropRate() { const c = DROP_CUSTOM[dropCustom()]; if (!c.r) return 0; return c.ex ? SPEC.ZORO * 0.5 * (1 - SURI_RUSH) : SPEC.ZORO * DROP_SHARE / c.r; }
+const dropRate = () => SPEC.ZORO * DROP_SHARE / DROP_R;   // 1回転あたり手が落ちる確率（約1/515）
 // ---- 落下音（g1.1）：低音＝図柄揃いだけ（濃厚）、高音＝信頼度 約75%（推定）、ほかは通常のガシャーン ----
 const SND_LO = 0.25, SND_HI = 0.25, R_HI = 0.75;
 function dropSound(s) {
@@ -837,7 +810,8 @@ function drawRushBox() {
   $('rushLeft').parentNode.classList.toggle('last', RS.left === 0);
 }
 async function spinRush(s) {
-  spinning = true; G.spins++; R.add('spins', 1);
+  spinning = true; R.add('rushSpins', 1);   // RUSH の回転は総回転・回転率に入れない（リゼロ・リコリコと同じ）
+ 
   if (!s.hit && s.reach && (s.digits[0] === 7 || s.digits[0] === 3)) { const P = [1, 2, 4, 5, 6, 8], d = P[Math.floor(rnd() * P.length)]; s.digits = [d, d === 1 ? 2 : 1, d]; }   // RUSH の 3・7 テンパイは大当り濃厚（解析）。ハズレでは出さない
   if (!s.hit && !s.reach && s.digits[2] === s.digits[0]) s.digits = [s.digits[0], s.digits[1], s.digits[0] % 8 + 1 === s.digits[1] ? (s.digits[0] + 1) % 8 + 1 : s.digits[0] % 8 + 1];   // リーチでないのに左右がそろって見えないように
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
@@ -1000,23 +974,29 @@ let curTab = 'data', simBucket = 'play';
 function renderTab() {
   const p = $('pane');
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === curTab));
-  if (curTab === 'data') p.innerHTML = paneData();
-  else if (curTab === 'enshutsu') p.innerHTML = paneEnshutsu();
-  else if (curTab === 'calc') { p.innerHTML = paneCalc(); calcDraw(); }
-  else if (curTab === 'spec') p.innerHTML = paneSpec();
+  if (curTab === 'data') { const o = p.querySelector('details.dlog'), was = !!(o && o.open), y = was ? o.querySelector('.dlogB').scrollTop : 0; p.innerHTML = paneData(); if (was) { const n = p.querySelector('details.dlog'); n.open = true; n.querySelector('.dlogB').scrollTop = y; } }   // 回している間に描き直しても、開いた履歴は閉じない
+  else if (typeof Hall !== 'undefined' && Hall.pane(curTab, p)) return;
   else if (curTab === 'hall' && window.KA && KA.unit) { p.innerHTML = '<div id="kaPane"></div>'; KA.mountHallPane($('kaPane')); }
 }
+// 直近（リゼロの「直近」と同じ並び）。開店中は「今日のこの台」、準備中・テスト中は座ってからの数字
+const dcard = (label, v, c) => `<div class="dc"><i>${label}</i><b class="num ${c || ''}">${v}</b></div>`;
 function paneData() {
-  const L = R.data.life, k = jstKey(), d = Object.assign(blank(), L.days[k.d]), a = L.all;
-  const rot = (b) => b.used > 0 ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) : '-';
-  const row = (t, b) => `<tr><td>${t}</td><td>${fmt(b.spins)}</td><td>${fmt(b.hits)}${b.charges ? `<span class="dim">＋C${fmt(b.charges)}</span>` : ''}</td><td>${fmt(b.rushes)}</td><td>${rot(b)}</td><td class="${b.profit > 0 ? 'pos' : b.profit < 0 ? 'neg' : ''}">${yen(b.profit)}</td></tr>`;
-  return `<h3>この台（今日・座ってから）</h3>
-<table class="t"><tr><th></th><th>回転</th><th>初当り</th><th>RUSH</th><th>最大出玉</th><th>ハマり</th></tr>
-<tr><td>今</td><td>${fmt(G.spins)}</td><td>${fmt(G.hits)}</td><td>${fmt(G.rushes)}</td><td>${fmt(G.maxOne)}</td><td>${fmt(G.cur)}</td></tr></table>
-<h3>記録</h3>
-<table class="t"><tr><th></th><th>回転</th><th>図柄揃い</th><th>RUSH</th><th>回転率</th><th>収支(円)</th></tr>${row('今日', d)}${row('通算', a)}</table>
-<p class="dim">図柄揃いの横の「C」は喰種CHARGEの回数。回転率は1,000円あたりの実測。最高RUSH出玉 ${fmt(a.maxTotal)}個・最大ハマり ${fmt(a.maxHama)}回転</p>`;
+  const live = SOLO || testMode, u = live ? null : R.unitDay();
+  const b = live ? { spins: G.spins, n: G.hits, rushes: G.rushes, sb: G.sb, sbw: G.sbw, mc: G.maxChain, top: G.maxOne, used: G.used, invest: G.invest, profit: sessionDiff() * SPEC.YEN_PER_BALL }
+    : { spins: u.spins, n: u.hits + u.charges, rushes: u.rushes, sb: u.sb, sbw: u.sbw, mc: u.mc, top: u.maxTotal, used: u.used, invest: u.invest, profit: u.profit };
+  const diff = Math.round(b.profit / SPEC.YEN_PER_BALL), sign = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+  const H = (live ? HIST : R.data.hist.filter(h => +h.no === KA.unit)).slice(0, 50), hm = (t) => { const d = new Date((+t || 0) + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${pad(d.getUTCMinutes())}`; };
+  return `<p class="dim dcap">${live ? 'この台に座ってからの実戦データ' : `今日の${KA.unit}番台（自分が打った分）`}</p>
+<div class="dgrid">${dcard('総回転', fmt(b.spins))}${dcard('初当たり（実測確率）', `${fmt(b.n)}回 (${b.n ? '1/' + (b.spins / b.n).toFixed(1) : '-'})`, 'c-gold')}
+${dcard('RUSH突入（突入率）', `${fmt(b.rushes)}回 (${b.n ? pct(b.rushes / b.n) : '-'})`, 'c-pink')}${dcard('先バレ勝率（手の落下）', `${fmt(b.sbw)}/${fmt(b.sb)} (${b.sb ? pct(b.sbw / b.sb) : '-'})`, 'c-gold')}
+${dcard('最大連チャン', b.mc ? fmt(b.mc) + '連' : '-', 'c-vio')}${dcard('最大一撃（払出）', fmt(b.top || 0) + '個', 'c-gold')}
+${dcard('今のハマり', fmt(G.cur) + '回転')}${dcard('実測回転率', b.used >= SPEC.BALLS_PER_1K ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) + '回/1k' : '-', 'c-cyan')}
+${dcard('総投資', fmt(b.invest) + '円', 'neg')}${dcard('差玉', (diff > 0 ? '+' : '') + fmt(diff) + '発', sign(diff))}
+<div class="dwide">${dcard('収支（換金）', yen(b.profit) + '円', 'big ' + sign(b.profit))}</div></div>
+<p class="dim">初当たりは図柄揃いと喰種CHARGEの合計です。先バレ勝率は、手が落ちて図柄揃いになった割合です（理論値50%）。</p>
+<details class="dlog"><summary>📜 実戦履歴ログ（タップで開く）</summary><div class="dlogB">${H.length ? `<table class="t"><tr><th>時刻</th><th>回転</th><th>種別</th><th>結果・出玉</th></tr>${H.map(h => `<tr><td>${hm(h.at)}</td><td>${fmt(h.spin)}</td><td>${{ rush: 'RUSH', up: 'CHARGE→RUSH', b3000: 'BONUS', charge: 'CHARGE' }[h.kind] || ''}</td><td>${h.chains ? +h.chains + '連 ' : ''}<b>${fmt(h.total)}個</b></td></tr>`).join('')}</table>` : '<p class="dim">まだ大当たりがありません</p>'}</div></details>`;
 }
+function drawEns() { $('ensPane').innerHTML = paneEnshutsu(); }     // 演出の信頼度（📖 遊び方から開く）
 function paneEnshutsu() {
   const st = R.data.stats[simBucket];
   const head = `<div class="row"><button data-b="play" class="${simBucket === 'play' ? 'on' : ''}">実戦の記録</button><button data-b="sim" class="${simBucket === 'sim' ? 'on' : ''}">高速シミュ</button></div>`;
@@ -1029,7 +1009,7 @@ function paneEnshutsu() {
   let s = head + simCtl;
   GSpec.GROUPS.forEach(g => {
     s += `<h3>${g.title}</h3><table class="t"><tr><th>演出</th><th>出た</th><th>当り</th><th>実測</th><th>解析</th></tr>${g.list.map(tr).join('')}`;
-    if (g.id === 'yokoku') Object.keys(DROP_CUSTOM).filter(k => DROP_CUSTOM[k].r).forEach(k => { const c = DROP_CUSTOM[k]; s += tr({ id: 'drop_' + k, name: `先役物落下（${c.name}）`, r: c.r, note: c.ex ? 'RUSH突入濃厚' : '' }); }); if (g.id === 'yokoku') { s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' }); s += tr({ id: 'snd_hi', name: '落下音・高音', r: R_HI, note: '推定' }); s += tr({ id: 'snd_lo', name: '落下音・低音', r: 1, note: '当たり濃厚' }); for (const k in TEASE) s += tr({ id: 'tz_' + k, name: `前ぶれ：${TEASE[k].name}（→ 手が落ちる）`, r: TEASE[k].r, note: k === 'twitch' ? '前作の値' : '' }); }
+    if (g.id === 'yokoku') s += tr({ id: 'drop_p50', name: '先役物落下（先バレ）', r: DROP_R }); if (g.id === 'yokoku') { s += tr({ id: 'suri', name: 'すり抜け（手が落ちない図柄揃い）→ RUSH', r: 1, note: 'RUSH確定' }); s += tr({ id: 'snd_hi', name: '落下音・高音', r: R_HI, note: '推定' }); s += tr({ id: 'snd_lo', name: '落下音・低音', r: 1, note: '当たり濃厚' }); for (const k in TEASE) s += tr({ id: 'tz_' + k, name: `前ぶれ：${TEASE[k].name}（→ 手が落ちる）`, r: TEASE[k].r, note: k === 'twitch' ? '前作の値' : '' }); }
     if (g.id === 'reach') s += tr({ id: 't7', name: '7テンパイ', r: 1, note: 'RUSH当り濃厚' });
     if (g.id === 'reach') s += tr({ id: 'dev', name: '発展演出（開眼）', r: 1, note: '当たりのみ' });
     if (g.id === 'rreach') { s += tr({ id: 'r_mamoru_p', name: '守りたい（紫）', r: null }); s += tr({ id: 'r_mamoru_g', name: '守りたい（金）', r: null }); s += tr({ id: 'r_aori', name: '赫眼あおり', r: AORI_R }); s += tr({ id: 'r_aori_ok', name: '赫眼あおり（成功）', r: 0.70 }); s += tr({ id: 'r_aori_ng', name: '赫眼あおり（失敗）', r: 0.46 }); s += tr({ id: 'r_revive', name: '終わりかと思いきや手が落ちる（LAST）', r: 1 }); s += tr({ id: 'r_scream', name: '月山絶叫（月山絶叫モード）', r: TSUKI_R }); }
@@ -1050,73 +1030,16 @@ function runSim(n) {
     const m = Math.min(CH, n - done);
     for (let i = 0; i < m; i++) {
       const s = GSpec.drawNormal(rnd), hit = s.k === 'zoro';
-      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); s.dropSnd = dropSound(s); s.tease = decideTease(s); if (s.drop) add('drop_' + dropCustom(), hit); if (s.tease) add('tz_' + s.tease, s.drop); if (s.dropSnd === 'hi') add('snd_hi', hit); if (s.dropSnd === 'lo') add('snd_lo', hit); if (hit && !s.drop && DROP_CUSTOM[dropCustom()].r) add('suri', s.rush);
+      if (s.hold) add(s.hold, hit); for (const y of s.yokoku) add(y, hit); if (s.reach) add(s.reach, hit); if (s.tenpai === 7) add('t7', hit); s.drop = decideDrop(s); s.dropSnd = dropSound(s); s.tease = decideTease(s); if (s.drop) add('drop_p50', hit); if (s.tease) add('tz_' + s.tease, s.drop); if (s.dropSnd === 'hi') add('snd_hi', hit); if (s.dropSnd === 'lo') add('snd_lo', hit); if (hit && !s.drop) add('suri', s.rush);
       if (hit) { add(s.judge.op, s.rush); if (s.judge.prem) add(s.judge.prem, s.rush); }
       if (s.k === 'charge') add('c_up', s.up);
       if (i % 7 === 0) { const r = GSpec.drawRush(rnd); if (r.hold) add(r.hold, r.hit); if (r.reach) add(r.reach, r.hit); if (r.hit) add('loop', GSpec.drawRushPay(rnd).loops > 0); const pl = rushPlan(r); if (pl.scream) add('r_scream', r.hit); if (pl.aori) { add('r_aori', r.hit); add('r_aori_' + pl.aori, r.hit); } }
     }
     done += m; R.data.stats.simSpins += m;
     const bar = $('simBar'); if (bar) bar.style.width = pct(done / n, 0);
-    if (done < n) setTimeout(step, 0); else { simRunning = false; R.flush(); if (curTab === 'enshutsu') renderTab(); }
+    if (done < n) setTimeout(step, 0); else { simRunning = false; R.flush(); drawEns(); }
   };
   step();
-}
-
-// ---- 投資の試算 ----
-let calcRate = 30, calcRes = null;
-function paneCalc() {
-  return `<h3>いくら使うと、どのくらい当たる？（理論値）</h3>
-<div class="row">1,000円あたり <input id="calcRate" type="number" step="0.5" min="15" max="50" value="${calcRate}"> 回転</div>
-<div id="calcTbl"></div>
-<h3>1,000人に打たせてみる（シミュ）</h3>
-<div class="row">予算 <select id="calcBudget">${[10000, 20000, 30000, 50000, 100000].map(v => `<option value="${v}">${fmt(v)}円</option>`).join('')}</select><button id="calcRun">試す</button></div>
-<div id="calcSim" class="dim">予算を使い切るまで打ち、出た玉は使わずに数えます（RUSHは最後まで消化）</div>`;
-}
-function calcDraw() {
-  const r = +($('calcRate') && $('calcRate').value) || 30; calcRate = r;
-  const evSpin = (TH.P_HIT ? (SPEC.ZORO * (0.5 * 3000 + 0.5 * TH.RUSH_AVG) + SPEC.CHARGE * ((1 - SPEC.CHARGE_UP) * 300 + SPEC.CHARGE_UP * TH.RUSH_AVG)) : 0) * SPEC.NET;
-  const rows = [5000, 10000, 20000, 30000, 50000, 100000].map(b => {
-    const n = b / 1000 * r, ph = 1 - Math.pow(1 - TH.P_HIT, n), pz = 1 - Math.pow(1 - SPEC.ZORO, n), pr = 1 - Math.pow(1 - TH.P_RUSH_IN, n);
-    const ev = n * (evSpin - SPEC.BALLS_PER_1K / r) * SPEC.YEN_PER_BALL;
-    return `<tr><td>${fmt(b)}円</td><td>${fmt(n)}</td><td>${pct(ph, 0)}</td><td>${pct(pz, 0)}</td><td>${pct(pr, 0)}</td><td class="${ev >= 0 ? 'pos' : 'neg'}">${yen(ev)}</td></tr>`;
-  }).join('');
-  const bd = SPEC.BALLS_PER_1K / evSpin;
-  $('calcTbl').innerHTML = `<table class="t"><tr><th>投資</th><th>回転</th><th>初当り</th><th>図柄揃い</th><th>RUSH</th><th>期待収支</th></tr>${rows}</table>
-<p class="dim">初当り＝図柄揃いか喰種CHARGE（合算 1/${(1 / TH.P_HIT).toFixed(1)}）。RUSH＝その予算の中で1回以上RUSHに入る確率（1回転あたり 1/${fmt(1 / TH.P_RUSH_IN)}）。
-RUSH1回の平均出玉 約${fmt(TH.RUSH_AVG)}個（7,500＋継続${pct(TH.KEEP)}×平均${fmt(TH.RUSH_HIT_AVG)}個）。この計算のボーダー 約${bd.toFixed(1)}回転（解析 ${SPEC.BORDER}）</p>`;
-}
-function calcSim(budget) {
-  const r = calcRate, P = 1000, out = [];
-  for (let k = 0; k < P; k++) {
-    const n = Math.floor(budget / 1000 * r); let got = 0, hit = false, rushN = 0;
-    for (let i = 0; i < n; i++) {
-      const x = rnd();
-      if (x < SPEC.ZORO + SPEC.CHARGE) {
-        hit = true; let rush = false;
-        if (x < SPEC.ZORO) { if (rnd() < SPEC.JUDGE_OK) { got += 7500; rush = true; } else got += 3000; }
-        else if (rnd() < SPEC.CHARGE_UP) { got += 7500; rush = true; } else got += 300;
-        if (rush) { rushN++; for (;;) { let h = false; for (let s = 0; s < SPEC.ST; s++) if (rnd() < SPEC.RUSH) { h = true; break; } if (!h) break; got += GSpec.drawRushPay(rnd).disp; } }
-      }
-    }
-    out.push({ hit, rush: rushN > 0, profit: got * SPEC.NET * SPEC.YEN_PER_BALL - budget });
-  }
-  const f = (fn) => out.filter(fn).length / P, avg = out.reduce((a, o) => a + o.profit, 0) / P;
-  const sorted = out.map(o => o.profit).sort((a, b) => a - b), med = sorted[P >> 1];
-  $('calcSim').innerHTML = `<table class="t"><tr><th>予算 ${fmt(budget)}円・${r}回転</th><th></th></tr>
-<tr><td>1回でも当たった人</td><td>${pct(f(o => o.hit), 0)}</td></tr><tr><td>RUSHに入った人</td><td>${pct(f(o => o.rush), 0)}</td></tr>
-<tr><td>勝った人（予算より多く出た）</td><td>${pct(f(o => o.profit > 0), 0)}</td></tr><tr><td>平均の収支</td><td class="${avg >= 0 ? 'pos' : 'neg'}">${yen(avg)}円</td></tr>
-<tr><td>真ん中の人の収支</td><td class="${med >= 0 ? 'pos' : 'neg'}">${yen(med)}円</td></tr></table>`;
-}
-function paneSpec() {
-  return `<h3>スペック（解析）</h3><table class="t">
-<tr><td>図柄揃い</td><td>約1/999</td></tr><tr><td>喰種CHARGE</td><td>約1/538.8</td></tr><tr><td>合算</td><td>約1/349.9</td></tr>
-<tr><td>図柄揃いの振り分け</td><td>50% 7,500個＋RUSH ／ 50% 3,000個</td></tr>
-<tr><td>CHARGE</td><td>2R 約300個（0.5%で 7,500個＋RUSH）</td></tr>
-<tr><td>HYPER喰種RUSH</td><td>1/7.7 × 5回転（継続 約50%）</td></tr>
-<tr><td>RUSH中の当たり</td><td>3,000個 ＋ 50%ループで3,000個ずつ上乗せ</td></tr>
-<tr><td>初当りからのRUSH突入</td><td>約17.8%</td></tr><tr><td>ボーダー（等価）</td><td>30.3回転 / 1,000円</td></tr>
-</table>
-<p class="dim">出典：nana-press「e東京喰種 超デカ超一撃ver.」・p-town・ちょんぼりすた・P-WORLD（2026-12-21 調査、元は HAZUSE の解析）。サイトの間で数値が違うもの（RUSH中 瞬間決着SPヤモリ 約2%／約20%）は p-town の値を使っています。</p>`;
 }
 
 
@@ -1126,8 +1049,9 @@ function paneSpec() {
 let testSnap = null, testWant = 'any';
 function setTest(on) {
   if (on === testMode) return;
+  if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
   if (on) { testSnap = JSON.parse(JSON.stringify(G)); testMode = true; }
-  else { testMode = false; holds = []; forceNext = null; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
+  else { testMode = false; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();
@@ -1193,7 +1117,7 @@ function testPick(code) {
 // =========================================================================
 // 起動
 // =========================================================================
-function openModal(id) { closeAll(); $(id).classList.add('open'); if (id === 'mData') renderTab(); if (id === 'mSet') drawSet(); }
+function openModal(id) { closeAll(); $(id).classList.add('open'); if (id === 'mData') renderTab(); if (id === 'mEns') drawEns(); if (id === 'mSet') drawSet(); }
 function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
@@ -1202,7 +1126,6 @@ function drawSet() {
   document.querySelectorAll('#cstopRow button').forEach(b => b.classList.toggle('on', (b.dataset.cst === 'on') === !!R.data.set.chargeStop));
   document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
-  document.querySelectorAll('#dropRow button').forEach(b => b.classList.toggle('on', b.dataset.dc === dropCustom()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
 function pullable(el) {   // 液晶に出たレバーの絵も、下に引く・タップで引ける
@@ -1251,14 +1174,13 @@ function bind() {
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
   $('tabs').onclick = (e) => { const t = e.target.closest('button'); if (!t) return; curTab = t.dataset.t; renderTab(); };
-  $('pane').onclick = (e) => {
+  $('bEns').onclick = () => openModal('mEns');
+  $('ensPane').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.dataset.b) { simBucket = b.dataset.b; renderTab(); }
+    if (b.dataset.b) { simBucket = b.dataset.b; drawEns(); }
     else if (b.dataset.sim) runSim(+b.dataset.sim);
-    else if (b.dataset.simreset) { R.data.stats.sim = {}; R.data.stats.simSpins = 0; R.flush(); renderTab(); }
-    else if (b.id === 'calcRun') calcSim(+$('calcBudget').value);
+    else if (b.dataset.simreset) { R.data.stats.sim = {}; R.data.stats.simSpins = 0; R.flush(); drawEns(); }
   };
-  $('pane').oninput = (e) => { if (e.target.id === 'calcRate') calcDraw(); };
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
   $('wordsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.words = b.dataset.w === 'on'; Fx.showWords = R.data.set.words !== false; R.flush(); drawSet(); };
   $('cstopRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.chargeStop = b.dataset.cst === 'on'; R.flush(); drawSet(); };
@@ -1266,7 +1188,6 @@ function bind() {
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
-  $('dropRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.drop = b.dataset.dc; R.flush(); drawSet(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
@@ -1292,7 +1213,7 @@ function bind() {
 function start() {
   R.load();
   if (R.data.G) Object.assign(G, R.data.G);
-  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: G.cur, hits: 0, rushes: 0, maxOne: 0, sday: R.dayOf() }); }
+  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: SOLO ? G.cur : 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() }); }
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
   phase = 'NORMAL';
   newDayRate();
