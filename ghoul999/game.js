@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.14';
+const APP_VERSION = 'g2.15';
 const CHANGELOG = [
+  { v: 'g2.15', d: '2026-12-26', items: ['画面を開店後と同じ形にしました（記録はまだ残りません）'] },
   { v: 'g2.14', d: '2026-12-26', items: ['RUSH中のテンパイは、図柄を煽ってから結果を見せるようにしました', 'RUSH中のVSヤモリ・VS絢都・VS亜門を作り直しました', 'RUSHオートを少しゆっくりにしました'] },
   { v: 'g2.13', d: '2026-12-26', items: ['RUSH中の「僕は喰種だ」を、初当たりと同じ流れにしました'] },
   { v: 'g2.12', d: '2026-12-26', items: ['初当たりの音が一番目立つように、ほかの音を小さくしました', 'カネキVSヤモリの音を減らし、短くしました'] },
@@ -232,7 +233,7 @@ function drawStats() {
   if (phase === 'NORMAL' && !spinning && !autoMode) lcdStatus(G.spins ? '' : 'STANDBY', G.spins ? '' : '長押しハンドルかオートで開始');
   else lcdStatus('');
   setBusy();
-  const hb = $('bHome'); $('bHomeD').style.display = hb && hb.style.display !== 'none' && window.KA && KA.unit ? '' : 'none';
+  const hb = $('bHome'); $('bHomeD').style.display = hb && hb.style.display !== 'none' && window.KA ? '' : 'none';
 }
 function drawAll() { drawStats(); drawHolds(); if (curTab === 'data' && $('mData').classList.contains('open')) renderTab(); }
 
