@@ -51,7 +51,7 @@ const Fx = (() => {
     d.style.cssText = `left:${(o.x == null ? 50 : o.x) - w / 2}%;width:${w}%;top:${y + 4}%`;   // 役物で上が隠れるので、重心を下に   // x：横の中心（%）
     if (o.flash !== false) flash(o.col || '#fff', 300, .9);
     if (o.shake !== false) shake(o.power || 1);
-    if (typeof LySound !== 'undefined' && o.snd !== false) LySound.shot(1);
+    if (typeof GS !== 'undefined' && o.snd !== false) { if ((o.power || 1) > 1) GS.slam(); else GS.don(); }
     return d;
   }
   // 文字は基本出さない（展開は絵・光・音で分かるように）。確かめる時だけ設定で表示する。光・揺れはそのまま
@@ -73,10 +73,10 @@ const Fx = (() => {
     const d = add(`<img src="${IMG(name)}" alt="">`, 'slide ' + (o.from === 'left' ? 'fromL' : 'fromR') + ' ' + (o.cls || ''));
     return d;
   }
-  function glass() {
+  function glass(quiet) {          // quiet：音を出さない（先バレの手落ちで割れる時は、先バレ音だけを聞かせる）
     const d = add('', 'glass'); d.style.backgroundImage = `url(${IMG('fx_glass')})`; d.style.mixBlendMode = 'normal';
     flash('#fff', 200, 1); shake(2);
-    if (typeof LySound !== 'undefined') LySound.crack();
+    if (typeof GS !== 'undefined' && !quiet) GS.glass();
     return d;
   }
   function bloom() { return null; }      // 彼岸花が上から出る演出はやめた（邪魔なので）
