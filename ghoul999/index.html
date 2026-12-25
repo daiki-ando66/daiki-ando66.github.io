@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.8b-h4">
+<meta name="app-version" content="g2.9">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -405,7 +405,7 @@
 <body>
 <header id="topBar">
   <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.8b-h4</span><span class="pill test">🧪 テスト中</span>
+  <span class="pill" id="verPill">g2.9</span><span class="pill test">🧪 テスト中</span>
   <span class="sp"></span>
   <button class="tb" id="bHow">📖</button>
   <button class="tb hot" id="bData">📊 データ</button>
@@ -533,7 +533,9 @@
       <button data-gs="clank">金属音</button><button data-gs="twitch">弱落下</button>
       <button data-gs="glint">手の点滅</button><button data-gs="lever:w">レバブル（白）</button>
       <button data-gs="lever:r">レバブル（赤）</button><button data-gs="vcon">V-コン</button>
-      <button data-gs="infra">インパクトフラッシュ</button><button data-gs="lize">リゼ</button>
+      <button data-gs="infra">インパクトフラッシュ</button><button data-gs="lizeHit">リゼ</button><button data-gs="lize">リゼ（予告）</button>
+      <button data-gs="saki:hi">先バレ（高音）</button><button data-gs="saki:lo">先バレ（低音＝濃厚）</button>
+      <button data-gs="firstFall">初当たり（シューバン）</button><button data-gs="kuishu">喰種だ</button><button data-gs="edm">初当たりの曲</button>
       <button data-gs="chain">鎖（巻く）</button><button data-gs="chainBreak">鎖（切れる）</button>
       <button data-gs="judgeHit">ジャッジメント（入り）</button><button data-gs="judgeWin">ジャッジメント（勝ち）</button>
       <button data-gs="judgeLose">ジャッジメント（負け）</button><button data-gs="eye">赫眼</button>
@@ -561,14 +563,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.8b-h4"></script>
-<script src="studio.js?v=g2.8b-h4"></script>
-<script src="sound.js?v=g2.8b-h4"></script>
-<script src="gsound.js?v=g2.8b-h4"></script>
-<script src="fx.js?v=g2.8b-h4"></script>
-<script src="yaku.js?v=g2.8b-h4"></script>
-<script src="records.js?v=g2.8b-h4"></script>
-<script src="game.js?v=g2.8b-h4"></script>
-<script src="hall-link.js?v=g2.8b-h4"></script>
+<script src="spec.js?v=g2.9"></script>
+<script src="studio.js?v=g2.9"></script>
+<script src="sound.js?v=g2.9"></script>
+<script src="gsound.js?v=g2.9"></script>
+<script src="fx.js?v=g2.9"></script>
+<script src="yaku.js?v=g2.9"></script>
+<script src="records.js?v=g2.9"></script>
+<script src="game.js?v=g2.9"></script>
+<script src="hall-link.js?v=g2.9"></script>
 </body>
 </html>

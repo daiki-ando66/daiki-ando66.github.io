@@ -1,5 +1,6 @@
 // =========================================================================
-// gsound.js（g1.1）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+// gsound.js（g2.9）: グール999 の効果音（Web Audio でいちから合成。実機の音は使っていない）
+//   ・g2.9：daiki と作った音（snd/*.mp3）を足した。先バレ・リゼ・初当たりの一連。読み込めない時は合成の音で鳴らす
 //   ・本家に寄せたい音：手の落下（通常・高音・低音）、金属音、レバブル（白・赤）、V-コン、
 //     インパクトフラッシュ、リゼ、鎖（巻く・切れる）、ジャッジメント、赫眼、RUSH（回転・カウント・上乗せ・当たり）
 //   ・音量と消音は sound.js（LySound）の設定にそろえる
@@ -7,7 +8,7 @@
 // =========================================================================
 'use strict';
 const GS = (() => {
-  let ctx = null, out = null, rev = null, revIn = null, noise = null;
+  let ctx = null, smp = null, out = null, rev = null, revIn = null, noise = null;
   const now = () => ctx.currentTime;
   function init() {
     if (ctx) return true;
@@ -17,6 +18,10 @@ const GS = (() => {
       out = ctx.createGain(); out.gain.value = 0.9;
       const comp = ctx.createDynamicsCompressor(); comp.threshold.value = -10; comp.ratio.value = 6; comp.attack.value = 0.002; comp.release.value = 0.2;
       out.connect(comp); comp.connect(ctx.destination);
+      // 録音した音（音量は仕上げ済み）は別の道で出す。重なった時の音割れだけ防ぐ
+      smp = ctx.createGain(); const lim = ctx.createDynamicsCompressor(); lim.threshold.value = -2; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.12;
+      smp.connect(lim); lim.connect(ctx.destination);
+      Object.keys(FILES).forEach(decode);
       // 残響（ホールの響きを作る）
       rev = ctx.createConvolver(); rev.buffer = impulse(2.4, 2.6); revIn = ctx.createGain(); revIn.gain.value = 0.32; revIn.connect(rev); rev.connect(out);
       noise = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate); const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
@@ -31,7 +36,52 @@ const GS = (() => {
   function unlock() { if (!init()) return; if (ctx.state === 'suspended') ctx.resume(); }
   const level = () => { try { if (typeof LySound !== 'undefined') { if (LySound.muted) return 0; return (LySound.volume == null ? .8 : LySound.volume); } } catch (e) {} return .8; };
   // 鳴らす前の準備。戻り値 false なら鳴らさない
-  function ready() { if (!init()) return false; if (ctx.state === 'suspended') ctx.resume(); const v = level(); out.gain.setValueAtTime(v * 1.1, now()); return v > 0; }
+  function ready() { if (document.hidden || !init()) return false; if (ctx.state === 'suspended') ctx.resume(); const v = level(); out.gain.setValueAtTime(v * 1.1, now()); smp.gain.setValueAtTime(v, now()); return v > 0; }
+
+  // =====================================================================
+  // 録音した音（snd/*.mp3）
+  //   ・ページを開いた時に読み込み、最初に触った時に音の形へ直しておく（鳴らす時に待たない）
+  //   ・mp3 の頭に付く短い無音は、音の出だしを探して飛ばす（端末ごとの差をなくす）
+  // =====================================================================
+  const FILES = { saki_hi: 1, saki_lo: 1, lize: 1, shu: 0, ban: 1, niji: 1, kuishu: 1, edm: 1 };   // 1＝頭から鳴る音（出だしをそろえる）
+  const SAKI_PA = 0.156;                                   // 先バレ「ドドパーン」の「パ」の位置（秒）
+  const raw = {}, buf = {}, live = {};
+  Object.keys(FILES).forEach(k => { raw[k] = fetch(`snd/${k}.mp3?v=g2.9`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); }).catch(() => null); });
+  function decode(k) {
+    raw[k].then(a => a && new Promise((res, rej) => ctx.decodeAudioData(a, res, rej))).then(b => {
+      if (!b) return;
+      let head = 0;
+      if (FILES[k]) { const d = b.getChannelData(0), n = Math.min(d.length, b.sampleRate * 0.12); while (head < n && Math.abs(d[head]) < 0.03) head++; if (head >= n) head = 0; }
+      buf[k] = { b, head: head / b.sampleRate };
+    }).catch(() => {});
+  }
+  // スピーカーから出るまでの遅れ（分かる端末だけ。Bluetooth などの大きな値は 60ms まで）
+  const lag = () => Math.min(0.06, ctx.outputLatency || ctx.baseLatency || 0);
+  // k を at 秒後に「聞こえる」ように鳴らす。鳴らせたら true
+  function play(k, at = 0, g = 1) {
+    if (!ready()) return true;
+    const s = buf[k]; if (!s) return false;
+    stopS(k, 0.03);
+    const n = ctx.createBufferSource(), a = ctx.createGain(); n.buffer = s.b; a.gain.value = g; n.connect(a); a.connect(smp);
+    const t = at - lag(); n.start(now() + Math.max(0, t), s.head + Math.max(0, at > 0 ? -t : 0));
+    live[k] = { n, a }; n.onended = () => { if (live[k] && live[k].n === n) delete live[k]; };
+    return true;
+  }
+  function stopS(k, fade = 0.12) { const l = live[k]; if (!l) return; delete live[k]; try { l.a.gain.cancelScheduledValues(now()); l.a.gain.setTargetAtTime(0, now(), fade / 3); l.n.stop(now() + fade * 2); } catch (e) {} }
+  function hush() { Object.keys(live).forEach(k => stopS(k, 0.05)); }
+  document.addEventListener('visibilitychange', () => { if (document.hidden) hush(); });
+
+  // 先バレ「ドドパーン」：手が動き出す時に呼ぶ。fall ミリ秒後（手が一番下に着く時）に「パ」が来る
+  function saki(kind, fall = 220) {
+    if (!play(kind === 'lo' ? 'saki_lo' : 'saki_hi', fall / 1000 - SAKI_PA)) return false;
+    try { if (navigator.vibrate) navigator.vibrate([0, Math.max(0, fall - 156), 30, 48, 30, 48, 220]); } catch (e) {}
+    return true;
+  }
+  // 初当たりの一連：シュー（落ちる間）→ バン（着地）→ プチュンプチュンキュインチャリリン → 喰種だ → EDM
+  function firstFall(fall = 360) { hush(); play('shu', Math.max(0, fall / 1000 - 0.36)); play('ban', fall / 1000); play('niji', fall / 1000 + 0.3); return !!(buf.ban && buf.niji); }
+  function firstLand() { try { if (level() > 0 && navigator.vibrate) navigator.vibrate([180, 120, 1900]); } catch (e) {} }
+  function kuishu() { stopS('niji'); if (!play('kuishu')) judgeHit(); }
+  function edm() { stopS('kuishu'); return play('edm'); }
 
   // ---- 部品 ----
   function env(g, t, a, peak, d, end = 0.0001) { g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(end, t + a + d); }
@@ -131,6 +181,7 @@ const GS = (() => {
   // =====================================================================
   // リゼ：甘く不気味な声の気配（高い揺れる音＋ささやきのノイズ＋低いうなり）
   // =====================================================================
+  function lizeHit() { if (!play('lize')) lize(); }             // いきなり鳴るリゼ（B→Bb）：凸リゼ・復活・押した瞬間
   function lize() {
     if (!ready()) return; const t = now();
     [880, 1046.5, 1318.5].forEach((f, i) => {
@@ -207,5 +258,5 @@ const GS = (() => {
 
   window.addEventListener('pointerdown', unlock, { passive: true });
   window.addEventListener('keydown', unlock);
-  return { unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
+  return { saki, firstFall, firstLand, kuishu, edm, lizeHit, hush, unlock, drop, dropAll, clank, twitch, glint, lever, vcon, infra, lize, chain, chainBreak, judgeHit, tension, beat, judgeWin, judgeLose, eye, rTick, count, rHit, uwanose, last, silence, scream, rainbow };
 })();
