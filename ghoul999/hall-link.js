@@ -118,10 +118,9 @@ const Hall = (() => {
   const live = (fn) => on ? fn : () => { paint(); toast('開店したら使えます'); };
   function mountUI() {
     const st = document.createElement('style');
-    // 先バレオートの場所に 🏠 ホール を置く（狭いので先バレオートは出さない）。RUSH中はホールに戻れないので隠す
-    st.textContent = 'body.hall #bSb,body.hall.rushCtl #bHomeD{display:none} body.hall #bHomeD{grid-column:auto;height:44px !important;background:linear-gradient(180deg,#4b2a86,#24123a)} body.hall:not(.tunlock):not(.testing) #testSet{display:none} body.tunlock #hTestGate,body.testing #hTestGate{display:none} .hBtns{display:flex;flex-wrap:wrap;gap:6px} .hBtns button{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1d0f2c;font-size:12px} .hIn{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#0b0610;color:var(--ink);font-size:16px} #hNew{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;padding:9px 16px;border-radius:99px;border:1px solid #fff;background:#e11d48;font-size:13px;font-weight:900;white-space:nowrap}';
+    st.textContent = 'body.hall:not(.tunlock):not(.testing) #testSet{display:none} body.tunlock #hTestGate,body.testing #hTestGate{display:none} .hBtns{display:flex;flex-wrap:wrap;gap:6px} .hBtns button{padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#1d0f2c;font-size:12px} .hIn{flex:1;min-width:0;padding:8px 10px;border-radius:9px;border:1px solid var(--line2);background:#0b0610;color:var(--ink);font-size:16px} #hNew{position:fixed;left:50%;top:calc(52px + env(safe-area-inset-top));transform:translateX(-50%);z-index:90;display:none;padding:9px 16px;border-radius:99px;border:1px solid #fff;background:#e11d48;font-size:13px;font-weight:900;white-space:nowrap}';
     document.head.appendChild(st); document.body.classList.add('hall');
-    $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my">💰 マイデータ</button><button data-t="rank">🏆 ランキング</button><button data-t="titles">🎖 称号</button>');
+    $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my" data-g="my">💰 マイデータ</button><button data-t="rank" data-g="my">🏆 ランキング</button><button data-t="titles" data-g="my">🎖 称号</button>');
     $('tabHall').style.display = '';
     const test = $('testSet').closest('.set');
     // 効果音の試し聞きは、開店したらテストメニューの中の「音」にしまう（準備中は設定の音の欄に出しておく）
@@ -151,7 +150,6 @@ const Hall = (() => {
     const check = async () => { try { const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /<meta name="app-version" content="([^"]+)"/.exec(await r.text()); if (m && m[1] !== APP_VERSION) $('hNew').style.display = 'block'; } catch (e) {} };
     setTimeout(check, 20000); setInterval(check, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     try { const k = MID + ':seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdate, 900); } } catch (e) {}
-    document.querySelectorAll('#mHow th').forEach(x => { if (x.textContent === '先バレオート') { x.textContent = '🏠 ホール'; x.nextElementSibling.textContent = 'ホールに戻る（通常時だけ）'; } });
     const foot = $('slumpBox').parentNode.querySelector('.cardFoot span'); if (foot) foot.textContent = '座ってから';
     paint();
   }

@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.16';
+const APP_VERSION = 'g2.17';
 const CHANGELOG = [
+  { v: 'g2.17', d: '2026-12-26', items: ['RUSHオートが途中で止まらないようにし、演出中でも止められるようにしました', '上の帯とボタンの並びを3台でそろえました（ホールへは左上から）'] },
   { v: 'g2.16', d: '2026-12-26', items: ['図柄が揃うと、彼岸花の役物がせり上がって咲くようにしました', 'リーチやRUSH突入でも彼岸花が光る・咲くようにしました'] },
   { v: 'g2.15', d: '2026-12-26', items: ['画面を開店後と同じ形にしました（記録はまだ残りません）'] },
   { v: 'g2.14', d: '2026-12-26', items: ['RUSH中のテンパイは、図柄を煽ってから結果を見せるようにしました', 'RUSH中のVSヤモリ・VS絢都・VS亜門を作り直しました', 'RUSHオートを少しゆっくりにしました'] },
@@ -70,7 +71,7 @@ function waitPush(autoMs, opt = {}) {
     let t = null;
     const done = () => { clearTimeout(t); pushWaiter = null; leverWaiter = null; if (lb) lb.remove(); b.classList.remove('push', 'vcon'); lv.classList.remove('ready'); res(); };
     if (opt.lever) { leverWaiter = done; if (lb) pullable(lb); } else pushWaiter = done;
-    if (R.data.set.autoPush && !opt.manual) t = setTimeout(done, (autoMs || 1000));
+    if ((R.data.set.autoPush || (rushAuto && phase === 'RUSH')) && !opt.manual) t = setTimeout(done, (autoMs || 1000));
   });
 }
 
@@ -803,7 +804,7 @@ async function rush(startDisp, chains) {
 }
 // =========================================================================
 // RUSH の操作：ST 1回転／RUSHオート（5回転のショートなのでスキップは無し）
-//   RUSHオートは、赫眼あおり・月山絶叫が出た回転で止まる。LAST はレバーで回す
+//   RUSHオートは自分で止めるまで続く（演出のボタンも自動で押す）。操作のボタンは演出中も出したまま
 // =========================================================================
 let rushAuto = false, rushGo = null;
 let testRush = null, testUp = null, testLoops = null;     // テスト用：{ hit, m（告知の形）, o（rushPlan の上書き）, revive, up（上乗せの見せ方）, loops }
@@ -882,7 +883,6 @@ async function spinRush(s) {
   gs('rTick'); roll([0, 1, 2]);
   // 回転の頭：保留・一発告知
   if (s.hold) { Fx.add('', 'orb ' + (s.hold === 'rh_rb' ? 'rb' : 'red')); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
-  if (rushAuto && (plan.scream || plan.aori)) { rushAuto = false; drawCtrl(); }   // アツい所で RUSHオートを止める（次の回転は自分で回す）
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
     hideReels(true); focus(true); Fx.word('月山絶叫', { cls: 'title', y: 50 }); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
@@ -1193,6 +1193,14 @@ function testPick(code) {
 // 起動
 // =========================================================================
 function openModal(id) { closeAll(); $(id).classList.add('open'); if (id === 'mData') renderTab(); if (id === 'mEns') drawEns(); if (id === 'mSet') drawSet(); }
+// 台データ（この台のこと）とマイデータ（自分のこと）は同じ窓。data-g でどちらに出すかを決める
+function openData(g) {
+  const bs = [...document.querySelectorAll('#tabs button')];
+  bs.forEach(b => b.classList.toggle('offG', b.dataset.g !== g));
+  $('dataTitle').textContent = g === 'my' ? '💰 マイデータ' : '📊 台データ';
+  if (!bs.some(b => b.dataset.g === g && b.dataset.t === curTab)) curTab = g === 'my' ? 'my' : 'data';
+  openModal('mData');
+}
 function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
@@ -1245,7 +1253,7 @@ function bind() {
   $('btnWrap').addEventListener('pointerdown', (e) => { e.preventDefault(); press(); });
   bindLever();
   $('lcd').onclick = () => { if (jrActive) { jrSkip = true; return; } if (pushWaiter) { S('unlock'); pushWaiter(); return; } if (leverWaiter) { S('unlock'); gs('lever', 'w'); leverWaiter(); return; } if (phase === 'RUSH') return; if (skipNow && phase === 'NORMAL' && skipOK) skipNow(); };   // RUSH 中はタップで飛ばさない   // 液晶のどこをタップしてもボタンを押したことに
-  $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openModal('mData'); $('bSet').onclick = () => openModal('mSet');
+  $('bHow').onclick = () => openModal('mHow'); $('bData').onclick = () => openData('unit'); $('bMy').onclick = () => openData('my'); $('bSet').onclick = () => openModal('mSet');
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = closeAll);
   document.querySelectorAll('.modal').forEach(m => m.addEventListener('click', (e) => { if (e.target === m) closeAll(); }));
   $('tabs').onclick = (e) => { const t = e.target.closest('button'); if (!t) return; curTab = t.dataset.t; renderTab(); };

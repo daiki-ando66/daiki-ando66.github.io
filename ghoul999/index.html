@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.16">
+<meta name="app-version" content="g2.17">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -20,15 +20,22 @@
   img { -webkit-user-drag:none; user-select:none; -webkit-user-select:none; }
 
   /* ===== 上の帯 ===== */
-  #topBar { position:sticky; top:0; z-index:50; display:flex; align-items:center; gap:5px; padding:calc(6px + env(safe-area-inset-top)) 8px 6px; background:rgba(11,6,16,.92); backdrop-filter:blur(6px); border-bottom:1px solid #2c1a40; }
-  #topBar h1 { margin:0; font-size:15px; font-weight:900; letter-spacing:.04em; white-space:nowrap; }
-  #topBar h1 small { display:block; font-size:9px; color:var(--mute); font-weight:700; letter-spacing:0; }
+  #tabs .offG { display:none !important; }
+  #topBar { position:sticky; top:0; z-index:50; }
+  /* 上の帯：3台で同じ並び・同じ大きさ（‹🏠 → ロゴ → 遊び方 → 台データ → マイデータ → 設定）。色だけ台ごと */
+  .kbar { display:flex; align-items:center; gap:4px; padding:calc(6px + env(safe-area-inset-top)) 6px 6px; background:rgba(11,6,16,.96); border-bottom:1px solid #2c1a40; }
+  .kbar .kl { height:30px; width:auto; max-width:72px; object-fit:contain; flex:0 0 auto; margin-left:2px; }
+  .kbar .sp { flex:1; }
+  .kbar .kb { flex:0 0 auto; height:32px; padding:0 7px; border-radius:10px; font-size:11px; line-height:1; font-weight:900; white-space:nowrap; color:#fff; border:1px solid #6b3fa0; background:#1a0f2a; }
+  .kbar .kb.hot { border-color:#ff8aa0; background:linear-gradient(180deg,#e11d48,#7f1030); }
+  .kbar .kb.home { font-size:13px; }
+  .kbar .kb:active { transform:scale(.95); }
+  @media (max-width:385px) { .kbar { gap:3px; } .kbar .kl { max-width:58px; } }
+  @media (max-width:350px) { .kbar .kl { display:none; } }
+  body.testing .kbar .kl { display:none; }
   .pill { font-size:9.5px; font-weight:900; padding:2px 7px; border-radius:999px; border:1px solid #9a86c6; background:#1d1030; color:#d9c8ff; white-space:nowrap; }
   .pill.test { display:none; border-color:#1aa975; color:#7dffcf; background:#0b2a1f; }
   body.testing .pill.test { display:inline-block; }
-  #topBar .sp { flex:1; }
-  .tb { white-space:nowrap; padding:6px 8px; border-radius:11px; font-weight:900; font-size:12px; border:1px solid #6b3fa0; background:#1a0f2a; }
-  .tb.hot { border-color:#ff8aa0; background:linear-gradient(180deg,#e11d48,#7f1030); }
 
   /* ===== 筐体 ===== */
   .cabOut { position:relative; overflow:hidden; aspect-ratio:741/1060; margin:0 auto; }
@@ -120,9 +127,11 @@
   .fx.orb.rb { background:conic-gradient(#ff4f6e,#ffd54a,#59ff8a,#33e1ff,#b46bff,#ff4f6e); box-shadow:0 0 16px #fff,0 0 36px #b46bff; }
   @keyframes orbIn { from { transform:scale(0); } to { transform:scale(1); } }
   @keyframes orbP { from { filter:brightness(1); } to { filter:brightness(1.5); } }
-  body.rushCtl #bSb, body.rushCtl #bHandle { display:none; }
+  body.rushCtl #bSb, body.rushCtl #bHandle, body:not(.rushCtl) #bOne { display:none; }
+  #bHandle { grid-column:span 2; } body.rushCtl #bHit { grid-column:span 2; }
+  body.rushCtl #bOne:not(.go) { opacity:.45; animation:none; }
   body.rushCtl #bOne { grid-column:span 2; height:58px; font-size:17px; background:linear-gradient(180deg,#e11d48,#7a0a22); border-color:#ffb3c2; }
-  body.busy.rushWait .dg { display:grid; } body.busy.rushWait #busyNotice { display:none; }
+  body.busy.rushCtl .dg { display:grid; } body.busy.rushCtl #busyNotice { display:none; }   /* RUSH中は演出の間もボタンを出す（オートをいつでも止められる） */
   /* 光らせる：虹の数字・大当たりの図柄・数字のロゴ */
   .fx.premium .pn { filter:drop-shadow(0 0 10px rgba(255,255,255,.55)) drop-shadow(0 0 22px rgba(255,120,220,.45)); }
   #lcd.bigReels .reel { filter:brightness(1.22) saturate(1.35) drop-shadow(0 0 8px rgba(255,255,255,.7)) drop-shadow(0 0 20px rgba(255,60,60,.6)); animation:bigGlow .7s ease-in-out infinite alternate; }
@@ -328,7 +337,6 @@
   .bHandle.active { filter:brightness(1.2); box-shadow:0 0 14px #c6e81a !important; }
   #bSb { background:linear-gradient(180deg,#ff7a2a,#b3260f); } #bHit { background:linear-gradient(180deg,#8b5cf6,#4c1d95); }
   #bSb.on, #bHit.on { background:#3a0a14; border-color:#ff9ab0; }
-  #bHomeD { background:#101a44; grid-column:span 2; height:30px !important; font-size:12px !important; }
   #busyNotice { display:none; text-align:center; font-size:12px; font-weight:900; color:#ffd0d8; padding:12px 0; }
   body.busy #busyNotice { display:block; } body.busy .dg { display:none; }
   /* ボタンとレバー（絵）。ボタンは押す、レバーは下に引いて離す */
@@ -418,13 +426,14 @@
 </style>
 </head>
 <body>
-<header id="topBar">
-  <h1>グール999</h1>
-  <span class="pill" id="verPill">g2.16</span><span class="pill test">🧪 テスト中</span>
-  <span class="sp"></span>
-  <button class="tb" id="bHow">📖</button>
-  <button class="tb hot" id="bData">📊 データ</button>
-  <button class="tb" id="bSet">⚙️</button>
+<header id="topBar" class="kbar">
+    <button class="kb home" id="bHomeD" aria-label="ホールへ戻る">‹ 🏠</button>
+    <img class="kl" src="img/bar_logo.webp" alt="東京喰種"><span class="pill test">🧪 テスト中</span>
+    <span class="sp"></span>
+    <button class="kb" id="bHow" aria-label="遊び方">📖</button>
+    <button class="kb hot" id="bData">📊 台データ</button>
+    <button class="kb hot" id="bMy">💰 マイデータ</button>
+    <button class="kb" id="bSet" aria-label="設定">⚙️</button>
 </header>
 <div class="wrap">
   <div class="cabOut"><div class="cab" id="cab">
@@ -476,11 +485,10 @@
 <section id="dock">
   <div id="dockMain">
     <div class="dg">
-      <button class="bHandle" id="bHandle">✋ ハンドル</button>
+      <button class="bHandle" id="bHandle">✋ ハンドル<small style="display:block;font-size:10px;font-weight:700;opacity:.8;margin-top:1px">タップで1回転・長押しで連続</small></button>
       <button id="bOne">1回転</button>
       <button id="bSb">🔥 先バレオート</button>
       <button id="bHit">⚡ 当りオート</button>
-      <button id="bHomeD" style="display:none">🏠 ホール</button>
     </div>
     <div id="busyNotice">🔥 演出中…液晶にご注目ください 🔥</div>
   </div>
@@ -493,9 +501,9 @@
 
 <!-- データ -->
 <div class="modal" id="mData"><div class="sheet">
-  <div class="sheetHead"><h3>📊 台データ</h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3 id="dataTitle">📊 台データ</h3><button class="x" data-close>✕</button></div>
   <div class="tabs" id="tabs">
-    <button data-t="data" class="on">⏱ 直近</button><button data-t="hall" id="tabHall" style="display:none">🏠 ホール</button>
+    <button data-t="data" data-g="unit" class="on">⏱ 直近</button><button data-t="hall" data-g="unit" id="tabHall" style="display:none">🏠 ホール</button>
   </div>
   <div class="pane" id="pane"></div>
 </div></div>
@@ -521,8 +529,8 @@
     <li><b>RUSH</b>：5回転以内に当てれば継続。当たりのたびに上乗せジャッジ。</li>
   </ol></div>
   <div class="set"><h4>🎮 ボタン</h4><table class="howT">
-    <tr><th>長押しハンドル</th><td>押している間、打ち続ける</td></tr>
-    <tr><th>1回転</th><td>1回分だけ打つ</td></tr>
+    <tr><th>ハンドル</th><td>タップで1回転。押している間は打ち続ける</td></tr>
+    <tr><th>RUSHオート</th><td>RUSH中を自動で回す。演出の途中でもいつでも止められる（ボタンも自動で押す）</td></tr>
     <tr><th>ボタン</th><td>光ったら押す</td></tr>
     <tr><th>レバー</th><td>アツい時だけ光る。下に引っぱって離す</td></tr>
     <tr><th>先バレオート</th><td>先バレか当たりまで高速で回す（先バレを見たら続ける）</td></tr>
@@ -539,7 +547,7 @@
 
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
-  <div class="sheetHead"><h3>⚙️ 設定</h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.17</span></h3><button class="x" data-close>✕</button></div>
   <div class="set"><h4>🔊 音</h4>
     <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
     <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
@@ -582,14 +590,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.16"></script>
-<script src="studio.js?v=g2.16"></script>
-<script src="sound.js?v=g2.16"></script>
-<script src="gsound.js?v=g2.16"></script>
-<script src="fx.js?v=g2.16"></script>
-<script src="yaku.js?v=g2.16"></script>
-<script src="records.js?v=g2.16"></script>
-<script src="game.js?v=g2.16"></script>
-<script src="hall-link.js?v=g2.16"></script>
+<script src="spec.js?v=g2.17"></script>
+<script src="studio.js?v=g2.17"></script>
+<script src="sound.js?v=g2.17"></script>
+<script src="gsound.js?v=g2.17"></script>
+<script src="fx.js?v=g2.17"></script>
+<script src="yaku.js?v=g2.17"></script>
+<script src="records.js?v=g2.17"></script>
+<script src="game.js?v=g2.17"></script>
+<script src="hall-link.js?v=g2.17"></script>
 </body>
 </html>
