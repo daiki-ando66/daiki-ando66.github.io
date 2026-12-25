@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.11';
+const APP_VERSION = 'g2.12';
 const CHANGELOG = [
+  { v: 'g2.12', d: '2026-12-26', items: ['初当たりの音が一番目立つように、ほかの音を小さくしました', 'カネキVSヤモリの音を減らし、短くしました'] },
   { v: 'g2.11', d: '2026-12-26', items: ['喰種CHARGE の音を小さいチャリンにしました'] },
   { v: 'g2.10', d: '2026-12-26', items: ['手落ち・開眼・カットインなどに衝撃音を足しました', '先バレまでの通常時を静かにしました'] },
   { v: 'g2.9b', d: '2026-12-26', items: ['リゼの音は、凸リゼの時だけ鳴るようにしました'] },
@@ -457,26 +458,27 @@ async function yokoku(id, s) {
 }
 
 const KAKUSEI_RATE = 0.15;  // 図柄揃いのうち「覚醒 → 喰種クライマックス」で見せる割合（見せ方だけ）
-async function kakuseiFlow(s) {   // 約25秒。当たりの時だけ
+async function kakuseiFlow(s) {   // 約17秒。当たりの時だけ。衝撃音は 手落ち・白髪の開眼・喰種だ・VS だけにして、間は低い持続音と鼓動でつなぐ
   bigFx(true); focus(true); hideReels(true); clean(true);
   const sh = async (img, ms, o = {}) => { if (o.cut !== false) await cut(1, 60, 30); Fx.clear(); Fx.bg(img); if (o.fl) Fx.flash(o.fl, 220, .8); if (o.sk) Fx.shake(o.sk); if (o.snd) gs(o.snd); await wait(ms); };
   await yakuDrop('hand', { col: '#fff' }); Fx.glass(); await wait(300);
-  await sh('c_kk_eyeglass', 900, { cut: false, fl: '#ff1a3c', sk: 2, snd: 'eye' }); await Yaku.rise(400); await wait(700);   // 割れた画面の奥の赤い目
-  await sh('c_kk_yuki', 2800, { fl: '#fff', snd: 'don' });                                      // 雪原（見せ場）
-  await sh('c_kk_mouth', 1600, { fl: '#fff', snd: 'beat' });                                     // 口の中のリゼ → 噛んで真っ赤
-  await sh('bg_red', 450, { cut: false, fl: '#ff0000', sk: 2, snd: 'slam' });
-  await sh('c_kk_redeye', 1200, { cut: false, snd: 'eye' });                        // 暗い中の赤い目
-  await sh('c_kk_redhair', 1200, { snd: 'beat' });                                                   // 赤く染まる
-  await sh('c_kk_hair', 800, { cut: false, fl: '#fff', sk: 2, snd: 'cutin' });                    // 白くなる髪
-  await sh('c_kk_white', 1800, { cut: false, fl: '#ff1a3c', snd: 'eye' });                      // 白髪・片目が赤い
-  await sh('c_kk_kuishuda', 2000, { sk: 1, snd: 'kuishu' });                                       // 喰種だ（見せ場）
-  await sh('c_kk_vs1', 1400, { fl: '#ff1a3c', sk: 2, snd: 'slam' });                             // 喰種クライマックス VSヤモリ
-  await sh('c_kk_vs2', 1400, { cut: false, fl: '#fff', sk: 2, snd: 'cutin' });
-  await sh('c_clx_mono', 900, { snd: 'beat' });                                                      // 白黒の金木 → 目が赤く
-  Fx.add('', 'colr eyeR'); gs('eye'); await wait(1200);
-  await sh('c_kk_kuwarete', 1500, { fl: '#ff0000', snd: 'cutin' });
-  await sh('c_kk_shikata', 1800, { snd: 'beat' });                                                   // 仕方ないよね…
-  Fx.flash('#fff', 500, 1); Fx.shake(3); gs('slam'); await wait(400);
+  await sh('c_kk_eyeglass', 800, { cut: false, fl: '#ff1a3c', sk: 2 }); gs('tension', true); await Yaku.rise(400); await wait(300);   // 割れた画面の奥の赤い目
+  await sh('c_kk_yuki', 1700, { fl: '#fff' });                                      // 雪原（見せ場）
+  await sh('c_kk_mouth', 1100, { fl: '#fff', snd: 'beat' });                        // 口の中のリゼ → 噛んで真っ赤
+  await sh('bg_red', 400, { cut: false, fl: '#ff0000', sk: 2 });
+  await sh('c_kk_redeye', 800, { cut: false });                                     // 暗い中の赤い目
+  await sh('c_kk_redhair', 800, { snd: 'beat' });                                   // 赤く染まる
+  await sh('c_kk_hair', 600, { cut: false, fl: '#fff', sk: 2 });                    // 白くなる髪
+  gs('tension', false);
+  await sh('c_kk_white', 1500, { cut: false, fl: '#ff1a3c', snd: 'eye' });          // 白髪・片目が赤い（開眼）
+  await sh('c_kk_kuishuda', 1500, { sk: 1, snd: 'kuishu' });                        // 喰種だ（見せ場）
+  await sh('c_kk_vs1', 1100, { fl: '#ff1a3c', sk: 2, snd: 'slam' });                // 喰種クライマックス VSヤモリ
+  await sh('c_kk_vs2', 900, { cut: false, fl: '#fff', sk: 2 });
+  await sh('c_clx_mono', 500);                                                      // 白黒の金木 → 目が赤く
+  Fx.add('', 'colr eyeR'); gs('beat'); await wait(900);
+  await sh('c_kk_kuwarete', 1000, { fl: '#ff0000' });
+  await sh('c_kk_shikata', 1200);                                                   // 仕方ないよね…（無音の間 → 全落ち）
+  Fx.flash('#fff', 500, 1); Fx.shake(3); await wait(400);
   s._win = true;
   [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
   R.stat('play', 'kakusei', true);
@@ -485,24 +487,24 @@ const DEV_RATE = 0.3;    // 図柄揃いのうち、発展演出から SP に入
 async function devFlow(s) {
   bigFx(true); focus(true); smallReels(true);
   Fx.bg('bg_tunnel'); $('lcd').classList.add('panL'); await wait(700);
-  for (const c of ['c_boku_card', 'c_hitowo', 'c_miushinawanai']) { await cut(1, 50, 30); Fx.bg(c); Fx.flash('#fff', 150, .5); gs('don'); await wait(620); }
+  for (const c of ['c_boku_card', 'c_hitowo', 'c_miushinawanai']) { await cut(1, 50, 30); Fx.bg(c); Fx.flash('#fff', 150, .5); gs('rTick'); await wait(620); }
   Fx.bg('bg_tunnel'); $('lcd').classList.remove('panL'); $('lcd').classList.add('panR'); await wait(900); $('lcd').classList.remove('panR');
   await cut(1); Fx.bg('c_eyeclose'); S('puchun'); gs('beat'); await wait(1100);
   await cut(3, 60, 50);                                                   // 開眼：暗転をくり返して
   Fx.bg('bg_kakugan'); Fx.flash('#ff1a3c', 200, .9); Fx.shake(2); gs('eye'); await wait(800);
-  await cut(1, 50, 30); Fx.bg('c_kakusei'); Fx.flash('#ff1a3c', 240, .8); Fx.shake(2); gs('cutin'); await wait(900);
+  await cut(1, 50, 30); Fx.bg('c_kakusei'); Fx.flash('#ff1a3c', 240, .8); Fx.shake(2); await wait(900);
   await cut(2, 50, 40);
   Fx.bg('c_kakugo'); Fx.flash('#fff', 260, 1); Fx.shake(2); gs('slam'); await wait(1300);
   R.stat('play', 'dev', true);
 }
 const LAMPS = [[15.1, 20.0], [19.3, 19.9], [23.3, 19.9], [27.3, 19.8]];   // 白黒の絵の上の位置
 async function climaxYamori(hit) {
-  Fx.bg('c_clx_mono'); hideReels(true); gs('beat'); await wait(900);
+  Fx.bg('c_clx_mono'); hideReels(true); await wait(600);
   const n = hit ? 4 : 1 + Math.floor(rnd() * 3);
-  for (let i = 0; i < n; i++) { const d = Fx.add('', 'colr'); d.style.cssText = `-webkit-mask-image:radial-gradient(circle at ${LAMPS[i][0]}% ${LAMPS[i][1]}%,#000 2.3%,transparent 2.9%);mask-image:radial-gradient(circle at ${LAMPS[i][0]}% ${LAMPS[i][1]}%,#000 2.3%,transparent 2.9%)`; gs('don'); Fx.flash('#ff1a3c', 120, .25); await wait(520); }
+  for (let i = 0; i < n; i++) { const d = Fx.add('', 'colr'); d.style.cssText = `-webkit-mask-image:radial-gradient(circle at ${LAMPS[i][0]}% ${LAMPS[i][1]}%,#000 2.3%,transparent 2.9%);mask-image:radial-gradient(circle at ${LAMPS[i][0]}% ${LAMPS[i][1]}%,#000 2.3%,transparent 2.9%)`; gs('rTick'); Fx.flash('#ff1a3c', 120, .25); await wait(380); }
   if (hit) {   // 目だけ赤く光る（違和感：当たりの時だけ）→ 暗転 → カラー
     await wait(300); const e = Fx.add('', 'colr eyeR'); gs('eye'); await wait(1100);
-    await cut(2); Fx.clear(); Fx.bg('c_clx_col'); Fx.flash('#ff1a3c', 240, .8); Fx.shake(2); gs('slam'); await wait(900);
+    await cut(2); Fx.clear(); Fx.bg('c_clx_col'); Fx.flash('#ff1a3c', 240, .8); Fx.shake(2); await wait(900);
   } else await wait(700);
   hideReels(false);
 }
@@ -527,7 +529,7 @@ async function reach(s) {
     await wait(2400); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     await puchun(); bigFx(true); focus(true);
-    if (art.band) { Fx.band(art.band); gs('slam'); await wait(1600); Fx.clear(); }
+    if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); }
     if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }   // クライマックスのカラーの絵のまま
@@ -535,8 +537,8 @@ async function reach(s) {
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
     sideTitle(re.name, true);
-    S('judge');
-    await wait(re.sp === 2 ? 3600 : 2600); Fx.clear();
+    if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
+    await wait(id === 'r_yamori' ? 1800 : re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
     { const lv = useLever(s.hit); await waitPush(900, { lever: lv, img: lv ? 'btn_lever' : 'btn_push' }); } Fx.clear();
   }
