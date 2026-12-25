@@ -9,11 +9,12 @@
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
+//   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.0' };
+  const KA = window.KA = { VER: 'ka2.1' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -23,6 +24,12 @@
       units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
       units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+  ];
+  // ---- 準備中の台（ホールに消灯で並べるだけ。KA.MACHINES に入れないので、注目台・ランキング・データ・履歴には出ない） ----
+  //   開店するとき：この行を KA.MACHINES に移して rate を足す
+  KA.SOON = [
+    { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#6b8e00', img: '/assets/ghoul999.webp',
+      units: [301, 302, 303, 304, 305, 306] },
   ];
   const M = (id) => KA.MACHINES.find(m => m.id === id);
   const machineOfUnit = (no) => KA.MACHINES.find(m => m.units.includes(+no));
