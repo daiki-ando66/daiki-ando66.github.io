@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.9';
+const APP_VERSION = 'g2.9b';
 const CHANGELOG = [
+  { v: 'g2.9b', d: '2026-12-26', items: ['リゼの音は、凸リゼの時だけ鳴るようにしました'] },
   { v: 'g2.9', d: '2026-12-26', items: ['先バレ・リゼ・初当たりの音を新しくしました'] },
   { v: 'g2.8b', d: '2026-12-25', items: ['グール999 が開店しました'] }
 ];
@@ -605,22 +606,21 @@ async function bonusZoro(s, dropped) {
   ch.remove();
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
-  let lz = false;                    // リゼの音をもう鳴らしたか（続けて2回鳴らさない）
   if (s.rush && j.op !== 'j_kurona' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロの勝ちはそのままシンプルに          // ジャッジ失敗…と思いきや（見せ方だけ）
     testJRevive = false; await judgeLoseScreen();
-    if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); lz = true; }                   // 凸リゼで復活
-    else { gs('lizeHit'); lz = true; await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
+    if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
+    else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
     await wait(300); if (Yaku.state !== 'up') await Yaku.rise(260); Fx.clear(); clean(false);
-  } else if (s.rush) { gs('lizeHit'); lz = true; }                   // 勝ち：押した瞬間にいきなりリゼの音
+  }
   if (s.rush) {
     // 勝ち：手落ち（ガラス）→ ガラスのリゼ → ＋1500 → 4500 → … → 7500
-    gs('chainBreak'); $('bonusMax').textContent = '7500'; rbCycle(true);
+    gs('judgeWin'); $('bonusMax').textContent = '7500'; rbCycle(true);
     const STEP = [['n_4500', 4500], ['n_6000', 6000], ['logo_7500', 7500]];
     let cnt = 1500;
     for (let i = 0; i < STEP.length; i++) {
       const [num, to] = STEP[i], fin = i === STEP.length - 1;
       await yakuDrop('hand', { col: '#fff', glass: 1 }); await wait(250);
-      Fx.clear(); Fx.bg('c_lize_hit'); if (i || !lz) gs('lizeHit'); await wait(700);                                    // 結晶を割るリゼ
+      Fx.clear(); Fx.bg('c_lize_hit'); await wait(700);                                    // 結晶を割るリゼ（リゼの音は凸リゼだけ。ここは手落ちの音の響き）
       await Yaku.rise(650); await wait(250);
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
       await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
