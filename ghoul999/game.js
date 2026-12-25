@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.10';
+const APP_VERSION = 'g2.11';
 const CHANGELOG = [
+  { v: 'g2.11', d: '2026-12-26', items: ['喰種CHARGE の音を小さいチャリンにしました'] },
   { v: 'g2.10', d: '2026-12-26', items: ['手落ち・開眼・カットインなどに衝撃音を足しました', '先バレまでの通常時を静かにしました'] },
   { v: 'g2.9b', d: '2026-12-26', items: ['リゼの音は、凸リゼの時だけ鳴るようにしました'] },
   { v: 'g2.9', d: '2026-12-26', items: ['先バレ・リゼ・初当たりの音を新しくしました'] },
@@ -661,7 +662,7 @@ async function bonusCharge(s) {
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '300'; $('bonusNow').textContent = '0';
   chargeSkip = !!R.data.set.cskip;
   const prev = skipNow; skipNow = () => { chargeSkip = true; };
-  hideReels(true); Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); gs('slam');
+  hideReels(true); Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); gs('charin');
   Fx.add(`<span class="ni">${numHTML('+300')}</span>`, 'bnum pnum chg');
   const hint = null;
   pay(300); $('bonusNow').textContent = '300'; await wait(chargeSkip ? 200 : 900);
@@ -1113,7 +1114,7 @@ function testPick(code) {
     if (id === 'shuku') { const orig = GSpec.drawRushPay; GSpec.drawRushPay = (r) => { GSpec.drawRushPay = orig; const loops = 1 + (r() < .5 ? 1 : 0); return { loops, shuku: true, disp: SPEC.PAY.RUSH3000 + loops * SPEC.PAY.UP3000 }; }; }
     closeAll(); return toast(phase === 'RUSH' ? '次の RUSH の1回転に入れました' : 'RUSH に入ったら最初の1回転に出ます');
   }
-  if (t === 'jr') { if (!testMode) return toast('先にテストモードを ON にしてください'); testJRevive = true; return queue(() => sample('zoro', s => s.rush), 'ジャッジ失敗→復活'); }
+  if (t === 'jr') { if (!testMode) return toast('先にテストモードを ON にしてください'); testJRevive = true; return queue(() => sample('zoro', s => s.rush && s.judge.op !== 'j_kurona'), 'ジャッジ失敗→復活'); }
   if (t === 'd') return queue(() => { const s = id === 'hit' ? sample('zoro') : sample('miss'); s.drop = true; return s; }, '先役物落下');
   if (t === 'k') {
     const m = { rush: () => sample('zoro', s => s.rush), lose: () => sample('zoro', s => !s.rush), charge: () => sample('charge', s => !s.up), chargeUp: () => { const s = sample('charge'); s.up = true; s.rush = true; return s; }, t7: () => sample('zoro', s => s.tenpai === 7) }[id];
