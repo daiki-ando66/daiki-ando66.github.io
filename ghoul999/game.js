@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.12';
+const APP_VERSION = 'g2.13';
 const CHANGELOG = [
+  { v: 'g2.13', d: '2026-12-26', items: ['RUSH中の「僕は喰種だ」を、初当たりと同じ流れにしました'] },
   { v: 'g2.12', d: '2026-12-26', items: ['初当たりの音が一番目立つように、ほかの音を小さくしました', 'カネキVSヤモリの音を減らし、短くしました'] },
   { v: 'g2.11', d: '2026-12-26', items: ['喰種CHARGE の音を小さいチャリンにしました'] },
   { v: 'g2.10', d: '2026-12-26', items: ['手落ち・開眼・カットインなどに衝撃音を足しました', '先バレまでの通常時を静かにしました'] },
@@ -356,7 +357,7 @@ const FIRST_FALL = 360, FIRST_RB = 2700, EDM_MS = 4690;   // 初当たりの落�
 let firstAt = 0;
 async function yakuDrop(mode, opt = {}) {
   let own = false;                    // 専用の音を予約できたか（だめなら今までの合成の音）
-  const pre = (fall) => { if (typeof GS === 'undefined') return; own = opt.first ? GS.firstFall(fall) : (mode === 'hand' && opt.snd) ? GS.saki(opt.snd, fall) : GS.teochi(mode, fall); };
+  const pre = (fall) => { if (typeof GS === 'undefined') return; own = opt.rush ? GS.rushFall(fall) : opt.first ? GS.firstFall(fall) : (mode === 'hand' && opt.snd) ? GS.saki(opt.snd, fall) : GS.teochi(mode, fall); };
   await Yaku.drop(mode, () => {
     if (opt.first) { firstAt = performance.now(); gs('firstLand'); }
     if (opt.rb) { Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
@@ -746,14 +747,17 @@ async function spIntro(id) {
 const BOKU_RATE = 0.4;
 const JUDGE_REVIVE = 0.15;   // ジャッジ勝ちのうち「失敗→復活」で見せる割合（見せ方だけ）
 const RENDA_RATE = 0.3;      // RUSH の SP 決着のうち「連打」で見せる割合（見せ方だけ）
-let testJRevive = false, testRenda = null;   // RUSH の当たりのうち「僕は→喰種」で見せる割合（見せ方だけ）
+let testJRevive = false, testBoku = false, testRenda = null;   // RUSH の当たりのうち「僕は→喰種」で見せる割合（見せ方だけ）
 async function omedetoDrop() {
-  if (rnd() < BOKU_RATE) {
-    await yakuDrop('all', { col: '#fff', rb: 1 }); clean(true); await wait(350);
-    await cut(1); Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(800);
-    await cut(1, 80, 30); Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1200); Fx.flash('#ff1a3c', 240, .7); Fx.shake(2); gs('kuishu'); await wait(900);
-    yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(400);
-    await Yaku.rise(400); await wait(500); return;
+  const boku = testBoku; testBoku = false;
+  if (boku || rnd() < BOKU_RATE) {      // 初当たりと同じ流れ：全落ち → 虹 → 僕は → 喰種だ → 虹（曲は2小節で切り上げる）
+    const g = typeof GS !== 'undefined' ? GS.RUSH_G : 1;
+    await yakuDrop('all', { col: '#fff', rb: 1, first: 1, rush: 1 }); clean(true);
+    await wait(Math.max(800, FIRST_RB - (performance.now() - firstAt) * speed()));
+    await cut(2); Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(1000);
+    await cut(1, 90, 40); Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1600); Fx.flash('#ff1a3c', 260, .7); Fx.shake(2); gs('kuishu', g); await wait(1300);
+    yakuTone(null); Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); gs('edm', g); await wait(2300);
+    await Yaku.rise(520); await wait(350); gs('edmEnd'); return;
   }
   await yakuDrop('hand', { col: '#fff', omedeto: true }); gs('rainbow');
   await wait(1100); await Yaku.rise(450); await wait(800);         // 手が上がってから、おめでとうを少し見せる（このあと元の画面に戻さず当たりへ）
@@ -833,7 +837,7 @@ async function spinRush(s) {
   if (!s.hit && !s.reach && s.digits[2] === s.digits[0]) s.digits = [s.digits[0], s.digits[1], s.digits[0] % 8 + 1 === s.digits[1] ? (s.digits[0] + 1) % 8 + 1 : s.digits[0] % 8 + 1];   // リーチでないのに左右がそろって見えないように
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
   const T = testRush; testRush = null;
-  if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; if (T.sp) testRenda = !!T.renda; }
+  if (T) { if (T.m) plan = rushPlan(s, T.m); Object.assign(plan, T.o || {}); if (T.up) testUp = T.up; if (T.loops != null) testLoops = T.loops; if (T.sp) testRenda = !!T.renda; if (T.boku) testBoku = true; }
   const forceRevive = !!(T && T.revive);
   let told = false;
   Fx.clear(); Fx.bg(rushBg); smallReels(false);
@@ -1068,7 +1072,7 @@ function setTest(on) {
   if (on === testMode) return;
   if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
   if (on) { testSnap = JSON.parse(JSON.stringify(G)); testMode = true; }
-  else { testMode = false; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
+  else { testMode = false; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();
@@ -1097,7 +1101,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
 <h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('dv:1', '発展演出（開眼）→ 当たり', 'rb')}${btn('kk:1', '覚醒 → 喰種クライマックス → 当たり', 'rb')}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
-<h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}${btn('x:spHit', 'SP（守りたい）→ 当たり', 'hot')}${btn('x:spMiss', 'SP（守りたい）→ ハズレ')}${btn('x:rendaHit', 'SP（連打）→ 当たり', 'hot')}${btn('x:rendaMiss', 'SP（連打）→ ハズレ')}</div>
+<h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:boku', '全落ち → 僕は喰種だ → 虹', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}${btn('x:spHit', 'SP（守りたい）→ 当たり', 'hot')}${btn('x:spMiss', 'SP（守りたい）→ ハズレ')}${btn('x:rendaHit', 'SP（連打）→ 当たり', 'hot')}${btn('x:rendaMiss', 'SP（連打）→ ハズレ')}</div>
 <h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:infra', 'インパクトフラッシュ', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
 <p class="dim">RUSH の項目は、通常時に押すと「図柄揃い → RUSH」も一緒に入り、RUSH の最初の1回転に出ます。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
   document.querySelectorAll('#wantRow button').forEach(b => b.classList.toggle('on', b.dataset.w === testWant));
@@ -1107,7 +1111,7 @@ function testPick(code) {
   if (t === 'a') { closeAll(); if (Yaku.state !== 'up') return; yakuDrop(id).then(() => wait(900)).then(() => Yaku.rise()); return; }
   if (t === 'x' || t === 'u') {
     if (!testMode) return toast('先にテストモードを ON にしてください');
-    const X = { rushHit: { hit: 1 }, def: { hit: 1, m: 'def', o: { early: true } }, totsu: { hit: 1, m: 'totsu', o: { early: true } }, lize: { hit: 1, m: 'lize', o: { early: true } },
+    const X = { rushHit: { hit: 1 }, def: { hit: 1, m: 'def', o: { early: true } }, totsu: { hit: 1, m: 'totsu', o: { early: true } }, lize: { hit: 1, m: 'lize', o: { early: true } }, boku: { hit: 1, m: 'totsu', o: { early: true }, boku: 1 },
       tsukiHit: { hit: 1, m: 'def', o: { scream: true, early: false } }, spHit: { hit: 1, sp: 1, o: { early: false, scream: false, aori: null } }, spMiss: { hit: 0, sp: 1, o: { scream: false, aori: null } }, tsukiMiss: { hit: 0, m: 'def', o: { scream: true } },
       aoriOk: { hit: 1, o: { aori: 'ok', early: false } }, aoriNg: { hit: 0, o: { aori: 'ng' } }, revive: { hit: 1, last: 1, revive: 1, o: { early: false, scream: false, aori: null } }, shuku: { hit: 1 },
       rendaHit: { hit: 1, sp: 1, renda: 1, o: { early: false, scream: false, aori: null } }, rendaMiss: { hit: 0, sp: 1, renda: 1, o: { scream: false, aori: null } } };
