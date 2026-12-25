@@ -23,7 +23,7 @@ const Fx = (() => {
   function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
   // 上の方に顔や文字がある絵は、役物を避けて少し多めに下げる（%）
   const LOWER = { c_kuishu: 9, c_bokuha: 7, c_soredeii: 8, c_amon_dame: 8, c_minna: 6, c_uwa_title: 7, c_yamori_cut: 6, c_ayato_cut: 5, c_bonus_end: 5, c_kurona_cut: 4 };
-  const SHRINK = { c_boku_card: 84, c_hitowo: 84, c_miushinawanai: 84, c_tooru: 84, c_amon_dame: 86 };
+  const SHRINK = { c_boku_card: 84, c_hitowo: 84, c_miushinawanai: 84, c_tooru: 84, c_amon_dame: 86, c_minna: 80, c_soredeii: 80 };
   function bg(name) {
     name = name || normal;              // null＝通常時の背景（ステージ）
     if (name === bgNow) return;
