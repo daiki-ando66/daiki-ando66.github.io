@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.8b-h4';
+const APP_VERSION = 'g2.9';
 const CHANGELOG = [
+  { v: 'g2.9', d: '2026-12-26', items: ['先バレ・リゼ・初当たりの音を新しくしました'] },
   { v: 'g2.8b', d: '2026-12-25', items: ['グール999 が開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -131,8 +132,8 @@ async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ�
   Fx.add(`<span class="ni">${numHTML(3000)}</span><em>pt 獲得</em>`, 'bnum endpt'); await wait(1900); Fx.clear();   // 獲得ポイント
 }
 async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
-  for (let i = 0; i < 6; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lize'); await wait(90); }
-  Fx.bg('lz_eye_r'); gs('eye'); await wait(380);
+  for (let i = 0; i < 6; i++) { Fx.bg(i % 2 ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lizeHit'); await wait(90); }   // いきなり鳴らす。音が切れて響きだけになる所（約0.9秒）で暗転
+  Fx.bg('lz_eye_r'); await wait(380);
   const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(650); d.remove(); yakuTone(null);
   Fx.bg('lz_white'); Fx.flash('#fff', 260, 1); Fx.shake(2); await wait(220);
   gs('rainbow'); const RB = ['lz_rb1', 'lz_rb2', 'c_lize_rb']; for (let i = 0; i < 21; i++) { Fx.bg(RB[i % 3]); await wait(95); }
@@ -345,16 +346,23 @@ function impactBurst(strong) {     // 手の着地：白→橙に弾ける光と
   const el = Fx.add(h, 'burst' + (strong ? ' strong' : ''));
   setTimeout(() => el.remove(), 3000);
 }
+//   opt.snd（n・hi・lo）：先バレの「ドドパーン」。「パ」を着地に合わせる（lo＝濃厚は低い音）
+//   opt.first：図柄揃いの初当たり。シュー（落ちる間）→ バン（着地）→ 虹の背景の音
+const FIRST_FALL = 360, FIRST_RB = 2700, EDM_MS = 4690;   // 初当たりの落ちる時間／最初の虹の長さ（着地から）／EDM の長さ（最後の小節の終わりまで）
+let firstAt = 0;
 async function yakuDrop(mode, opt = {}) {
+  let own = false;                    // 専用の音を予約できたか（だめなら今までの合成の音）
+  const pre = (fall) => { if (typeof GS === 'undefined') return; own = opt.first ? GS.firstFall(fall) : (mode === 'hand' && opt.snd) ? GS.saki(opt.snd, fall) : false; };
   await Yaku.drop(mode, () => {
+    if (opt.first) { firstAt = performance.now(); gs('firstLand'); }
     if (opt.rb) { Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
     if (opt.omedeto) { Fx.bg('c_omedeto'); Fx.clear(); clean(true); }    // RUSH の手落ち：「おめでとう」だけ（手が上がるまで）
     if (opt.glass) Fx.glass();               // 手が落ちて画面が割れる
     if (!opt.rb && !opt.omedeto) impactBurst(opt.snd === 'lo' || opt.low);   // 着地の炎と火の粉（軽く）
-    if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
+    if (own) { /* 音は予約済み */ } else if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
     Fx.flash(opt.snd === 'lo' || opt.low ? '#ff0000' : (opt.col || '#ff3030'), 320, .75); Fx.shake(2);
     if (opt.snd === 'lo' || opt.low) setTimeout(() => Fx.flash('#ff0000', 600, .45), 260);
-  });
+  }, pre, opt.first ? FIRST_FALL : undefined);
 }
 
 // =========================================================================
@@ -370,7 +378,7 @@ async function tease(k) {
 }
 async function entryDrop(s) {
   await yakuDrop('hand', { snd: s.dropSnd || 'n', glass: 1 });
-  await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); gs('lize'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
+  await wait(250); Fx.clear(); Fx.bg('c_lize_glass'); await wait(s.dropSnd === 'lo' ? 1300 : 1000);   // ガラスの向こうにリゼ
   await Yaku.rise(350); await wait(600); Fx.bg(null);
 }
 let skipOK = false, HIST_UP = false;   // 演出を飛ばせるのは、通常時のハズレの回転だけ
@@ -393,7 +401,7 @@ async function spinNormal(s) {
     S('reach'); await wait(800);
     // 確定の予告（鎖が切れる・僕は喰種だ・落下音の低音）が出た当たりは、長い煽りをせずにそのまま全部落とす
     const sure = s.k === 'zoro' && (s.yokoku.some(id => ALL[id] && ALL[id].r >= 1) || s.dropSnd === 'lo');
-    if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); dropped = true; }
+    if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); dropped = true; }
     else if (s.k === 'zoro' && (s._kak || (!s._dev && rnd() < KAKUSEI_RATE))) { await kakuseiFlow(s); }   // 覚醒 → 喰種クライマックス（このあと全落ち）
     else { if (s.k === 'zoro' && (s._dev || rnd() < DEV_RATE)) await devFlow(s); dropped = (await reach(s)) || dropped; }
   } else {
@@ -507,7 +515,7 @@ async function reach(s) {
   if (id === 'r_zenkai') {
     bigFx(true); focus(true); Fx.bg('bg_aurora'); Fx.word('全回転', { cls: 'rb low', y: 82, flash: true }); S('fanfare');
     for (let i = 0; i < 14; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); S('tick'); await wait(170); }
-    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1 }); await wait(600); return true;
+    [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); await wait(600); return true;
   }
   const art = SP_ART[id] || {};
   if (!re.sp) {            // ロング・キャラ：背景を変えて名前を出す
@@ -530,7 +538,7 @@ async function reach(s) {
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
-    await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true);
+    await yakuDrop('all', { col: '#fff', rb: 1, first: 1 });
     if (id === 'r_yamori') s._win = true;           // 全落ちのあと、手が戻ってから「勝った金木」の上で揃える
     smallReels(false); setReel(1, s.digits[1]); await wait(800); Fx.higan(false);
     return true;
@@ -558,21 +566,24 @@ async function bonusCounter(from, to, ms, skip) { await Fx.count($('bonusNow'), 
 let chargeSkip = false;
 async function bonusZoro(s, dropped) {
   phase = 'BONUS'; firstHit(false); setBusy(); drawHolds();
-  if (!dropped) { await yakuDrop('all', { col: '#fff', rb: 1 }); S('hit', true); }
+  if (!dropped) await yakuDrop('all', { col: '#fff', rb: 1, first: 1 });
   // 初当たり：全部落ち（虹の背景）→ 僕は → 喰種 → 虹の背景 → 役物が戻る
-  Fx.flash('#fff', 400, 1); await wait(800);
+  Fx.flash('#fff', 400, 1); await wait(Math.max(800, FIRST_RB - (performance.now() - firstAt) * speed()));   // プチュンプチュンキュインチャリリンが鳴り終わるまで虹
   await cut(2);
   Fx.bg('c_bokuha'); yakuTone('dark'); S('puchun'); await wait(1100);               // 僕は：役物は暗いシルエット
   await cut(1, 90, 40);
-  Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1600); Fx.flash('#ff1a3c', 260, .7); Fx.shake(2); gs('judgeHit'); await wait(1300);   // 喰種：役物が光って目が赤く
+  Fx.bg('c_kuishu'); yakuTone('bright'); Yaku.eye(1600); Fx.flash('#ff1a3c', 260, .7); Fx.shake(2); gs('kuishu'); await wait(1300);   // 喰種：役物が光って目が赤く
   yakuTone(null); Fx.clear();
-  Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(700);
+  // 虹の背景：EDM が鳴り終わる所で「3000」を叩きつける（弱起＋3小節、テンポ160）
+  const edm0 = performance.now(), edmLeft = (keep) => Math.max(0, EDM_MS - keep - (performance.now() - edm0) * speed()); gs('edm');
+  Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(Math.max(700, edmLeft(520 * speed() + (s._win ? 1500 : 1100))));
   await Yaku.rise(520); Fx.higan(false);
   smallReels(false); hideReels(false); clean(false);
   if (s._win) Fx.bg('c_kaneki_win');                 // ヤモリに勝った時は、勝った金木の上に揃った図柄
-  $('lcd').classList.add('bigReels'); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); Fx.flash('#fff', 260, .8); S('stop'); await wait(s._win ? 1500 : 1100);   // 揃った図柄を大きく
+  $('lcd').classList.add('bigReels'); [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); Fx.flash('#fff', 260, .8); S('stop'); await wait(edmLeft(0) || (s._win ? 1500 : 1100));   // 揃った図柄を大きく
   $('lcd').classList.remove('bigReels');
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
+  if (speed() > 1) gs('hush');                       // 早送りの時は、曲を途中で消す
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
   pay(1500); await bonusCounter(0, 1500, 700); await wait(250); Fx.clear();   // 3000 を出したまま払い出し（炎だけの時間を作らない）
   // ---- ジャッジメント ----
@@ -594,21 +605,22 @@ async function bonusZoro(s, dropped) {
   ch.remove();
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
+  let lz = false;                    // リゼの音をもう鳴らしたか（続けて2回鳴らさない）
   if (s.rush && j.op !== 'j_kurona' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロの勝ちはそのままシンプルに          // ジャッジ失敗…と思いきや（見せ方だけ）
     testJRevive = false; await judgeLoseScreen();
-    if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
-    else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
+    if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); lz = true; }                   // 凸リゼで復活
+    else { gs('lizeHit'); lz = true; await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
     await wait(300); if (Yaku.state !== 'up') await Yaku.rise(260); Fx.clear(); clean(false);
-  }
+  } else if (s.rush) { gs('lizeHit'); lz = true; }                   // 勝ち：押した瞬間にいきなりリゼの音
   if (s.rush) {
     // 勝ち：手落ち（ガラス）→ ガラスのリゼ → ＋1500 → 4500 → … → 7500
-    gs('judgeWin'); $('bonusMax').textContent = '7500'; rbCycle(true);
+    gs('chainBreak'); $('bonusMax').textContent = '7500'; rbCycle(true);
     const STEP = [['n_4500', 4500], ['n_6000', 6000], ['logo_7500', 7500]];
     let cnt = 1500;
     for (let i = 0; i < STEP.length; i++) {
       const [num, to] = STEP[i], fin = i === STEP.length - 1;
       await yakuDrop('hand', { col: '#fff', glass: 1 }); await wait(250);
-      Fx.clear(); Fx.bg('c_lize_hit'); gs('lize'); await wait(700);                                    // 結晶を割るリゼ
+      Fx.clear(); Fx.bg('c_lize_hit'); if (i || !lz) gs('lizeHit'); await wait(700);                                    // 結晶を割るリゼ
       await Yaku.rise(650); await wait(250);
       await cut(1, 50, 20); Fx.clear(); Fx.bg('c_plus1500'); Fx.flash('#fff', 220, .8); Fx.shake(2); S('plus'); await wait(750);   // ＋1500
       await cut(1, 50, 20); Fx.clear(); Fx.bg(fin ? 'bg_rainbow' : 'bg_fire');
@@ -1189,7 +1201,7 @@ function bind() {
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
-  $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); drawSet(); };
+  $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); if (LySound.muted) gs('hush'); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
   testMenu();                                   // 公開まではパスワードなしで開いておく
   Fx.showWords = R.data.set.words !== false;     // 起動の時から設定どおりに

@@ -61,8 +61,8 @@ const Yaku = (() => {
     cur = Object.assign({}, p); handQ = hq || null;
   }
   // 落ちる途中のポーズ（ms は玉が入ってから）
-  function poseAll(ms) {
-    const t = cl(ms / FALL), g = t * t, tb = cl((ms - 30) / (FALL - 30)), gb = tb * tb, o = {};
+  function poseAll(ms, F) {
+    const t = cl(ms / F), g = t * t, tb = cl((ms - 30) / (F - 30)), gb = tb * tb, o = {};
     for (const k in UP) o[k] = L(UP[k], DROP[k], (k === 'wx' || k === 'wy' || k === 'k') ? g : gb);
     if (Math.abs(o.fx) < .06) o.fx = .06 * Math.sign(o.fx || 1);
     o.rest = ms < 50 ? 1 : 0;              // 動き出しで関節つきの胴体に入れ替える
@@ -73,27 +73,29 @@ const Yaku = (() => {
     p.k = L(UP.k, HAND_ONLY.k, g);
     return [p, { x: L(UP.wx, HAND_ONLY.x, g), y: L(UP.wy, HAND_ONLY.y, g) }];
   }
-  const shakeAt = (ms) => { const i = Math.floor((ms - FALL) / 16); return (ms < FALL || i >= SHAKE.length) ? [0, 0] : SHAKE[i]; };
+  const shakeAt = (ms, F) => { const i = Math.floor((ms - F) / 16); return (ms < F || i >= SHAKE.length) ? [0, 0] : SHAKE[i]; };
 
   // 落とす。onImpact は着地の瞬間に呼ぶ（音・光・液晶の揺れ）。着地の揺れが収まったら解決
-  function drop(mode, onImpact) {
+  //   onStart(fall)：動き出す時に呼ぶ（着地に合わせる音の予約）　F：着地までの時間（全部落下だけ変えられる）
+  function drop(mode, onImpact, onStart, F = FALL) {
+    if (mode === 'hand') F = FALL;
     if (state !== 'up') return Promise.resolve();
     state = mode;
     return new Promise((res) => {
-      const t0 = performance.now(); let hit = false;
+      const t0 = performance.now(); let hit = false; try { onStart && onStart(F); } catch (e) {}
       const toImg = () => IW / (el.box.clientWidth || 1);
       const step = () => {
         const ms = performance.now() - t0;
-        const [sx, sy] = shakeAt(ms);
+        const [sx, sy] = shakeAt(ms, F);
         if (mode === 'hand') {
           const [p, q] = poseHand(Math.min(ms, FALL)); q.x += sx * toImg(); q.y += sy * toImg(); apply(p, q);
           el.box.style.transform = '';
         } else {
-          apply(poseAll(Math.min(ms, FALL)));
+          apply(poseAll(Math.min(ms, F), F));
           el.box.style.transform = `translate(${sx}px,${sy}px)`;
         }
-        if (!hit && ms >= FALL) { hit = true; try { onImpact && onImpact(); } catch (e) {} }
-        if (ms < FALL + SHAKE.length * 16 + 10) requestAnimationFrame(step); else { el.box.style.transform = ''; res(); }
+        if (!hit && ms >= F) { hit = true; try { onImpact && onImpact(); } catch (e) {} }
+        if (ms < F + SHAKE.length * 16 + 10) requestAnimationFrame(step); else { el.box.style.transform = ''; res(); }
       };
       requestAnimationFrame(step);
     });
