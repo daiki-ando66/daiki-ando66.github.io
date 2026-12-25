@@ -122,6 +122,9 @@ const Hall = (() => {
     $('tabHall').insertAdjacentHTML('beforebegin', '<button data-t="my">💰 マイデータ</button><button data-t="rank">🏆 ランキング</button><button data-t="titles">🎖 称号</button>');
     $('tabHall').style.display = '';
     const test = $('testSet').closest('.set');
+    // 効果音の試し聞きは、開店したらテストメニューの中の「音」にしまう（準備中は設定の音の欄に出しておく）
+    const snd = document.createElement('details'), sr = $('gsRow'), sh = sr.previousElementSibling;
+    snd.className = 'dlog'; snd.id = 'sndTest'; snd.innerHTML = '<summary>🔊 音（効果音を聞く）</summary><div class="dlogB"></div>'; sh.remove(); snd.lastChild.appendChild(sr); $('testSet').appendChild(snd);
     test.insertAdjacentHTML('beforebegin', `<div class="set"><h4>👤 名前・ランキング</h4><div class="hBtns"><input id="hName" class="hIn" maxlength="10" placeholder="名前（10文字まで）"><button id="hNameOk">決定</button></div><label style="display:block;margin-top:8px;font-size:12px"><input type="checkbox" id="hOnline"> ランキングに参加する</label></div>
 <div class="set"><h4>💾 データ</h4><div class="hBtns"><button id="hExp">書き出し（ファイル保存）</button><button id="hImp">読み込み</button><button id="hDel">データを消す</button></div><input type="file" id="hFile" accept=".json,application/json" style="display:none"><p class="dim">この台の記録だけです。機種変更の前に書き出しておくと、新しい端末で読み込めます。</p></div>
 <div class="set"><h4>📢 お知らせ</h4><div class="hBtns"><button id="hUpd">更新情報を見る</button></div></div>`);
