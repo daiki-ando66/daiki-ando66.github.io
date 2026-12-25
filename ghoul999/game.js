@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.20';
+const APP_VERSION = 'g2.21';
 const CHANGELOG = [
+  { v: 'g2.21', d: '2026-12-26', items: ['半赫者SP・不殺の梟・VS月山・VSスクラッパー・乱舞リーチに専用の絵を入れました', '設定の「演出の文字」は役目が終わったので外しました'] },
   { v: 'g2.20', d: '2026-12-26', items: ['リーチ名などの文字をやめて、絵と動きで見せるようにしました（絵がまだ無い5つは名前を残しています）', '炎の背景を少し暗くして、金の数字を見やすくしました'] },
   { v: 'g2.19', d: '2026-12-26', items: ['RUSH突入のロゴが役物に隠れないように、大きさと位置を直しました'] },
   { v: 'g2.18', d: '2026-12-26', items: ['図柄が揃う当たりで、筐体も虹に光るようにしました', 'RUSH中の「僕は喰種だ」は曲を最後まで流し、そのぶん前後をテンポよくしました'] },
@@ -90,16 +91,9 @@ function roll(which) {
 function stopRoll() { clearInterval(rollTimer); rollTimer = null; }
 function lcdMode(m) { const l = $('lcd'); l.classList.remove('rush', 'bonus'); if (m) l.classList.add(m); }
 function lcdStatus(a, b) { $('stTitle').textContent = a || ''; $('stSub').textContent = b || ''; $('lcdStatus').classList.toggle('off', !a); }
-function reachTxt(on) { $('reachTxt').classList.toggle('on', !!on && Fx.showWords); }   // 文字を出さない時は図柄の点滅だけ
 function smallReels(on) { $('lcd').classList.toggle('small', !!on); }
 function bigFx(on) { document.body.classList.toggle('bigfx', !!on); }
-const NAMED = ['r_hankaku', 'r_fukoroshi', 'r_tsukiyama', 'r_scrapper', 'rr_ranbu'];      // 専用の絵がまだ無いリーチ：絵が届くまで名前を出す（届いたらここから外す）
-function sideTitle(id, big) {        // リーチ名：役物と顔に重ならない下の帯に出す（小さく種類 → 大きく名前）。絵がある所は光と揺れだけ
-  if (!NAMED.includes(id)) { Fx.flash('#fff', 260, .7); if (big) Fx.shake(1); return; }
-  const name = ALL[id].name;
-  const m = name.match(/^(.*?)（(.*)）$/), main = m ? m[2] : name, sub = m ? m[1] : '';
-  Fx.word(sub ? `<small>${sub}</small>${main}` : main, { cls: 'title low' + (main.length > 5 ? ' long' : ''), y: 76, flash: true, shake: !!big });
-}
+function reachHit(big) { Fx.flash('#fff', 260, .7); if (big) Fx.shake(1); }      // リーチの決め：名前は出さず、絵と光と揺れで見せる
 // 暗転をくり返して切り替える（開眼などの決めの瞬間に）
 async function cut(n = 2, on = 70, off = 60) { for (let i = 0; i < n; i++) { const d = Fx.add('', 'blk'); yakuTone('dark'); await wait(on); d.remove(); yakuTone(rbOn ? 'bright' : null); await wait(off); } }
 // 数字の素材：'ng' 金（0〜9・＋）、'nr' 虹（0〜9）
@@ -402,7 +396,7 @@ async function spinNormal(s) {
   const loud = !!s.drop;                       // 先バレ（手の落下）までは静かに：図柄の停止音は鳴らさず、リーチも小さく
   skipOK = !(s.k === 'zoro' || s.k === 'charge');
   spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
-  Fx.clear(); Fx.bg(null); smallReels(false); reachTxt(false);
+  Fx.clear(); Fx.bg(null); smallReels(false);
   // 玉が入った瞬間：前ぶれ（点滅・金属音・弱落下）→ 一瞬止まって → 手が落ちる（先役物落下）
   if (s.drop) await entryDrop(s);              // 前ぶれ（点滅・金属音・弱落下）はなし。いきなり落ちる
   roll([0, 1, 2]);
@@ -524,7 +518,8 @@ async function climaxYamori(hit) {
 const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝横長の目のカットイン・face＝図柄を消して顔を見せる）
   r_katto: { face: 'c_eyeclose' }, r_ue: { eye: 'cut_kaneki_eye' }, r_tencho: { bg: 'bg_cafe' }, r_touka: { bg: 'bg_bar_touka' },
   r_yamori: { band: 't_climax' }, r_amon: { band: 't_climax' },
-  r_hankaku: { glass: 1, bg: 'c_kakugo' }, r_fukoroshi: { glass: 1, bg: 'bg_space1' },
+  r_hankaku: { glass: 1, cut: 'c_hankaku_t', bg: 'c_hankaku' }, r_fukoroshi: { glass: 1, bg: 'c_fukuro' },
+  r_tsukiyama: { cut: 'c_vs_tsuki', bg: 'c_vs_tsuki' }, r_scrapper: { cut: 'c_vs_scrap', bg: 'c_vs_scrap' },
   r_nishio: { cut: 'c_nishio', bg: 'c_nishio' },
   r_family: { cut: 'c_hinami', bg: 'c_hinami' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
@@ -541,18 +536,18 @@ async function reach(s) {
     const lc = $('lcd').classList;
     if (art.eye) { Fx.band(art.eye); gs('cutin'); await wait(900); Fx.clear(); }
     if (art.face) { hideReels(true); Fx.bg(art.face); Fx.flash('#fff', 220, .6); gs('cutin'); await wait(1100); hideReels(false); }
-    Fx.bg(art.bg || 'bg_tunnel'); sideTitle(id); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
+    Fx.bg(art.bg || 'bg_tunnel'); reachHit(); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
     await wait(art.eye || art.face ? 1500 : 2400); lc.remove('panL'); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
     await puchun(); bigFx(true); focus(true);
     if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
-    if (art.cut) { await cut(1); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); }
+    if (art.cut) { await cut(1); hideReels(true); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); hideReels(false); }      // 絵の顔や文字に図柄を重ねない
     if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }   // クライマックスのカラーの絵のまま
     else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); gs('cutin'); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
-    sideTitle(id, true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
+    reachHit(true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
     await wait(id === 'r_yamori' ? 1800 : re.sp === 2 ? 3600 : 2600); Fx.clear();
     const lb = leverBlur(s); if (lb) await doLever(lb);
@@ -760,7 +755,7 @@ const SP_INTRO = {
   rr_amon: [['c_tooru', 1300], ['c_amon_dame', 1200], 'c_vs_amon'],        // 通ってもいいですか → ああ、駄目だ → 橋の上で対決
   rr_byamori: [['c_yamori_cut', 1100], 'c_unknown_blond'], rr_bayato: [['c_ayato_cut', 1100], 'c_ayato'],
   rr_ookui: [['bg_blood', 600], 'c_lize_glass'], rr_hoshoku: [['bg_blood', 600], 'c_lize_hit'],
-  rr_ranbu: ['c_kakugo'], rr_kyushutsu: [['bg_space2', 600], 'c_hinami'], rr_zenkai: ['bg_aurora']
+  rr_ranbu: ['c_ranbu'], rr_kyushutsu: [['bg_space2', 600], 'c_hinami'], rr_zenkai: ['bg_aurora']
 };
 async function spIntro(id) {
   const L = SP_INTRO[id] || ['c_kakugo'];
@@ -873,7 +868,7 @@ async function rushVs(s) {
   else {
     Fx.band('t_climax'); gs('slam'); await wait(1200); Fx.clear(); hideReels(true); await spIntro(id);
   }
-  hideReels(false); smallReels(true); sideTitle(id, true); Fx.higan(2);
+  hideReels(false); smallReels(true); reachHit(true); Fx.higan(2);
   await wait(1900); Fx.clear();
   const lv = useLever(s.hit); await waitPush(1300, { lever: lv, img: lv ? 'btn_lever' : 'btn_push' }); Fx.clear(); hideReels(true);
   if (s.hit) { testBoku = true; await omedetoDrop(); return true; }
@@ -918,7 +913,7 @@ async function spinRush(s) {
   } else if (s.reach) {
     const re = ALL[s.reach];
     await wait(500); setReel(0, s.digits[0]); setReel(2, s.digits[2]); S('reach');
-    await wait(500); reachTxt(false);
+    await wait(500);
     focus(true);
     if (s.reach === 'rr_zenkai') { Fx.bg('bg_aurora'); Fx.flash('#fff', 260, .7); for (let i = 0; i < 10; i++) { const d = 1 + (i % 8); [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(160); } }
     else {
@@ -926,9 +921,9 @@ async function spinRush(s) {
         await puchun(); told = await rushVs(s);
         if (!told) { hideReels(false); smallReels(false); Fx.bg(rushBg); }
       } else {
-      if (re.sp) { await puchun(); hideReels(true); await spIntro(s.reach); hideReels(false); smallReels(true); }
+      if (re.sp) { await puchun(); hideReels(true); await spIntro(s.reach); hideReels(s.reach === 'rr_ranbu'); smallReels(true); }      // 乱舞は絵の台詞に重なるので、図柄は消したまま
       else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); gs('cutin'); hideReels(true); }   // 瞬間決着：図柄は消して相手の絵を見せる   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
-      sideTitle(s.reach, !!re.sp);
+      reachHit(!!re.sp);
       await wait(re.sp ? 3000 : 1300);
       if (!re.sp) { Fx.clear(); hideReels(false); await tenpaiAori(s); }        // 直撃・瞬間決着：図柄を軽く煽ってから結果を見せる
       if (re.sp) {
@@ -1219,7 +1214,6 @@ function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.cl
 function drawSet() {
   document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
   document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', (+b.dataset.ap === 1) === !!R.data.set.autoPush));
-  Fx.showWords = R.data.set.words !== false; document.querySelectorAll('#wordsRow button').forEach(b => b.classList.toggle('on', (b.dataset.w === 'on') === Fx.showWords));
   document.querySelectorAll('#cstopRow button').forEach(b => b.classList.toggle('on', (b.dataset.cst === 'on') === !!R.data.set.chargeStop));
   document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
@@ -1279,7 +1273,6 @@ function bind() {
     else if (b.dataset.simreset) { R.data.stats.sim = {}; R.data.stats.simSpins = 0; R.flush(); drawEns(); }
   };
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
-  $('wordsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.words = b.dataset.w === 'on'; Fx.showWords = R.data.set.words !== false; R.flush(); drawSet(); };
   $('cstopRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.chargeStop = b.dataset.cst === 'on'; R.flush(); drawSet(); };
   $('cskipRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.cskip = b.dataset.cs === 'on'; R.flush(); drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
@@ -1289,7 +1282,6 @@ function bind() {
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); if (LySound.muted) gs('hush'); drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
   testMenu();                                   // 公開まではパスワードなしで開いておく
-  Fx.showWords = R.data.set.words !== false;     // 起動の時から設定どおりに
   $('bTest').onclick = () => setTest(!testMode);
   $('gsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || typeof GS === 'undefined') return; const [fn, arg] = b.dataset.gs.split(':'); GS.unlock(); GS[fn](arg === undefined ? undefined : (isNaN(+arg) ? arg : +arg)); };
   $('testBox').onclick = (e) => {
