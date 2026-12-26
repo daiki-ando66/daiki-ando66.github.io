@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.24';
+const APP_VERSION = 'g2.25';
 const CHANGELOG = [
+  { v: 'g2.25', d: '2026-12-26', items: ['ジャッジ失敗から復活したあと、筐体の虹が消えずに残る不具合を直しました', '復活やCHARGEの昇格のあとに間を置き、「RUSH獲得！」の場面を足しました'] },
   { v: 'g2.24', d: '2026-12-26', items: ['開いた時の読み込みを軽くしました。最初に使う絵だけを先に読み、残りは遊んでいる間に少しずつ読みます', 'RUSHの途中で閉じても、そこまでの連チャンと獲得を、次に開いた時に履歴とランキングへ残します', 'オートで回している間は、画面が消えないようにしました', 'テンパイの図柄を実機の法則に合わせました（例：クライマックスで8ならRUSH濃厚）。当たる確率は同じです', '設定に「光と揺れ」を足しました。「ひかえめ」にすると、強い点滅と画面の揺れが弱くなります'] },
   { v: 'g2.23', d: '2026-12-26', items: ['RUSHの「僕は…」と「それでいいのよカネキ君」の文字が、役物の手に隠れないようにしました'] },
   { v: 'g2.22', d: '2026-12-26', items: ['全回転リーチを作り直しました（図柄が揃ったまま、金木の場面が次々に流れます）', 'キャラリーチ（ウタ）を無くし、その分を店長と董香に分けました（当たる確率は同じです）', '「仕方ないよね」の文字が役物の手に隠れないようにしました'] },
@@ -142,6 +143,11 @@ async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ�
   await breakMiss(); gs('judgeLose');
   clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); gs('don');
   Fx.add(`<span class="ni">${numHTML(3000)}</span><em>pt 獲得</em>`, 'bnum endpt'); await wait(1900); Fx.clear();   // 獲得ポイント
+}
+async function rushGet() {        // 復活・昇格のあと：「RUSH獲得！」をはっきり見せてから、7500 への払い出しへ進む
+  Fx.clear(); await cut(1, 120, 40); clean(true); Fx.bg('bg_rainbow'); cabRb(true); Fx.higan(1);      // 花は小さく（文字に重ねない）
+  Fx.slam('logo_rushget', { w: 88, y: 57, power: 2 }); S('fanfare'); await wait(2300);
+  Fx.clear(); Fx.higan(false); cabRb(false); Fx.bg('bg_fire'); await wait(700);          // 筐体の虹を消して、ひと呼吸
 }
 async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
   for (let i = 0; i < 6; i++) { Fx.bg(i % 2 && !Fx.soft() ? 'lz_eye_b' : 'lz_eye_g'); if (i === 0) gs('lizeHit'); await wait(90); }   // いきなり鳴らす。音が切れて響きだけになる所（約0.9秒）で暗転
@@ -678,8 +684,9 @@ async function bonusZoro(s, dropped) {
   if (s.rush && j.op !== 'j_kurona' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロの勝ちはそのままシンプルに          // ジャッジ失敗…と思いきや（見せ方だけ）
     testJRevive = false; await judgeLoseScreen();
     if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
-    else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(600); }   // 全落ちで復活
-    await wait(300); if (Yaku.state !== 'up') await Yaku.rise(260); Fx.clear(); clean(false);
+    else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(1700); }   // 全落ちで復活（虹のまま、しっかり見せる）
+    if (Yaku.state !== 'up') await Yaku.rise(700); await wait(350);
+    await rushGet(); clean(false);
   }
   if (s.rush) {
     // 勝ち：手落ち（ガラス）→ ガラスのリゼ → ＋1500 → 4500 → … → 7500
@@ -736,17 +743,17 @@ async function bonusCharge(s) {
   skipNow = prev; hint && hint.remove && hint.remove();
   R.stat('play', 'c_up', s.up); if (s.up) HIST_UP = true; else addHist('charge', 300, 0);
   if (s.up) {
-    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); await wait(500); Fx.clear();
-    S('fanfare'); await wait(500);
+    Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); gs('rainbow'); await wait(1500);
+    if (Yaku.state !== 'up') await Yaku.rise(700); await wait(350); await rushGet(); clean(false);
     Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
-    await bonusCounter(300, 7500, 2400); Yaku.rise(); Fx.clear(); Fx.higan(false);
+    await bonusCounter(300, 7500, 2400); Fx.clear(); Fx.higan(false);
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
-  rbCycle(false); clean(false); focus(false); hideReels(false); smallReels(false); bigFx(false); Fx.clear(); randomMiss();          // 当たりのあと、揃った図柄を残さない
+  rbCycle(false); cabRb(false); clean(false); focus(false); hideReels(false); smallReels(false); bigFx(false); Fx.clear(); randomMiss();          // 当たりのあと、揃った図柄を残さない
   const ST = ['bg_bar', 'bg_bar_touka', 'bg_kaigi', 'bg_cafe']; Fx.setNormal(ST[(ST.indexOf(Fx.normal) + 1) % ST.length]);   // ステージチェンジ（当たりのたびに順番に。信頼度には関係なし）
   phase = 'NORMAL';
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
