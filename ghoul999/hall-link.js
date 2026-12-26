@@ -3,7 +3,7 @@
 // hall-link.js（グール999）：KingAndoサウザンド（ホール）とのつなぎ。共通部品 /common/kingando.js（ka2.2）
 //   ★ホールのチャットが直すファイル（約束ごと v5）。game.js のあとに読む
 //   ・game.js の G・R・phase・spinning・resultClose・testMode・$・toast・drawAll・stopAuto・lcdStatus・newDayRate・HIST・drawHist・renderTab・APP_VERSION・CHANGELOG を使う
-//   ・持ち玉はホール共通の財布。収支・差玉は「座ってから」の増減で出す
+//   ・持ち玉はホール共通の財布。収支・差玉グラフは今日の合計で出す（座った時点までの分は game.js の loadDay）
 //   ・準備中（kingando.js の soon: true）の間は KA.unit が無い。画面だけ開店後と同じにして（preview）、財布・記録・ランキングには一切つながない
 //   ・ランキング：/ghoul999/rush・/ghoul999/bal（リコリコと同じ形。n6000＝喰MAXループの上乗せ回数）
 // =========================================================================
@@ -35,13 +35,13 @@ const Hall = (() => {
     }
     KA.busy(!testMode && !resultClose && (phase === 'BONUS' || phase === 'RUSH'));
   }
-  function attach() { G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0; KA.wallet.resetRef(0); lastSp = R.data.life.all.spins; }
+  function attach() { G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0; KA.wallet.resetRef(0); lastSp = R.data.life.all.spins; loadDay(); }
   function reattach() { if (!on || !ready || testMode) return; if (R.data.G) Object.assign(G, R.data.G); attach(); loadHist(); drawAll(); }
   const ZERO = () => ({ spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() });
   function sessionDay() { if (testMode || G.sday === R.dayOf()) return; Object.assign(G, ZERO()); newDayRate(); R.flush(); try { drawAll(); } catch (e) {} }
   function onDayEnd() {                       // 日付が変わった：財布は共通部品が精算済み
     hold = true;
-    try { stopAuto(); Object.assign(G, ZERO(), { balls: 0, invest: 0, sit: 0, dayOut: 0, outDay: R.dayOf() }); if (phase === 'END') phase = 'NORMAL'; PTS.length = 0; PTS.push(0); R.flush(); } catch (e) {} finally { hold = false; }
+    try { stopAuto(); Object.assign(G, ZERO(), { balls: 0, invest: 0, sit: 0, dayOut: 0, outDay: R.dayOf() }); if (phase === 'END') phase = 'NORMAL'; clearDay(); R.flush(); } catch (e) {} finally { hold = false; }
     KA.wallet.resetRef(0);
     try { newDayRate(); drawAll(); toast('日付が変わったので精算しました'); } catch (e) {}
     sync();
@@ -163,7 +163,7 @@ const Hall = (() => {
     const check = async () => { try { const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /<meta name="app-version" content="([^"]+)"/.exec(await r.text()); if (m && m[1] !== APP_VERSION) $('hNew').style.display = 'block'; } catch (e) {} };
     setTimeout(check, 20000); setInterval(check, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
     try { const k = MID + ':seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdate, 900); } } catch (e) {}
-    const foot = $('slumpBox').parentNode.querySelector('.cardFoot span'); if (foot) foot.textContent = '座ってから';
+    const foot = $('slumpBox').parentNode.querySelector('.cardFoot span'); if (foot) foot.textContent = '今日の喰種（日付が変わると0から）';
     paint();
   }
   // データのタブ。描いたら true

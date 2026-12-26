@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.0';
+const APP_VERSION = 'g3.1';
 const CHANGELOG = [
+  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -185,7 +186,10 @@ function drawHolds() {
   if (h.dataset.v === v) return; h.dataset.v = v; h.innerHTML = k ? `<img class="${v}" src="img/hold_${k}.webp" alt="">` : '';
 }
 const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);
-// ---- 大当たり履歴・差玉グラフ（準備中は、この画面を開いている間だけ。開店後は履歴を records.js が残す） ----
+// 差玉グラフ・収支・総投資は「今日の合計」で見せる：座った時点までの今日の分（DAY）＋座ってからの増減。座り直しても0に戻らない
+const DAY = { diff: 0, inv: 0 };
+const dayDiff = () => DAY.diff + sessionDiff();
+// ---- 大当たり履歴・差玉グラフ（履歴と今日のグラフの点は records.js が残す） ----
 const HIST = [], PTS = [0]; let ptSpin = 0, ptStep = 5, hitSpin = 0;
 function addHist(kind, total, chains) { const h = { spin: hitSpin, kind, total, chains, at: Date.now() }; HIST.unshift(h); R.pushHist(h); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
 function drawHist() {
@@ -195,23 +199,33 @@ function drawHist() {
 }
 function graphPoint(force) {
   if (!force && G.spins - ptSpin < ptStep) return; ptSpin = G.spins;
-  const v = sessionDiff(); if (PTS[PTS.length - 1] !== v || force) { PTS.push(v); if (PTS.length > 500) { for (let i = PTS.length - 2; i > 0; i -= 2) PTS.splice(i, 1); ptStep *= 2; } }     // 多くなったら全体を1つおきに間引く（形は残る）
+  const v = dayDiff(); if (PTS[PTS.length - 1] !== v || force) { PTS.push(v); if (PTS.length > 500) { for (let i = PTS.length - 2; i > 0; i -= 2) PTS.splice(i, 1); ptStep *= 2; } }     // 多くなったら全体を1つおきに間引く（形は残る）
   liveKick();
 }
+// 座った時：今日の分を記録から読み、グラフの点も続きから。点が無い時（この版の前の分）は、収支の線から作る
+function loadDay() {
+  const t = R.buckets()[1], g = R.data.graph, d = R.dayOf(), ok = g.day === d;
+  DAY.diff = Math.round((t.profit || 0) / SPEC.YEN_PER_BALL); DAY.inv = t.invest || 0;
+  const own = ok && g.bd === d && Array.isArray(g.b) && g.b.length, a = own ? g.b : ok ? g.p.map(x => Math.round(x[1] / SPEC.YEN_PER_BALL)) : [];
+  ptStep = own && g.bs >= 5 ? g.bs : 5; ptSpin = G.spins; LV.b = null; LV.ms = 0;
+  PTS.length = 0; PTS.push(...(a.length ? a : [0])); if (PTS[PTS.length - 1] !== DAY.diff) PTS.push(DAY.diff);
+  drawGraph();
+}
+function clearDay() { DAY.diff = DAY.inv = 0; PTS.length = 0; PTS.push(0); ptStep = 5; ptSpin = G.spins; }      // 日付が変わった時
 // 収支・持ち玉・グラフの先を、本当の値まで滑らかに動かす。変わっている間だけ動き、止まれば何もしない（グラフの描き直しは1秒に約12回まで）
 const LV = { on: false, b: null, d: 0, fb: 0, fd: 0, tb: 0, td: 0, t0: 0, ms: 0, g: 0 };
 const setTxt = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
 function liveKick() { if (!LV.on) { LV.on = true; requestAnimationFrame(liveStep); } }
 function liveStep(now) {
   LV.on = false;
-  const tb = G.balls, td = sessionDiff();
+  const tb = G.balls, td = dayDiff();
   if (LV.b === null) { LV.b = LV.tb = tb; LV.d = LV.td = td; }
   if (tb !== LV.tb || td !== LV.td) { LV.fb = LV.b; LV.fd = LV.d; LV.tb = tb; LV.td = td; LV.t0 = now; LV.ms = Math.min(1400, Math.max(200, Math.abs(td - LV.d) * .6)); }
   const k = LV.ms ? Math.min(1, Math.max(0, (now - LV.t0) / LV.ms)) : 1;
   LV.b = k < 1 ? LV.fb + (tb - LV.fb) * k : tb; LV.d = k < 1 ? LV.fd + (td - LV.fd) * k : td;
   const p = Math.round(LV.d) * SPEC.YEN_PER_BALL, c = 'num ' + (p > 0 ? 'pos' : p < 0 ? 'neg' : '');
   setTxt('dBal', yen(p) + '円'); if ($('dBal').className !== c) $('dBal').className = c;
-  setTxt('dBalls', fmt(Math.round(LV.b)) + '発'); setTxt('dInv', fmt(G.invest) + '円');
+  setTxt('dBalls', fmt(Math.round(LV.b)) + '発'); setTxt('dInv', fmt(DAY.inv + G.invest) + '円');
   if (k < 1) { if (now - LV.g > 80) { LV.g = now; drawGraph(); } liveKick(); }
   else if (LV.ms) { LV.ms = 0; LV.g = now; drawGraph(); }
 }
@@ -220,7 +234,7 @@ function drawGraph() {
   if (graphQ) return; graphQ = true;
   requestAnimationFrame(() => {
     graphQ = false;
-    const cv = $('slump'); if (!cv) return; const cur = LV.b === null ? sessionDiff() : Math.round(LV.d), pts = PTS.slice(); if (LV.ms && pts.length > 1 && pts[pts.length - 1] === LV.td) pts.pop(); if (pts[pts.length - 1] !== cur) pts.push(cur);
+    const cv = $('slump'); if (!cv) return; const cur = LV.b === null ? dayDiff() : Math.round(LV.d), pts = PTS.slice(); if (LV.ms && pts.length > 1 && pts[pts.length - 1] === LV.td) pts.pop(); if (pts[pts.length - 1] !== cur) pts.push(cur);
     const peak = Math.max(0, ...pts), bottom = Math.min(0, ...pts);
     $('slDiff').textContent = `${cur >= 0 ? '+' : ''}${fmt(cur)}発`; $('slDiff').style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
     $('slPeak').textContent = `最高 ${peak >= 0 ? '+' : ''}${fmt(peak)} / 最低 ${fmt(bottom)}`;

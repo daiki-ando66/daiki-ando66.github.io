@@ -58,6 +58,7 @@ const R = (() => {
       if (SOLO) { try { localStorage.setItem(KEY, JSON.stringify({ set: this.data.set })); } catch (e) {} return; }
       if (testMode) return;
       this.sample(); this.data.G = G;
+      { const g = this.data.graph; g.bd = this.dayOf(); g.b = PTS.slice(); g.bs = ptStep; }      // 今日の差玉グラフの点（発）。座り直した時に続きから描く
       const sig = JSON.stringify(Object.assign({}, this.data, { savedAt: 0 }));
       if (sig === lastSig && !copy) return;
       lastSig = sig; this.data.savedAt = Date.now();
