@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.28';
+const APP_VERSION = 'g2.29';
 const CHANGELOG = [
+  { v: 'g2.29', d: '2026-12-26', items: ['上乗せジャッジのインパクトフラッシュを別枠にして、カウント・赫眼・レバブルと重なって鳴るようにしました'] },
   { v: 'g2.28', d: '2026-12-26', items: ['復活や昇格のあとの場面を、文字から「おめでとう」の絵に替えました', 'インパクトフラッシュは、通常時は今までの半分、RUSH中と上乗せジャッジは約2倍の割合で出るようにしました'] },
   { v: 'g2.27', d: '2026-12-26', items: ['インパクトフラッシュを作り直しました。バトルの入り・ボタンが出た時・RUSHの回り始め・上乗せジャッジの裏で、専用の音が2回鳴ります。通常時はRUSH濃厚、RUSH中は当たり濃厚です', 'インパクトフラッシュは、2回鳴り終わってから当たりの演出に進みます'] },
   { v: 'g2.26', d: '2026-12-26', items: ['上乗せ3000ジャッジの始まりのリゼを、衝撃音と白い光をやめて、暗い所からふわっと現れるようにしました', '先バレの手落ちの音を大きくしました'] },
@@ -1078,7 +1079,8 @@ async function spinRush(s) {
 // 上乗せのカウントで手が落ちるタイミング（3・2・1・LAST の重み。どのモードも LAST が一番多い。推定）
 const DROP_W = { def: [0.18, 0.18, 0.18, 0.46], totsu: [0.30, 0.20, 0.12, 0.38], lize: [0.15, 0.20, 0.25, 0.40] };
 function pickDrop() { const w = DROP_W[rmode()] || DROP_W.def; let u = rnd(); for (let i = 0; i < 4; i++) { if (u < w[i]) return i; u -= w[i]; } return 3; }
-const UP_SHOW = [['count', 0.50], ['silent', 0.06], ['infra', 0.12], ['eye', 0.06], ['lever', 0.06], ['revive', 0.20]];
+const UP_SHOW = [['count', 0.61], ['silent', 0.06], ['eye', 0.06], ['lever', 0.07], ['revive', 0.20]];
+const INFRA_U = 0.12;     // 上乗せ成功のうちインフラが鳴る割合。上の見せ方とは別枠で、重ねて鳴らす
 function upShow() { let u = rnd(); for (const [k, w] of UP_SHOW) { if (u < w) return k; u -= w; } return 'count'; }
 async function upNumber(now) {
   Fx.clear(); Fx.bg('c_soredeii'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(1100);             // それでいいのよカネキ君
@@ -1089,13 +1091,15 @@ async function upNumber(now) {
 }
 async function holdRise() { await wait(900); await Yaku.rise(650); await wait(200); }   // 下でしっかり止まる → ゆっくり上まで戻る
 async function upJudge(ok) {
-  const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
+  const tu = testUp, inf = ok && (tu === 'infra' || (!tu && rnd() < INFRA_U)); testUp = null;
+  let how = ok ? (tu && tu !== 'infra' ? tu : upShow()) : 'count';
+  if (inf && (how === 'silent' || how === 'revive')) how = 'count';      // 「無音」「失敗からの復活」は、鳴っている音と合わないので出さない
   { const v = Fx.add('', 'veil'); Fx.bg('c_uwa_title'); gs('softIn'); await wait(1800); v.remove(); } Fx.bg('c_uwa_bg'); await wait(350);    // 上乗せ3000ジャッジ → リゼの背景でカウント
-  if (how === 'infra') infraStart();             // カウントの裏で鳴らし、鳴り終わったら手が落ちる
-  if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
-  if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
+  if (inf) infraStart();             // 裏で鳴らし、鳴り終わったら手が落ちる
+  if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await infraWait(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
+  if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await infraWait(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   const silent = how === 'silent';
-  const dropAt = how === 'count' && ok ? pickDrop() : -1;            // 0=3, 1=2, 2=1, 3=LAST
+  const dropAt = how === 'count' && ok && !inf ? pickDrop() : -1;            // 0=3, 1=2, 2=1, 3=LAST
   const IMG = ['cnt3', 'cnt2', 'cnt1', 't_last_neon'];
   for (let i = 0; i < 4; i++) {
     const c = Fx.add(`<img src="img/${IMG[i]}.webp" alt="">`, 'cnt' + (i === 3 ? ' last' : '')); if (!silent) { gs('don'); gs('count', 4 - i); }
@@ -1104,7 +1108,7 @@ async function upJudge(ok) {
     if (i === dropAt) { await wait(dur * (0.1 + rnd() * 0.8)); c.remove(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }   // 1つのカウントの前・中・後半どこでも
     await wait(dur); c.remove();
   }
-  if (how === 'infra') { await infraWait(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
+  if (inf) { await infraWait(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   if (silent) { await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   if (how === 'revive') { Fx.clear(); Fx.bg('c_uwa_bg'); await wait(500); Fx.clear(); await starRevive(); await holdRise(); await wait(500); return true; }
   return false;
