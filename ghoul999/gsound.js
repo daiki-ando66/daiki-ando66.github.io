@@ -204,7 +204,7 @@ const GS = (() => {
   //   ・演出の裏で最後まで鳴らす：ほかの音の hush() では止まらない。鳴っている間はほかの音を下げる
   //   ・いちばん大きい音（daiki の決め）。専用の道で出して、ほかの音と混ざって割れないようにする
   // =====================================================================
-  const INFRA_MS = 6800, INFRA_G = 1.35;
+  const INFRA_MS = 6800, INFRA_G = 1.215;
   let infL = null, infOut = null;
   function infraStop() { duckTo = 0; const l = infL; infL = null; if (l) try { l.a.gain.setTargetAtTime(0, now(), 0.02); l.n.stop(now() + 0.1); } catch (e) {} }
   function infra() {

@@ -9,13 +9,14 @@
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
+//   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
 //   ka2.2：グール999の回転率（scale）・ランキング・色を用意。開店は台の一覧の soon: true を消すだけ
 //   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.2' };
+  const KA = window.KA = { VER: 'ka2.3' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -514,7 +515,7 @@
   const balPath = (mid) => mid === 'all' ? '/life' : mid === 'rezero' ? '/bal' : `/${mid === 'lycoreco' ? 'lyco' : mid}/bal`;
   const rushPath = (mid) => mid === 'rezero' ? '/rush' : `/${mid === 'lycoreco' ? 'lyco' : mid}/rush`;
   const n6Lab = (mid) => mid === 'rezero' ? '6000回数' : mid === 'ghoul999' ? '上乗せ回数' : 'UD回数';
-  const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', n6Lab(mid)]].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : []);
+  const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', n6Lab(mid)]].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : mid === 'ghoul999' ? [['maxHama', 'ハマり']] : []);
   const shortYen = (v) => Math.abs(v) >= 10000 ? `${v < 0 ? '−' : ''}${(Math.round(Math.abs(v) / 1000) / 10)}万` : `${Math.round(v)}`;
   function dtile(l, v, cls) { return `<div class="ka-dt"><i>${l}</i><b class="${cls || ''}">${v}</b></div>`; }
   // ka1.5：リゼロのマイデータと同じグラフ（累計の線＋日ごと／月ごとの棒。棒を押すとその日の金額）
@@ -718,9 +719,9 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     try {
       if (RK.met === 'bal' || (RK.met === 'other' && oth !== 'hama')) {
         const f = RK.met === 'bal' ? 'profit' : oth, asc = RK.met === 'bal' && RK.worst;
-        rows = (await getBoard(perPath(balPath(mid)), f, asc)).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0 && (RK.met === 'bal' || num(r[f]) > 0)).map(r => ({ name: r.name, v: num(r[f]), id: r._id, r }));
+        rows = (await getBoard(perPath(balPath(mid)), f === 'maxHama' ? 'spins' : f, asc)).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0 && (RK.met === 'bal' || num(r[f]) > 0)).map(r => ({ name: r.name, v: num(r[f]), id: r._id, r }));
         isMe = (x) => x.id === myPid;
-        unit = f === 'profit' ? 'yen' : f === 'spins' ? 'spin' : f === 'mc' ? 'ren' : 'kai';
+        unit = f === 'profit' ? 'yen' : f === 'spins' || f === 'maxHama' ? 'spin' : f === 'mc' ? 'ren' : 'kai';
         if (mid === 'all') { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回`; detail = (x) => detailLife(x.r); }
         else { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回${num(x.r.maxDisp) ? '・最高 ' + num(x.r.maxDisp).toLocaleString() + '発' : ''}`; detail = (x) => detailBal(x.r, mid); }
         if (asc) rows.sort((a, b) => a.v - b.v); else rows.sort((a, b) => b.v - a.v);
@@ -745,7 +746,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
     const vcls = (v) => unit === 'yen' ? (v < 0 ? 'ka-neg' : v > 0 ? 'ka-pos' : '') : '';
     const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, pm: `${+prevMonthKey().slice(0, 4)}/${+prevMonthKey().slice(4)}`, a: RK.met === 'rush' || oth === 'hama' ? '歴代' : '通算' }[RK.per];
-    const meta = `${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の詳細が見られます</span>' : ''}`;
+    const meta = `${oth === 'maxHama' ? '図柄揃いまでの回転数（今ハマっている分も入ります。CHARGEでは0に戻りません）<br>' : ''}${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の詳細が見られます</span>' : ''}`;
     const row = (x, i) => { const key = x.id || ''; const op = detail && key && RK.open === key;
       return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
     body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
