@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.30';
+const APP_VERSION = 'g2.31';
 const CHANGELOG = [
+  { v: 'g2.31', d: '2026-12-26', items: ['「不殺の梟」を実機の流れに寄せました。台詞が途切れ途切れに出てから梟が現れ、最後は「押せ」で決着します'] },
   { v: 'g2.30', d: '2026-12-26', items: ['RUSHの当たりが終わるたびに「HYPER喰種RUSH」に入り直す流れにしました。ロゴが出たところで手が落ちる復活もあります', 'レバブルを別枠にしました。ほかの演出の裏でレバーが震えます', 'VSリーチの最後に「連打か一撃か」の煽りを足しました。一撃なら激アツ、連打は赤ボタンならチャンスです', '収支・持ち玉・差玉グラフが、玉の動きに合わせて滑らかに動くようにしました'] },
   { v: 'g2.29', d: '2026-12-26', items: ['上乗せジャッジのインパクトフラッシュを別枠にして、カウント・赫眼・レバブルと重なって鳴るようにしました'] },
   { v: 'g2.28', d: '2026-12-26', items: ['復活や昇格のあとの場面を、文字から「おめでとう」の絵に替えました', 'インパクトフラッシュは、通常時は今までの半分、RUSH中と上乗せジャッジは約2倍の割合で出るようにしました'] },
@@ -617,11 +618,23 @@ async function zenkai(list, ms, digits) {
 const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝横長の目のカットイン・face＝図柄を消して顔を見せる）
   r_katto: { face: 'c_eyeclose' }, r_ue: { eye: 'cut_kaneki_eye' }, r_tencho: { bg: 'bg_cafe' }, r_touka: { bg: 'bg_bar_touka' },
   r_yamori: { band: 't_climax' }, r_amon: { band: 't_climax' },
-  r_hankaku: { glass: 1, cut: 'c_hankaku_t', bg: 'c_hankaku' }, r_fukoroshi: { glass: 1, bg: 'c_fukuro' },
+  r_hankaku: { glass: 1, cut: 'c_hankaku_t', bg: 'c_hankaku' }, r_fukoroshi: { bg: 'c_fukuro' },
   r_tsukiyama: { cut: 'c_vs_tsuki', bg: 'c_vs_tsuki' }, r_scrapper: { cut: 'c_vs_scrap', bg: 'c_vs_scrap' },
   r_nishio: { cut: 'c_nishio', bg: 'c_nishio' },
   r_family: { cut: 'c_hinami', bg: 'c_hinami' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
+// 不殺の梟：実機の流れを短くしたもの。彼岸花が満開 → 真っ暗 → 台詞が途切れ途切れに出る → 静かになって、白飛びで梟の顔（台詞の「私は悪だ」は絵に入っている）
+async function fukuroFilm() {
+  hideReels(true); Fx.higan(3); Fx.petals(true); gs('cutin'); await wait(900); Fx.petals(false); Fx.higan(0); await puchun(350);
+  const ln = (h, c) => Fx.add(`<p>${h}</p>`, 'fkt ' + (c || ''));
+  Fx.add('', 'blk'); ln('<b>命</b>とは'); gs('beat'); await wait(950);
+  Fx.clear(); Fx.bg('bg_fire'); ln('<b class="r">罪</b>を犯し続けるもの'); Fx.flash('#fff', 260, .9); Fx.shake(1); gs('slam'); await wait(1250);
+  Fx.clear(); Fx.add('', 'blk'); ln('<b>命</b>とは'); gs('beat'); await wait(550);
+  Fx.clear(); ln('悪', 'big'); Fx.flash('#ff1a3c', 160, .5); Fx.shake(2); gs('don'); await wait(420);
+  Fx.clear(); Fx.add('', 'blk'); ln('<b class="r">悪</b>そのもの'); await wait(850);
+  Fx.clear(); Fx.add('', 'blk'); ln('私は自覚する', 'dim'); await wait(1150);                 // ここは無音のため
+  Fx.clear(); hideReels(false); Fx.bg('c_fukuro'); smallReels(true); gs('slam');
+}
 async function reach(s) {
   const re = ALL[s.reach], hit = s.k === 'zoro', id = s.reach;
   if (id === 'r_normal') { await wait(1800); setReel(1, s.digits[1], hit || !!s.drop); return false; }
@@ -636,18 +649,20 @@ async function reach(s) {
     Fx.bg(art.bg || 'bg_tunnel'); reachHit(); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
     await wait(art.eye || art.face ? 1500 : 2400); lc.remove('panL'); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
-    await puchun(); bigFx(true); focus(true); if (s._inf === 'vs') infraStart();
+    await puchun(); bigFx(true); focus(true); if (s._inf === 'vs' && id !== 'r_fukoroshi') infraStart();
     if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); hideReels(true); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); hideReels(false); }      // 絵の顔や文字に図柄を重ねない
     if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }   // クライマックスのカラーの絵のまま
     else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); gs('cutin'); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
+    else if (id === 'r_fukoroshi') { await fukuroFilm(); if (s._inf === 'vs') infraStart(); }      // 梟は台詞の間を静かにしたいので、インフラは顔が出てから
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
     reachHit(true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
     await wait(id === 'r_yamori' ? 900 : re.sp === 2 ? 2500 : 1500); Fx.clear();
-    await vsFinal(hit, { lb: leverBlur(s), onShow: () => { if (s._inf === 'push') infraStart(); } });
+    if (id === 'r_fukoroshi') { Fx.flash('#ff1a3c', 420, .9); Fx.shake(3); gs('don'); await wait(260); }
+    await vsFinal(hit, { osu: id === 'r_fukoroshi', lb: leverBlur(s), onShow: () => { if (s._inf === 'push') infraStart(); } });
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
@@ -679,6 +694,12 @@ const AORI_B = { hit: { ichi: 0.25, red: 0.35 }, miss: { ichi: 0, red: 0.15 }, m
 let testAori = null;
 async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）, onShow（ボタンが出た時）, ms }
   const r = AORI_B[hit ? 'hit' : o.rush ? 'missR' : 'miss'], u = rnd(), kind = testAori || (u < r.ichi ? 'ichi' : u < r.ichi + r.red ? 'red' : 'renda'), end = kind === 'ichi' ? 1 : 0;
+  if (o.osu) {            // 不殺の梟：「押せ」（一撃なら赫子レバーの「引け」）が画面いっぱいに出る。赤ボタンはチャンス
+    const lv = kind === 'ichi'; if (o.lb) leverOver(o.lb);
+    Fx.add(lv ? '<span>引</span><img class="lv" src="img/btn_lever_kagune.webp" alt=""><span>け</span>' : '<span>押</span><img src="img/btn_push.webp" alt=""><span>せ</span>', 'osu' + (kind === 'red' ? ' red' : ''));
+    Fx.flash('#fff', 260, .9); Fx.shake(lv ? 3 : 1); gs(lv ? 'slam' : 'cutin'); if (o.onShow) o.onShow();
+    await waitPush(1300, { lever: lv, noImg: true }); Fx.clear(); return;
+  }
   const d = Fx.add('<div><img src="img/btn_push.webp" alt=""><span>連打</span></div><div><img src="img/btn_lever_kagune.webp" alt=""><span>一撃</span></div>', 'bAori'), im = d.children;
   const ST = Fx.soft() ? [320, 400, 500] : [70, 70, 80, 90, 110, 140, 180, 240, 300];
   if (o.lb) leverOver(o.lb);
