@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.27';
+const APP_VERSION = 'g2.28';
 const CHANGELOG = [
+  { v: 'g2.28', d: '2026-12-26', items: ['復活や昇格のあとの場面を、文字から「おめでとう」の絵に替えました', 'インパクトフラッシュは、通常時は今までの半分、RUSH中と上乗せジャッジは約2倍の割合で出るようにしました'] },
   { v: 'g2.27', d: '2026-12-26', items: ['インパクトフラッシュを作り直しました。バトルの入り・ボタンが出た時・RUSHの回り始め・上乗せジャッジの裏で、専用の音が2回鳴ります。通常時はRUSH濃厚、RUSH中は当たり濃厚です', 'インパクトフラッシュは、2回鳴り終わってから当たりの演出に進みます'] },
   { v: 'g2.26', d: '2026-12-26', items: ['上乗せ3000ジャッジの始まりのリゼを、衝撃音と白い光をやめて、暗い所からふわっと現れるようにしました', '先バレの手落ちの音を大きくしました'] },
   { v: 'g2.25', d: '2026-12-26', items: ['ジャッジ失敗から復活したあと、筐体の虹が消えずに残る不具合を直しました', '復活やCHARGEの昇格のあとに間を置き、「RUSH獲得！」の場面を足しました'] },
@@ -146,9 +147,9 @@ async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ�
   clean(true); Fx.bg('c_bonus_end'); Fx.flash('#fff', 200, .6); gs('don');
   Fx.add(`<span class="ni">${numHTML(3000)}</span><em>pt 獲得</em>`, 'bnum endpt'); await wait(1900); Fx.clear();   // 獲得ポイント
 }
-async function rushGet() {        // 復活・昇格のあと：「RUSH獲得！」をはっきり見せてから、7500 への払い出しへ進む
-  Fx.clear(); await cut(1, 120, 40); clean(true); Fx.bg('bg_rainbow'); cabRb(true); Fx.higan(1);      // 花は小さく（文字に重ねない）
-  Fx.slam('logo_rushget', { w: 88, y: 57, power: 2 }); S('fanfare'); await wait(2300);
+async function rushGet() {        // 復活・昇格のあと：「おめでとう」の絵で取れたことをはっきり見せてから、7500 への払い出しへ進む
+  Fx.clear(); await cut(1, 120, 40); clean(true); hideReels(true); cabRb(true); Fx.higan(1);
+  Fx.bg('c_omedeto'); Fx.flash('#fff', 300, .9); Fx.shake(2); gs('slam'); S('fanfare'); await wait(2300);
   Fx.clear(); Fx.higan(false); cabRb(false); Fx.bg('bg_fire'); await wait(700);          // 筐体の虹を消して、ひと呼吸
 }
 async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
@@ -435,7 +436,7 @@ const YK_ART = { y_lize: ['c_lize_hit'], y_kaneki2: ['fx_chain'], y_mask: ['bg_m
 // ---- インパクトフラッシュ（インフラ）：いつもの演出の裏で、専用の音を2回鳴らす。鳴り終わってから当たりの演出へ進む ----
 //   通常時はRUSH突入の当たりだけ、RUSH中は当たりだけ、上乗せジャッジは成功だけで出る（解析の「濃厚」）。割合は推定。見せ方だけで、確率は変わらない
 //   場所：in＝RUSHの回り始め／vs＝バトルの入り／push＝ボタンが出た時／judge＝ジャッジメントのボタンが出た時
-const INFRA_N = 0.20, INFRA_R = 0.10;               // RUSH突入の当たりのうち／RUSH中の当たりのうち
+const INFRA_N = 0.10, INFRA_R = 0.20;               // RUSH突入の当たりのうち（めったに聞けない）／RUSH中の当たりのうち（たまに聞ける）。daiki の決め
 let infraEnd = 0;
 const pickOne = (a) => a[Math.floor(rnd() * a.length)];
 function infraStart() {
@@ -1077,7 +1078,7 @@ async function spinRush(s) {
 // 上乗せのカウントで手が落ちるタイミング（3・2・1・LAST の重み。どのモードも LAST が一番多い。推定）
 const DROP_W = { def: [0.18, 0.18, 0.18, 0.46], totsu: [0.30, 0.20, 0.12, 0.38], lize: [0.15, 0.20, 0.25, 0.40] };
 function pickDrop() { const w = DROP_W[rmode()] || DROP_W.def; let u = rnd(); for (let i = 0; i < 4; i++) { if (u < w[i]) return i; u -= w[i]; } return 3; }
-const UP_SHOW = [['count', 0.55], ['silent', 0.06], ['infra', 0.07], ['eye', 0.06], ['lever', 0.06], ['revive', 0.20]];
+const UP_SHOW = [['count', 0.50], ['silent', 0.06], ['infra', 0.12], ['eye', 0.06], ['lever', 0.06], ['revive', 0.20]];
 function upShow() { let u = rnd(); for (const [k, w] of UP_SHOW) { if (u < w) return k; u -= w; } return 'count'; }
 async function upNumber(now) {
   Fx.clear(); Fx.bg('c_soredeii'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(1100);             // それでいいのよカネキ君
