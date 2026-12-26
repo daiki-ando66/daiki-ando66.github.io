@@ -10,7 +10,7 @@
 'use strict';
 const APP_VERSION = 'g3.1';
 const CHANGELOG = [
-  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加', 'RUSH中、回す前にレバーを引くとモードを選べるように', '金木保留を、丸い絵から宝石の形に'] },
+  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加', 'RUSH中、回す前にレバーを引くとモードを選べるように', '金木保留を、丸い絵から宝石の形に', 'ジャッジメントのルーレットの光を、4人の区切り線にぴったり合わせました'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -827,11 +827,12 @@ async function bonusZoro(s, dropped) {
   }
 }
 // 4人の帯（斜め）を順に光らせて、相手で止める。止まったら他の3人を暗くする
-const J4 = { j_shachi: '0% 0%,22% 0%,37% 100%,0% 100%', j_yamori: '22% 0%,56% 0%,52% 100%,37% 100%', j_ayato: '56% 0%,97% 0%,68% 100%,52% 100%', j_kurona: '97% 0%,100% 0%,100% 100%,68% 100%' };
-const kira = (clip) => { const d = Fx.add('', 'kira'); if (clip) d.style.clipPath = `polygon(${clip})`; return d; };      // 虹の絵を重ねて光らせ続ける
+//   座標は絵（c_judge4）の中の光る区切り線を測ったもの。帯は絵と同じ大きさの箱（.j4box）に置くので、画面の縦横比が変わってもずれない
+const J4 = { j_shachi: '0% 0%,17.2% 0%,31.4% 100%,0% 100%', j_yamori: '17.2% 0%,62.1% 0%,41.7% 100%,31.4% 100%', j_ayato: '62.1% 0%,99.4% 0%,60.8% 100%,41.7% 100%', j_kurona: '99.4% 0%,100% 0%,100% 100%,60.8% 100%' };
+const kira = (clip) => { const d = Fx.add('', clip ? 'kira j4box' : 'kira'); if (clip) d.style.clipPath = `polygon(${clip})`; return d; };      // 虹の絵を重ねて光らせ続ける
 let jrSkip = false, jrActive = false;
 async function judgeRoulette(op, prem) {
-  const ks = Object.keys(J4), lit = Fx.add('', 'j4lit');
+  const ks = Object.keys(J4), lit = Fx.add('', 'j4lit j4box');
   const show = (k) => { lit.style.clipPath = `polygon(${J4[k]})`; S('tick'); };
   const order = prem === 'jp_rl' ? [...ks].reverse() : ks;
   let i = 0, steps = 10 + ks.length * 2 + ((order.indexOf(op) - (10 + ks.length * 2) % ks.length + ks.length * 4) % ks.length);
@@ -840,7 +841,7 @@ async function judgeRoulette(op, prem) {
   jrActive = false;
   show(op); Fx.flash('#fff', 160, .6);
   lit.remove();
-  ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark'); d.style.clipPath = `polygon(${J4[k]})`; });
+  ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark j4box'); d.style.clipPath = `polygon(${J4[k]})`; });
   if (op === 'j_kurona') {               // クロナ＆ナシロ＝RUSH確定：止まった瞬間から、絵の光と筐体の虹でずっと光らせる
     kira(J4[op]); rbCycle(true); Fx.petals(true); Fx.shake(2); gs('rainbow'); await wait(1500); return;
   }
