@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.34';
+const APP_VERSION = 'g2.35';
 const CHANGELOG = [
+  { v: 'g2.35', d: '2026-12-26', items: ['保留を宝石の絵にして、通常時も色つきの保留が見えるようにしました', '手が落ちた時の赤い光のかたまりと、丸い花びらをやめました', '赤く光る筐体・虹の光・LASTのニセのリザルトも、絵に替えました'] },
   { v: 'g2.34', d: '2026-12-26', items: ['SPリーチの台詞と「連打」「一撃」「押せ」に、赤文字と金文字を足しました。赤ならチャンス、金なら当たり濃厚です', '短いリーチの出番を減らし、ヤモリ・亜門・半赫者・梟を見やすくしました。短いリーチには、レバブルや筐体の赤い点滅が重なりやすくなります'] },
   { v: 'g2.33', d: '2026-12-26', items: ['「半赫者SP」を実機の流れに寄せました。叫びから題字、相手の台詞、ぶつかり合いと続き、当たると金木の台詞が出ます'] },
   { v: 'g2.32', d: '2026-12-26', items: ['設定から「演出の速さ」「喰種CHARGEを飛ばす」「光と揺れ」を外しました。CHARGEは今までどおり液晶のタップで飛ばせます', 'ボタンの自動を「デフォルト 3秒」と「速い 1秒」から選べるようにしました'] },
@@ -192,7 +193,7 @@ let rbOn = null;
 function cabRb(on) { $('cab').classList.toggle('cabRb', !!on); }      // 筐体の虹（図柄の当たりの見せ場だけ）
 const RBC = ['#ff2a4a', '#ff8a1a', '#2aff6a', '#ff3ad0', '#2ab8ff'];
 function rbCycle(on) {
-  clearInterval(rbOn); rbOn = null; $('cab').classList.toggle('lampRb', !!on);
+  clearInterval(rbOn); rbOn = null; cabRb(on);
   const h = document.querySelector('.ykHand'); if (!h) return;
   if (!on) { h.style.filter = ''; return; }
   let i = 0; const step = () => { const c = RBC[i++ % RBC.length]; h.style.filter = `drop-shadow(0 0 10px ${c}) drop-shadow(0 0 22px ${c}) brightness(1.15)`; };
@@ -205,11 +206,11 @@ function focus(on) { $('lcd').classList.toggle('focus', !!on); }   // 大きな�
 function clean(on) { $('lcd').classList.toggle('clean', !!on); }      // 絵だけ見せる（図柄・保留・数字・RUSHの表示を消す）
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 function setBusy() { document.body.classList.toggle('busy', phase === 'BONUS' || phase === 'RUSH' || phase === 'RESULT'); }
+// 保留（宝石の絵）：色つきの保留の回転だけ、液晶の左下に出す
+const HOLD_IMG = { h_flash: 'white', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_red: 'red', h_gold: 'gold', h_rb: 'rb', rh_red: 'red', rh_rb: 'rb', kaneki: 'kaneki' };
 function drawHolds() {
-  const h = $('holds'); if (phase === 'RUSH' || phase === 'BONUS' || phase === 'RESULT') { h.innerHTML = ''; return; }
-  let s = `<div class="hd cur ${spinning ? 'on ' + (curHold || '') : ''}"></div>`;
-  for (let i = 0; i < 4; i++) { const x = holds[i]; s += `<div class="hd ${x ? 'on ' + (x.hold || '') : ''}"></div>`; }
-  h.innerHTML = s;
+  const h = $('holds'), k = spinning && phase === 'NORMAL' ? HOLD_IMG[curHold] : null, v = k ? k + (curHold === 'h_flash' ? ' fl' : '') : '';
+  if (h.dataset.v === v) return; h.dataset.v = v; h.innerHTML = k ? `<img class="${v}" src="img/hold_${k}.webp" alt="">` : '';
 }
 const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);
 // ---- 大当たり履歴・差玉グラフ（準備中は、この画面を開いている間だけ。開店後は履歴を records.js が残す） ----
@@ -251,7 +252,6 @@ function drawGraph() {
     const peak = Math.max(0, ...pts), bottom = Math.min(0, ...pts);
     $('slDiff').textContent = `${cur >= 0 ? '+' : ''}${fmt(cur)}発`; $('slDiff').style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
     $('slPeak').textContent = `最高 ${peak >= 0 ? '+' : ''}${fmt(peak)} / 最低 ${fmt(bottom)}`;
-    $('slTop').textContent = `最大 ${G.maxChain || 0}連 / ${fmt(G.maxOne || 0)}個`;
     const rect = cv.parentElement.getBoundingClientRect(); if (rect.width < 20) return;
     const dpr = Math.min(window.devicePixelRatio || 1, 2); const cW = Math.round(rect.width * dpr), cH = Math.round(rect.height * dpr); if (cv.width !== cW) cv.width = cW; if (cv.height !== cH) cv.height = cH;
     const x = cv.getContext('2d'); x.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -268,7 +268,7 @@ function drawGraph() {
 }
 window.addEventListener('resize', () => drawGraph());
 function drawStats() {
-  graphPoint(false);
+  graphPoint(false); setTxt('slTop', `最大 ${G.maxChain || 0}連 / ${fmt(G.maxOne || 0)}個`);
   $('dCur').textContent = fmt(G.cur); $('dTot').textContent = '総 ' + fmt(G.spins);
   liveKick();
   $('hudSpin').textContent = fmt(G.cur);
@@ -417,16 +417,6 @@ async function oneSpin() {
 // =========================================================================
 // 役物
 // =========================================================================
-function impactBurst(strong) {     // 手の着地：白→橙に弾ける光と、漂う火の粉（CSS だけで軽く）
-  let h = '<i class="bb"></i>';
-  const n = strong ? 22 : 14;
-  for (let i = 0; i < n; i++) {
-    const x = 22 + rnd() * 70, y = 40 + rnd() * 50, dx = (rnd() - .5) * 30, dy = -12 - rnd() * 28, sz = 3 + rnd() * 4, d = 1.6 + rnd() * 1.4, dl = rnd() * .25;
-    h += `<b style="left:${x}%;top:${y}%;width:${sz}%;--dx:${dx}cqw;--dy:${dy}cqh;animation-duration:${d}s;animation-delay:${dl}s"></b>`;
-  }
-  const el = Fx.add(h, 'burst' + (strong ? ' strong' : ''));
-  setTimeout(() => el.remove(), 3000);
-}
 //   opt.snd（n・hi・lo）：先バレの「ドドパーン」。「パ」を着地に合わせる（lo＝濃厚は低い音）
 //   opt.first：図柄揃いの初当たり。シュー（落ちる間）→ バン（着地）→ 虹の背景の音
 const FIRST_FALL = 360, FIRST_RB = 2700, EDM_MS = 4690;   // 初当たりの落ちる時間／最初の虹の長さ（着地から）／EDM の長さ（最後の小節の終わりまで）
@@ -439,7 +429,6 @@ async function yakuDrop(mode, opt = {}) {
     if (opt.rb) { cabRb(true); Fx.higan(2, 'rb'); Fx.bg('bg_rainbow'); Fx.clear(); clean(true); }        // 全落ち：着地の瞬間に虹（宇宙）の背景だけ（図柄も数字も消す）
     if (opt.omedeto) { Fx.bg('c_omedeto'); Fx.clear(); clean(true); }    // RUSH の手落ち：「おめでとう」だけ（手が上がるまで）
     if (opt.glass) Fx.glass(!!opt.snd);               // 手が落ちて画面が割れる
-    if (!opt.rb && !opt.omedeto) impactBurst(opt.snd === 'lo' || opt.low);   // 着地の炎と火の粉（軽く）
     if (own) { /* 音は予約済み */ } else if (typeof GS !== 'undefined') { if (mode === 'all') GS.dropAll(); else GS.drop(opt.snd || (opt.low ? 'lo' : 'n')); } else S('gashan');
     Fx.flash(opt.snd === 'lo' || opt.low ? '#ff0000' : (opt.col || '#ff3030'), 320, .75); Fx.shake(2);
     if (opt.snd === 'lo' || opt.low) setTimeout(() => Fx.flash('#ff0000', 600, .45), 260);
@@ -529,10 +518,10 @@ async function spinNormal(s) {
 async function yokoku(id, s) {
   const hit = s.k === 'zoro';
   if (id === 'y_kaneki' || id === 'y_kaneki2') {
-    curHold = (curHold || '') + ' kaneki'; drawHolds(); gs('softReach');
+    const kn = Fx.add('<img src="img/hold_kaneki.webp" alt=""><i></i>', 'hkn'); gs('chain', .35);      // 金木保留：鎖が巻きつく → 切れれば当たり濃厚
     await wait(1300);
-    if (id === 'y_kaneki2') { Fx.add('', 'chain'); gs('chain', .5); await wait(450); gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); curHold = 'kaneki2'; drawHolds(); Fx.clear(); Fx.chainBreak(); await wait(1100); }
-    Fx.clear(); return false;
+    if (id === 'y_kaneki2') { Fx.add('', 'chain'); gs('chain', .5); await wait(450); gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); Fx.clear('.hkn'); kn.classList.add('free'); Fx.chainBreak(); await wait(1100); }
+    Fx.clear(); curHold = 'kaneki'; drawHolds(); return false;
   }
   if (id === 'y_lize') {
     bigFx(true); focus(true); gs('lize');
@@ -1049,8 +1038,9 @@ function waitRushSpin() {          // 大きな「ST 1回転」を押すまで�
 // 終わりかと思いきや手が落ちる（最後の1回転の当たりだけ。出方は推定）
 const LAST_REVIVE = 0.08;
 async function fakeEnd() {
-  Fx.clear(); Fx.flash('#000', 600, .85); smallReels(false); bigFx(true); hideReels(true);
-  const d = Fx.add(`<div class="h">RESULT</div><div class="n num">${fmt(RS.total)}</div>`, 'res'); S('result');
+  Fx.clear(); smallReels(false); bigFx(true); hideReels(true); clean(true);
+  await cut(1); Fx.bg('c_result'); S('result');                       // 本物のリザルトと同じ絵を見せてから、手が落ちる
+  const d = Fx.add(`<div class="rb1">× ${RS.chains}</div><div class="rb2">${RS.total}</div>`, 'res2');
   await wait(1700);
   await yakuDrop('all', { col: '#fff', rb: 1 }); d.remove(); Fx.add('', 'rbf'); gs('rainbow'); await wait(800);
   hideReels(false); bigFx(false); R.stat('play', 'r_revive', true);
@@ -1102,7 +1092,7 @@ async function spinRush(s) {
   else if (!last) { const rn = bigNum(RS.left, 'rnum'); setTimeout(() => rn.remove(), 700); }
   gs('rTick'); roll([0, 1, 2]); if (inf === 'in') infraStart();
   // 回転の頭：保留・一発告知
-  if (s.hold) { Fx.add('', 'orb ' + (s.hold === 'rh_rb' ? 'rb' : 'red')); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
+  if (s.hold) { Fx.add(`<img src="img/hold_${HOLD_IMG[s.hold]}.webp" alt="">`, 'orb'); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
     hideReels(true); focus(true); Fx.bg('c_tsuki_mono'); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
@@ -1356,8 +1346,8 @@ let testSnap = null, testWant = 'any';
 function setTest(on) {
   if (on === testMode) return;
   if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
-  if (on) { testSnap = JSON.parse(JSON.stringify(G)); testMode = true; }
-  else { testMode = false; testTone = null; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
+  if (on) { testSnap = JSON.parse(JSON.stringify(G)); testSnap._h = HIST.slice(); testSnap._p = PTS.slice(); testMode = true; }
+  else { testMode = false; testTone = null; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) { const { _h, _p, ...g } = testSnap; Object.assign(G, g); HIST.splice(0, HIST.length, ..._h); PTS.splice(0, PTS.length, ..._p); ptSpin = G.spins; drawHist(); } testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();

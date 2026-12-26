@@ -37,6 +37,8 @@ URL：`daiki-ando66.github.io/ghoul999/?no=301`（301〜306番台）
 - VSの最後は `vsFinal()`：「連打か一撃か」の煽り → 一撃（赫子レバー）＝激アツ、連打は赤ボタンならチャンス
 - 専用の流れがあるリーチは `FILM`（不殺の梟・半赫者）。実機の動画の順番と台詞に合わせ、手持ちの絵で短くした。最後は「押せ」
 - 短いリーチ（`SHORT`）には、白レバブルと筐体の赤点滅を `hotMix()` で重ねる。ハズレにも出し、信頼度は約75%（`HOT.T`）。インフラは短いSPに多め（`INFRA_S`）で、RUSH突入の当たり全体では約1割
+- 保留は宝石の絵（`HOLD_IMG`、`hold_*`。元は `hud_gem` の色ちがい）。通常時は液晶の左下、RUSH は残り回数の上。金木の保留は `hold_kaneki` に鎖を巻く
+- **システムで描いた飾り（CSS の丸・光の玉・火の粉など）は使わない**（daiki の決め。ダサく見える）。絵がない時は、手持ちの絵の色ちがいで作る。筐体の赤は `frame_red`（`lampRed`）、虹は `frame_rb0〜2`
 - SP の文字の色は `setTone()`（`#fxl` の `tR`・`tG`）。赤＝チャンス、金＝当たり濃厚。テストメニューで選べる
 - RUSH の当たり・上乗せが終わるたびに `rushIntro()` で「HYPER喰種RUSH」に入り直す（`fake` はロゴで手が落ちる復活。上乗せ成功の時だけ）
 - 収支・持ち玉・グラフの先は `liveKick()` が本当の値まで滑らかに動かす。変わっている間だけ動く
@@ -70,6 +72,8 @@ URL：`daiki-ando66.github.io/ghoul999/?no=301`（301〜306番台）
 | `yaku_head` `yaku_body` `yaku_hand` | 役物（913×1088 の同じ座標。関節：首 (400,420)、袖の玉 (680,760)） |
 | `yaku_body_rest` | 通常時の寝そべった胴体（関節なし・枠の下に置く） |
 | `higanbana` | 液晶の下の彼岸花の役物 |
+| `hold_white` `hold_blue` `hold_green` `hold_purple` `hold_red` `hold_gold` `hold_rb` `hold_kaneki` | 保留 |
+| `frame_red` `frame_rb0`〜`frame_rb2` | 筐体が赤・虹に光る時に重ねる枠 |
 | `bg_fire` `bg_swirl` | 背景（当たり・SP／RUSH・ロングリーチ） |
 | `bg_higanbana` | 図柄揃い・RUSH突入・7500 の背景に咲く彼岸花 |
 | `bg_break` | 画面割れ |
