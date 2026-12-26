@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.26">
+<meta name="app-version" content="g2.27">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -375,7 +375,13 @@
   .fx.bnum.endpt { align-items:flex-end; padding:0 0 9%; gap:2%; } .fx.bnum.endpt .ni { font-size:min(13cqh,17cqw); filter:drop-shadow(0 0 10px #ff8a00) drop-shadow(0 4px 4px rgba(0,0,0,.7)); }
   .fx.bnum.endpt em { font-style:normal; font-weight:900; font-size:min(5cqh,7cqw); color:#ffe27a; text-shadow:0 2px 0 #4a2000,0 0 10px #000; margin-bottom:2%; }
   .fx.aoriV { inset:0; pointer-events:none; background:radial-gradient(ellipse at 50% 55%,transparent 35%,rgba(160,0,0,.55) 80%,rgba(60,0,0,.85)); animation:aoriP .3s ease-in-out infinite alternate; }
+  /* インパクトフラッシュ：筐体が白く脈打つ／鳴り終わりへ向けて白く明るくなる */
+  .cab.infra::after { content:""; position:absolute; inset:0; pointer-events:none; z-index:60; box-shadow:inset 0 0 40px 8px rgba(255,255,255,.95),0 0 40px 10px rgba(255,255,255,.7); animation:infP .22s ease-in-out infinite alternate; }
+  @keyframes infP { from { opacity:.25; } to { opacity:1; } }
+  .fx.ihold { inset:0; pointer-events:none; z-index:30; background:radial-gradient(ellipse at 50% 60%,#fff 0,rgba(255,255,255,.55) 45%,rgba(255,255,255,0) 90%); animation:ihold 3s ease-in both; }
+  @keyframes ihold { 0% { opacity:0; transform:scale(.6); } 70% { opacity:.35; } 100% { opacity:1; transform:scale(1.8); } }
   /* 設定「光と揺れ：ひかえめ」 */
+  body.soft .cab.infra::after { animation-duration:1.6s; opacity:.4; box-shadow:inset 0 0 26px 4px rgba(255,255,255,.5); } body.soft .fx.ihold { filter:opacity(.45); }
   body.soft .cab.cabRb #cabRb img { animation-duration:6s; } body.soft #cabRb { opacity:.6; }
   body.soft .cab.lampRb .lamp { animation-duration:5s; opacity:.6; } body.soft .cab.lampRed .lamp { animation:none; opacity:.6; }
   body.soft #higan.rb, body.soft .ykHand.rb { animation-duration:5s; } body.soft #higan.l2 { animation-duration:1.6s; }
@@ -532,6 +538,7 @@
   <div class="set"><h4>🔁 ゲームの流れ</h4><ol class="howL">
     <li><b>通常時</b>：長押しハンドルで打ちます。何も起きない回転は一瞬で終わり、先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せます。</li>
     <li><b>役物</b>：玉が入った瞬間に金木の手がガシャーンと落ちたら、図柄揃いの信頼度50%。手が落ちずに揃う「すり抜け」はRUSH確定。全身が落ちたら当たり。</li>
+    <li><b>インパクトフラッシュ</b>：いつもの演出の裏で、耳に刺さる高い音が2回鳴って筐体が光ったら、通常時はRUSH濃厚、RUSH中は当たり濃厚。上乗せジャッジなら上乗せ濃厚。</li>
     <li><b>HYPER喰種BONUS</b>：3000個のボーナス中にジャッジメント。ボタンで決着。</li>
     <li><b>勝利</b>：4500 → 6000 → PREMIUM 7500 BONUS。そのまま HYPER喰種RUSH へ。</li>
     <li><b>RUSH</b>：5回転以内に当てれば継続。当たりのたびに上乗せジャッジ。</li>
@@ -565,7 +572,7 @@
 
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
-  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.26</span></h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.27</span></h3><button class="x" data-close>✕</button></div>
   <div class="set"><h4>🔊 音</h4>
     <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
     <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
@@ -608,14 +615,14 @@
 
 <script src="/common/kingando.js?v=13"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.26"></script>
-<script src="studio.js?v=g2.26"></script>
-<script src="sound.js?v=g2.26"></script>
-<script src="gsound.js?v=g2.26"></script>
-<script src="fx.js?v=g2.26"></script>
-<script src="yaku.js?v=g2.26"></script>
-<script src="records.js?v=g2.26"></script>
-<script src="game.js?v=g2.26"></script>
-<script src="hall-link.js?v=g2.26"></script>
+<script src="spec.js?v=g2.27"></script>
+<script src="studio.js?v=g2.27"></script>
+<script src="sound.js?v=g2.27"></script>
+<script src="gsound.js?v=g2.27"></script>
+<script src="fx.js?v=g2.27"></script>
+<script src="yaku.js?v=g2.27"></script>
+<script src="records.js?v=g2.27"></script>
+<script src="game.js?v=g2.27"></script>
+<script src="hall-link.js?v=g2.27"></script>
 </body>
 </html>
