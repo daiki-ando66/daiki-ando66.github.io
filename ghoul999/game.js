@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.1';
+const APP_VERSION = 'g3.2';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -24,7 +24,7 @@ const S = (fn, ...a) => { try { if (typeof LySound !== 'undefined') LySound[fn](
 // 記録（R・SOLO・blank）は records.js
 
 // ---- 台の状態 ----
-let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, used: 0, sb: 0, sbw: 0, sday: '', dayOut: 0, outDay: '' };
+let G = { balls: 0, invest: 0, sit: 0, spins: 0, cur: 0, hits: 0, zh: 0, rushes: 0, maxOne: 0, used: 0, sb: 0, sbw: 0, sday: '', dayOut: 0, outDay: '' };
 let phase = 'NORMAL';           // NORMAL / BONUS / RUSH / RESULT / END
 let testMode = false;
 let resultClose = false;
@@ -731,7 +731,7 @@ async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）,
   if (kind === 'ichi') await waitPush({ lever: true, img: 'btn_lever_kagune' }); else await rendaGauge(kind === 'red', 1800);
   Fx.clear();
 }
-function firstHit(charge) { hitSpin = G.cur; G.hits++; R.add(charge ? 'charges' : 'hits', 1); if (!charge) { R.max('maxHama', G.cur); G.cur = 0; } if (typeof Hall !== 'undefined') Hall.hit(); }   // CHARGE では回転数を戻さない
+function firstHit(charge) { hitSpin = G.cur; G.hits++; if (!charge) G.zh = (G.zh || 0) + 1; R.add(charge ? 'charges' : 'hits', 1); if (!charge) { R.max('maxHama', G.cur); G.cur = 0; } if (typeof Hall !== 'undefined') Hall.hit(); }   // CHARGE では回転数を戻さない
 
 // =========================================================================
 // 図柄揃い：HYPER喰種BONUS（3000）→ 途中でジャッジメント → 勝てば 7500＋RUSH
@@ -1274,12 +1274,14 @@ function renderTab() {
 const dcard = (label, v, c) => `<div class="dc"><i>${label}</i><b class="num ${c || ''}">${v}</b></div>`;
 function paneData() {
   const live = SOLO || testMode, u = live ? null : R.unitDay();
-  const b = live ? { spins: G.spins, n: G.hits, rushes: G.rushes, sb: G.sb, sbw: G.sbw, mc: G.maxChain, top: G.maxOne, used: G.used, invest: G.invest, profit: sessionDiff() * SPEC.YEN_PER_BALL }
-    : { spins: u.spins, n: u.hits + u.charges, rushes: u.rushes, sb: u.sb, sbw: u.sbw, mc: u.mc, top: u.maxTotal, used: u.used, invest: u.invest, profit: u.profit };
+  const b = live ? { spins: G.spins, n: G.hits, z: G.zh || 0, rushes: G.rushes, sb: G.sb, sbw: G.sbw, mc: G.maxChain, top: G.maxOne, used: G.used, invest: G.invest, profit: sessionDiff() * SPEC.YEN_PER_BALL }
+    : { spins: u.spins, n: u.hits + u.charges, z: u.hits, rushes: u.rushes, sb: u.sb, sbw: u.sbw, mc: u.mc, top: u.maxTotal, used: u.used, invest: u.invest, profit: u.profit };
+  const cnt = (c) => `${fmt(c)}回 (${c ? '1/' + (b.spins / c).toFixed(1) : '-'})`;
   const diff = Math.round(b.profit / SPEC.YEN_PER_BALL), sign = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
   const H = (live ? HIST : R.data.hist.filter(h => +h.no === KA.unit)).slice(0, 50), hm = (t) => { const d = new Date((+t || 0) + 9 * 3600e3); return `${d.getUTCMonth() + 1}/${d.getUTCDate()} ${d.getUTCHours()}:${pad(d.getUTCMinutes())}`; };
   return `<p class="dim dcap">${live ? 'この台に座ってからの実戦データ' : `今日の${KA.unit}番台（自分が打った分）`}</p>
-<div class="dgrid">${dcard('総回転', fmt(b.spins))}${dcard('初当たり（実測確率）', `${fmt(b.n)}回 (${b.n ? '1/' + (b.spins / b.n).toFixed(1) : '-'})`, 'c-gold')}
+<div class="dgrid">${dcard('総回転', fmt(b.spins))}${dcard('初当たり（合計）', cnt(b.n), 'c-gold')}
+${dcard('図柄揃い', cnt(b.z), 'c-gold')}${dcard('喰種CHARGE', cnt(b.n - b.z))}
 ${dcard('RUSH突入（突入率）', `${fmt(b.rushes)}回 (${b.n ? pct(b.rushes / b.n) : '-'})`, 'c-pink')}${dcard('先バレ勝率（手の落下）', `${fmt(b.sbw)}/${fmt(b.sb)} (${b.sb ? pct(b.sbw / b.sb) : '-'})`, 'c-gold')}
 ${dcard('最大連チャン', b.mc ? fmt(b.mc) + '連' : '-', 'c-vio')}${dcard('最大一撃（払出）', fmt(b.top || 0) + '個', 'c-gold')}
 ${dcard('今のハマり', fmt(G.cur) + '回転')}${dcard('実測回転率', b.used >= SPEC.BALLS_PER_1K ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) + '回/1k' : '-', 'c-cyan')}
@@ -1525,7 +1527,7 @@ function bind() {
 function start() {
   R.load();
   if (R.data.G) Object.assign(G, R.data.G);
-  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: SOLO ? G.cur : 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() }); }
+  if (G.sday !== R.dayOf()) { Object.assign(G, { spins: 0, cur: SOLO ? G.cur : 0, hits: 0, zh: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() }); }
   if (G.outDay !== R.dayOf()) { G.outDay = R.dayOf(); G.dayOut = 0; }
   phase = 'NORMAL';
   newDayRate();
