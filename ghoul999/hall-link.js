@@ -54,9 +54,22 @@ const Hall = (() => {
     R.max('mc', n0(chains)); R.add('rushDisp', n0(total)); R.add('loops', n0(loops));
     KA.track('rush', total, { chains: n0(chains), ud: n0(loops) });
     if (!onlineOn() || !(total > 0)) return;
-    R.data.outbox.push({ id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(loops), ts: Date.now(), no: KA.unit } });
-    R.data.outbox = R.data.outbox.slice(-60); R.flush();
+    queueRush(total, chains, loops, Date.now(), KA.unit);
     setTimeout(() => { flush(); pushBal(true); }, 1500);
+  }
+  function queueRush(total, chains, loops, ts, no) {
+    R.data.outbox.push({ id: 'g' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(loops), ts, no } });
+    R.data.outbox = R.data.outbox.slice(-60); R.flush();
+  }
+  // RUSH の途中で閉じた分（game.js の commitOpenRush から）。日をまたいだ時は、その日の記録に入れる
+  function rushLate(o) {
+    if (!on || !ready || testMode) return;
+    const k = KA.jst(o.at), L = R.data.life, same = k.d === R.dayOf();
+    if (same) { R.max('maxTotal', n0(o.total)); rushDone(o.total, o.chains, o.loops); G.maxChain = Math.max(G.maxChain || 0, o.chains); G.maxOne = Math.max(G.maxOne || 0, o.total); }
+    else {
+      [L.all, L.months[k.m], L.days[k.d]].forEach(b => { if (!b) return; b.maxTotal = Math.max(b.maxTotal || 0, n0(o.total)); b.mc = Math.max(b.mc || 0, n0(o.chains)); b.rushDisp = (b.rushDisp || 0) + n0(o.total); b.loops = (b.loops || 0) + n0(o.loops); });
+      if (onlineOn()) queueRush(o.total, o.chains, o.loops, o.at, o.no);
+    }
   }
   async function flush() {
     if (flushing || !onlineOn() || testMode || !R.data.outbox.length) return;
@@ -175,10 +188,10 @@ const Hall = (() => {
     attach(); ready = true;
     $('unitLbl').textContent = `${KA.unit}番台　KingAndoサウザンド`;
     const hb = $('bHome'); hb.style.display = ''; KA.mountHome(hb);
-    mountUI(); loadHist(); newDayRate(); drawAll(); summary();
+    mountUI(); commitOpenRush(); loadHist(); newDayRate(); drawAll(); summary();
     setTimeout(() => { flush(); pushBal(false); }, 3000);
     document.addEventListener('visibilitychange', () => { if (document.hidden && !testMode && !R.dead()) { KA.wallet.sync(G.balls, G.invest); summary(); pushBal(true); } });
   }
-  return { init, sync, hit, rushDone, summary, reattach, pane, get on() { return on; } };
+  return { init, sync, hit, rushDone, rushLate, summary, reattach, pane, get on() { return on; } };
 })();
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => Hall.init(), 0));
