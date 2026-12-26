@@ -21,7 +21,6 @@
 
   // ---- 台の一覧（新しい台はここに1行足す） ----
   //   soon: true … 準備中。ホールに消灯で並べるだけで、座れない・記録しない・データやランキングにも出ない（KA.SOON に入る）
-  //   ★グール999の開店：先に Firebase のルールを貼ってから、下の「soon: true,」を消して、?v= を1つ上げる（ホール・ghoul999・re-zero-2・lycoreco の index.html）
   //   台の順番は、収支の線の記録（台の番号）に使っているので入れ替えない
   const LIST = [
     { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
@@ -29,7 +28,7 @@
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
       units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
-    { id: 'ghoul999', soon: true, title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
+    { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
       units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, min: 23.0, max: 45.0, scale: 1.9 } },
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
