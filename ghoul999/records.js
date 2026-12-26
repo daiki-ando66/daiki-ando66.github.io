@@ -29,6 +29,7 @@ const R = (() => {
     d.graph = Object.assign({ day: '', p: [], prev: null }, d.graph);
     d.units = Object.assign({ day: '', u: {} }, d.units);
     d.outbox = Array.isArray(d.outbox) ? d.outbox : [];
+    if (!d.openRush || typeof d.openRush !== 'object') delete d.openRush;      // RUSH の途中で閉じた時の控え（game.js）
     return d;
   }
   const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
@@ -91,7 +92,7 @@ const R = (() => {
       if (g.p.length > PTS_MAX) g.p = g.p.filter((x, i) => i % 2 === 0 || i === g.p.length - 1);
     },
     // ---- 書き出し・読み込み・消す ----
-    exportText() { this.flush(true); return JSON.stringify(Object.assign({}, this.data, { exportedAt: Date.now(), outbox: [] }), null, 1); },
+    exportText() { this.flush(true); return JSON.stringify(Object.assign({}, this.data, { exportedAt: Date.now(), outbox: [], openRush: null }), null, 1); },
     importText(t) {
       let o; try { o = JSON.parse(t); } catch (e) { return { ok: false, msg: 'ファイルの形式が正しくありません' }; }
       if (!o || o.app !== APP || !o.life) return { ok: false, msg: 'グール999の記録ファイルではありません' };

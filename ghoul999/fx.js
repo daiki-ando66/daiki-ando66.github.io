@@ -14,10 +14,25 @@ const Fx = (() => {
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const layer = () => $('fxl');
   const IMG = (n) => `img/${n}.webp`;
-  // 画像を先に読んでおく（初めて出す時に白くならないように）
-  const PRE = ['bg_bar', 'bg_bar_touka', 'bg_rainbow', 'bg_fire', 'bg_swirl', 'bg_judge_kaneki', 'bg_mask_close', 'bg_mask_open', 'bg_higanbana', 'bg_break', 'logo_7500', 'n_3000', 'n_4500', 'n_6000',
-    't_judgement', 't_boku', 't_ha', 't_ghoul', 't_mask_line', 'c_lize', 'c_charge', 'c_nishio', 'bg_kakugan', 'c_tsuki_rb', 'c_tsuki_mono', 'c_vs_tsuki', 'c_vs_scrap', 'c_hankaku_t', 'c_hankaku', 'c_fukuro', 'c_ranbu', 'cut_kaneki_eye', 'c_eyeclose', 'bg_cafe', 'bg_aurora', 'c_lize_hit', 'fx_chain', 'c_kk_white', 'c_kk_kuwarete', 'c_kk_yuki', 'c_kk_shikata', 'c_kk_redhair', 'c_kk_kuishuda', 'c_kk_vs1', 'c_kk_hair', 'c_kk_vs2', 'c_kk_mouth', 'c_kk_redeye', 'bg_red', 'c_kk_eyeglass', 'c_plus1500', 'c_kaneki_mono', 'c_kaneki_line', 'c_kaneki_neon', 'c_vs_amon', 'c_amon_dame', 'bg_road', 'c_tooru', 'c_rush_hall', 'bg_genko', 'c_soredeii', 'premium_frame', 'c_clx_col_m', 'hud_card_def', 'hud_card_totsu', 'hud_card_lize', 'hud_card_tsuki', 'ng_0', 'ng_1', 'ng_2', 'ng_3', 'ng_4', 'ng_5', 'ng_6', 'ng_7', 'ng_8', 'ng_9', 'ng_plus', 'nr_0', 'nr_1', 'nr_2', 'nr_3', 'nr_4', 'nr_5', 'nr_6', 'nr_7', 'nr_8', 'nr_9', 'c_yamori_cut', 'c_kurona_cut', 'c_uwa_title', 'c_uwa_bg', 'c_ayato_cut', 'c_unknown_blond', 'c_bonus_end', 'c_result', 't_last', 't_last_neon', 'cnt1', 'cnt2', 'cnt3', 'c_7500', 'c_judge4', 'c_shachi', 'c_lize_glass', 'c_lize_hit', 'c_hinami', 'c_clx_mono', 'c_clx_col', 'c_bokuha', 'c_kuishu', 'c_kakusei', 'c_eyeclose', 'c_mamoru_p', 'c_mamoru_g', 'c_minna', 'bg_kaigi', 'bg_cafe', 'fx_glass', 'fx_chain', 'btn_push', 'btn_push_chain', 'btn_lever', 'btn_lever_kagune', 'hud_mode_lize', 'hud_mode_tsuki', 'hud_mode_totsu', 't_boku1', 't_ha1', 't_kui', 't_shu', 'c_lize', 'c_boku_card', 'c_hitowo', 'c_miushinawanai', 'c_kakugo', 'bg_blood', 'bg_tunnel', 'bg_space1', 'bg_space2', 'bg_aurora', 'c_judgement', 'c_omedeto', 'logo_rush5', 't_uwanose', 'c_lize_rb', 'lz_eye_g', 'lz_eye_b', 'lz_eye_r', 'lz_white', 'lz_rb1', 'lz_rb2', 'c_uwanose', 'hud_nokori', 'hud_mode_def', 'hud_gem', 'hud_total', 'c_migiuchi', 'bg_crystal', 'bg_judge_hall', 'bg_tunnel', 'd1', 'd2', 'd3', 't_climax', 'cut_kaneki_eye'];
-  function preload() { PRE.forEach(n => { const i = new Image(); i.src = IMG(n); }); }
+  // 画像を先に読んでおく（初めて出す時に白くならないように）。一度に全部は読まず、使う順に少しずつ
+  //   0＝開いてすぐ／1＝通常時の予告・リーチ／2＝当たり・ジャッジメント／3＝RUSH。当たったら boost() で残りを急いで読む
+  const PRE = [
+    'bg_bar btn_push btn_lever fx_glass c_lize_glass',
+    'bg_mask_close bg_mask_open t_mask_line t_boku t_ha t_ghoul c_lize_hit fx_chain cut_kaneki_eye c_eyeclose bg_tunnel bg_cafe bg_bar_touka bg_kaigi c_nishio c_vs_tsuki c_vs_scrap c_hinami c_unknown_blond t_climax c_clx_mono c_clx_col c_clx_col_m c_tooru c_amon_dame c_vs_amon c_hankaku_t c_hankaku c_fukuro c_lize c_kakugo c_charge',
+    'bg_rainbow bg_higanbana c_bokuha c_kuishu bg_fire n_3000 c_judgement c_judge4 c_shachi c_yamori_cut c_ayato_cut c_kurona_cut c_7500 btn_push_chain btn_lever_kagune n_4500 n_6000 logo_7500 c_plus1500 c_bonus_end c_kaneki_win c_boku_card c_hitowo c_miushinawanai bg_kakugan c_kakusei c_kk_eyeglass c_kk_yuki c_kk_mouth bg_red c_kk_redeye c_kk_redhair c_kk_hair c_kk_white c_kk_kuishuda c_kk_vs1 c_kk_vs2 c_kk_kuwarete c_kk_shikata c_kaneki_neon lz_eye_g lz_eye_b lz_eye_r lz_white lz_rb1 lz_rb2 c_lize_rb',
+    'c_migiuchi bg_road logo_rush5 hud_mode_def hud_nokori hud_gem hud_total hud_card_def hud_card_totsu hud_card_lize c_omedeto c_kaneki_mono c_kaneki_line bg_genko c_uwa_title c_uwa_bg cnt3 cnt2 cnt1 t_last_neon t_last c_soredeii bg_space1 premium_frame c_result c_rush_hall bg_blood c_minna c_mamoru_p c_mamoru_g c_ayato bg_space2 c_ranbu c_tsuki_mono c_tsuki_rb d1 d2 d3 ' + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => 'ng_' + n + ' nr_' + n).join(' ') + ' ng_plus'
+  ].map(t => t.split(' '));
+  const got = {}, queue = []; let lanes = 0, maxLanes = 3;
+  const load = (n) => got[n] || (got[n] = new Promise(r => { const i = new Image(); i.onload = i.onerror = () => r(); i.src = IMG(n); }));
+  function pump() { while (lanes < maxLanes && queue.length) { const n = queue.shift(); if (got[n]) continue; lanes++; load(n).then(() => { lanes--; pump(); }); } }
+  function preload() {
+    const opened = new Promise(r => document.readyState === 'complete' ? r() : window.addEventListener('load', r, { once: true }));      // 画面が開ききるのを待ってから
+    Promise.all(PRE[0].map(load).concat(opened)).then(() => { maxLanes = Math.min(maxLanes, 2); queue.push(...PRE[1], ...PRE[2]); pump(); });
+    setTimeout(() => { queue.push(...PRE[3]); pump(); }, 60000);      // RUSH の絵は、当たった時か1分後
+  }
+  function boost() { maxLanes = 6; queue.unshift(...PRE[2].concat(PRE[3]).filter(n => !got[n])); pump(); }   // 当たった：当たりと RUSH の絵を先に
+  // これから使う絵がそろうまで待つ（読み終わっていれば待たない。遅い回線でも ms で打ち切る）
+  const need = (names, ms = 1500) => { const p = names.filter(n => n); return Promise.race([Promise.all(p.map(load)), sleep(ms)]); };
 
   let bgNow = null, normal = 'bg_bar';
   function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
@@ -38,11 +53,13 @@ const Fx = (() => {
   }
   function add(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html || ''; layer().appendChild(d); return d; }
   function clear(keep) { [...layer().children].forEach(c => { if (!keep || !c.matches(keep)) c.remove(); }); }
+  const soft = () => document.body.classList.contains('soft');      // 設定「光と揺れ：ひかえめ」
   function flash(col = '#fff', ms = 260, op = .85) {
+    if (soft()) { op *= .3; ms = Math.max(ms, 450); }
     const f = $('flash'); f.style.transition = 'none'; f.style.background = col; f.style.opacity = op;
     requestAnimationFrame(() => { f.style.transition = `opacity ${ms}ms ease-out`; f.style.opacity = 0; });
   }
-  function shake(power = 1) { const l = $('lcdIn'); l.classList.remove('shk', 'shk2'); void l.offsetWidth; l.classList.add(power > 1 ? 'shk2' : 'shk'); }
+  function shake(power = 1) { if (soft()) return; const l = $('lcdIn'); l.classList.remove('shk', 'shk2'); void l.offsetWidth; l.classList.add(power > 1 ? 'shk2' : 'shk'); }
   // 画像を叩きつける。w は液晶の幅に対する％、y は中心の高さ（％）
   function slam(name, o = {}) {
     const w = o.w || 100, y = o.y == null ? 50 : o.y;
@@ -91,5 +108,5 @@ const Fx = (() => {
       step();
     });
   }
-  return { preload, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, band, slide, chainBreak, glass, bloom, higan, petals, count, sleep };
+  return { preload, boost, need, soft, bg, setNormal, get normal() { return normal; }, add, clear, flash, shake, slam, band, slide, chainBreak, glass, bloom, higan, petals, count, sleep };
 })();
