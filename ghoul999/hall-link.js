@@ -162,7 +162,7 @@ const Hall = (() => {
     $('hNew').onclick = () => { if (!isIdle()) return toast('当たりが終わってから更新してください'); R.flush(true); location.reload(); };
     const check = async () => { try { const r = await fetch('index.html?_=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return; const m = /<meta name="app-version" content="([^"]+)"/.exec(await r.text()); if (m && m[1] !== APP_VERSION) $('hNew').style.display = 'block'; } catch (e) {} };
     setTimeout(check, 20000); setInterval(check, 300000); document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
-    try { const k = MID + ':seenVer'; if (localStorage.getItem(k) !== APP_VERSION) { localStorage.setItem(k, APP_VERSION); setTimeout(showUpdate, 900); } } catch (e) {}
+    try { const k = MID + ':seenVer'; const v = CHANGELOG[0].v; if (localStorage.getItem(k) !== v) { localStorage.setItem(k, v); setTimeout(showUpdate, 900); } } catch (e) {}
     const foot = $('slumpBox').parentNode.querySelector('.cardFoot span'); if (foot) foot.textContent = '今日の喰種（日付が変わると0から）';
     paint();
   }
