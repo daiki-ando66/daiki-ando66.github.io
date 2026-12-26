@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.33';
+const APP_VERSION = 'g2.34';
 const CHANGELOG = [
+  { v: 'g2.34', d: '2026-12-26', items: ['SPリーチの台詞と「連打」「一撃」「押せ」に、赤文字と金文字を足しました。赤ならチャンス、金なら当たり濃厚です', '短いリーチの出番を減らし、ヤモリ・亜門・半赫者・梟を見やすくしました。短いリーチには、レバブルや筐体の赤い点滅が重なりやすくなります'] },
   { v: 'g2.33', d: '2026-12-26', items: ['「半赫者SP」を実機の流れに寄せました。叫びから題字、相手の台詞、ぶつかり合いと続き、当たると金木の台詞が出ます'] },
   { v: 'g2.32', d: '2026-12-26', items: ['設定から「演出の速さ」「喰種CHARGEを飛ばす」「光と揺れ」を外しました。CHARGEは今までどおり液晶のタップで飛ばせます', 'ボタンの自動を「デフォルト 3秒」と「速い 1秒」から選べるようにしました'] },
   { v: 'g2.31', d: '2026-12-26', items: ['「不殺の梟」を実機の流れに寄せました。台詞が途切れ途切れに出てから梟が現れ、最後は「押せ」で決着します'] },
@@ -465,7 +466,7 @@ const YK_ART = { y_lize: ['c_lize_hit'], y_kaneki2: ['fx_chain'], y_mask: ['bg_m
 // ---- インパクトフラッシュ（インフラ）：いつもの演出の裏で、専用の音を2回鳴らす。鳴り終わってから当たりの演出へ進む ----
 //   通常時はRUSH突入の当たりだけ、RUSH中は当たりだけ、上乗せジャッジは成功だけで出る（解析の「濃厚」）。割合は推定。見せ方だけで、確率は変わらない
 //   場所：in＝RUSHの回り始め／vs＝バトルの入り／push＝ボタンが出た時／judge＝ジャッジメントのボタンが出た時
-const INFRA_N = 0.10, INFRA_R = 0.20;               // RUSH突入の当たりのうち（めったに聞けない）／RUSH中の当たりのうち（たまに聞ける）。daiki の決め
+const INFRA_N = 0.06, INFRA_S = 0.30, INFRA_R = 0.20;               // RUSH突入の当たりのうち（ふつうのリーチ／短いSP。合わせて約1割で、めったに聞けない）／RUSH中の当たりのうち（たまに聞ける）。daiki の決め
 let infraEnd = 0;
 const pickOne = (a) => a[Math.floor(rnd() * a.length)];
 function infraStart() {
@@ -508,7 +509,7 @@ async function spinNormal(s) {
     Fx.higan(1); if (loud) S('reach'); else gs('softReach'); await wait(800);      // テンパイ：彼岸花が点灯
     // 確定の予告（鎖が切れる・僕は喰種だ・落下音の低音）が出た当たりは、長い煽りをせずにそのまま全部落とす
     const sure = s.k === 'zoro' && (s.yokoku.some(id => ALL[id] && ALL[id].r >= 1) || s.dropSnd === 'lo');
-    if (s._inf === undefined) s._inf = s.k === 'zoro' && s.rush && !s._kak && !testJRevive && !testRush && rnd() < INFRA_N ? pickOne(!sure && ALL[s.reach].sp && s.reach !== 'r_zenkai' ? ['vs', 'push', 'judge'] : ['judge']) : null;
+    if (s._inf === undefined) s._inf = s.k === 'zoro' && s.rush && !s._kak && !testJRevive && !testRush && rnd() < (!sure && SHORT[s.reach] && ALL[s.reach].sp ? INFRA_S : INFRA_N) ? pickOne(!sure && ALL[s.reach].sp && s.reach !== 'r_zenkai' ? (SHORT[s.reach] ? ['vs', 'push'] : ['vs', 'push', 'judge']) : ['judge']) : null;
     if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); dropped = true; }
     else if (s.k === 'zoro' && (s._kak || (!s._dev && s._inf !== 'vs' && s._inf !== 'push' && rnd() < KAKUSEI_RATE))) { await kakuseiFlow(s); }   // 覚醒 → 喰種クライマックス（このあと全落ち）
     else { if (s.k === 'zoro' && (s._dev || rnd() < DEV_RATE)) await devFlow(s); dropped = (await reach(s)) || dropped; }
@@ -632,6 +633,14 @@ const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝
   r_family: { cut: 'c_hinami', bg: 'c_hinami' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
 // 不殺の梟：実機の流れを短くしたもの。彼岸花が満開 → 真っ暗 → 台詞が途切れ途切れに出る → 静かになって、白飛びで梟の顔（台詞の「私は悪だ」は絵に入っている）
+// 文字の色：SP の間の台詞・「連打」「一撃」「押せ」が、赤ならチャンス、金なら当たり濃厚（解析。出る割合は推定）
+const TONE = { hit: { g: 0.08, r: 0.30 }, miss: { g: 0, r: 0.12 } };
+let testTone = null;
+function setTone(hit) {
+  const t = TONE[hit ? 'hit' : 'miss'], u = rnd(), k = testTone === 'g' && !hit ? 'r' : testTone || (u < t.g ? 'g' : u < t.g + t.r ? 'r' : 'w');      // ハズレで金は出さない
+  const c = $('fxl').classList; c.toggle('tG', k === 'g'); c.toggle('tR', k === 'r');
+}
+const clearTone = () => $('fxl').classList.remove('tG', 'tR');
 const filmLine = (h, c) => Fx.add(`<p>${h}</p>`, 'fkt ' + (c || ''));      // 台詞だけの場面の文字
 async function fukuroFilm() {
   hideReels(true); Fx.higan(3); Fx.petals(true); gs('cutin'); await wait(900); Fx.petals(false); Fx.higan(0); await puchun(350);
@@ -664,15 +673,15 @@ async function reach(s) {
   if (id === 'r_zenkai') {
     bigFx(true); focus(true); await zenkai(ZENKAI, 720, s.digits); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); await wait(600); return true;
   }
-  const art = SP_ART[id] || {};
+  const art = SP_ART[id] || {}, hot = hotMix(s), lampOff = () => $('cab').classList.remove('lampRed');
   if (!re.sp) {            // ロング・キャラ：誰のリーチかを絵で見せる
     const lc = $('lcd').classList;
     if (art.eye) { Fx.band(art.eye); gs('cutin'); await wait(900); Fx.clear(); }
     if (art.face) { hideReels(true); Fx.bg(art.face); Fx.flash('#fff', 220, .6); gs('cutin'); await wait(1100); hideReels(false); }
     Fx.bg(art.bg || 'bg_tunnel'); reachHit(); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
-    await wait(art.eye || art.face ? 1500 : 2400); lc.remove('panL'); Fx.clear();
+    { const T = art.eye || art.face ? 1500 : 2400; if (hot.lamp) $('cab').classList.add('lampRed'); await wait(T - 1000); if (hot.lb) leverOver(hot.lb); await wait(1000); lampOff(); } lc.remove('panL'); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
-    await puchun(); bigFx(true); focus(true); if (s._inf === 'vs' && !FILM[id]) infraStart();
+    setTone(hit); await puchun(); bigFx(true); focus(true); if (s._inf === 'vs' && !FILM[id]) infraStart();
     if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); hideReels(true); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); hideReels(false); }      // 絵の顔や文字に図柄を重ねない
@@ -681,11 +690,13 @@ async function reach(s) {
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
     else if (FILM[id]) { await FILM[id](); if (s._inf === 'vs') infraStart(); }      // 台詞の間を静かにしたいので、インフラは最後の絵が出てから
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
+    if (hot.lamp) $('cab').classList.add('lampRed');
     reachHit(true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
     await wait(id === 'r_yamori' ? 900 : id === 'r_hankaku' ? 1500 : re.sp === 2 ? 2500 : 1500); Fx.clear();
     if (FILM[id]) { Fx.flash('#ff1a3c', 420, .9); Fx.shake(3); gs('don'); await wait(260); }
-    await vsFinal(hit, { osu: !!FILM[id], lb: leverBlur(s), onShow: () => { if (s._inf === 'push') infraStart(); } });
+    await vsFinal(hit, { osu: !!FILM[id], lb: hot.lb, onShow: () => { if (s._inf === 'push') infraStart(); } });
+    clearTone(); lampOff();
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
@@ -700,6 +711,14 @@ async function reach(s) {
 }
 // レバブル：白＝約75%、赤＝当たり濃厚（解析）。出る割合は推定
 function leverBlur(s) { const u = rnd(); if (s.k === 'zoro') return u < 0.10 ? 'r' : u < 0.40 ? 'w' : null; return u < 0.08 ? 'w' : null; }
+// 短いリーチ（絵が1〜2枚）：出番を減らした代わりに、白レバブルと筐体の赤点滅を重ねやすくする（どちらも信頼度 約75%。もともと熱いリーチではそれ以上）
+const SHORT = { r_katto: 1, r_ue: 1, r_tencho: 1, r_touka: 1, r_scrapper: 1, r_tsukiyama: 1, r_nishio: 1, r_family: 1, r_kyoteki: 1, rr_hoshoku: 1, rr_ookui: 1 };
+const HOT = { red: 0.12, lb: 0.50, lamp: 0.40, T: 0.75 };
+function hotMix(s) {
+  if (!SHORT[s.reach]) return { lb: leverBlur(s), lamp: false };
+  const hit = s.k === 'zoro', r = ALL[s.reach].r, p = (h) => (hit ? h : Math.min(h, h * r / (1 - r) * (1 - HOT.T) / HOT.T));
+  return { lb: hit && rnd() < HOT.red ? 'r' : rnd() < p(HOT.lb) ? 'w' : null, lamp: rnd() < p(HOT.lamp) };
+}
 let leverWaiter = null;
 const LEVER_HIT = 0.30, LEVER_MISS = 0.03;      // ボタンの場面がレバーになる割合（当たり／ハズレ。見せ方だけ）
 const useLever = (hit) => rnd() < (hit ? LEVER_HIT : LEVER_MISS);
@@ -1061,7 +1080,7 @@ async function rushVs(s, inf, lb) {
   }
   hideReels(false); smallReels(true); reachHit(true); Fx.higan(2);
   await wait(900); Fx.clear();
-  await vsFinal(s.hit, { rush: 1, lb, onShow: () => { if (inf === 'push') infraStart(); } }); hideReels(true);
+  await vsFinal(s.hit, { rush: 1, lb, onShow: () => { if (inf === 'push') infraStart(); } }); clearTone(); hideReels(true);
   if (s.hit) { testBoku = true; await omedetoDrop(); return true; }
   await breakMiss(); return false;
 }
@@ -1076,7 +1095,7 @@ async function spinRush(s) {
   const forceRevive = !!(T && T.revive), reSp = s.reach && ALL[s.reach].sp && s.reach !== 'rr_zenkai';
   const inf = !s.hit || forceRevive ? null : T ? (T.inf || null) : rnd() < INFRA_R ? pickOne(reSp ? ['in', 'vs', 'push'] : ['in']) : null;      // インフラ
   if (inf) { plan.early = false; plan.scream = false; }
-  const lb = s.hit && !plan.early && !plan.scream && !forceRevive && rnd() < LEVER_R ? (rnd() < 0.3 ? 'r' : 'w') : null;      // レバブル（別枠）
+  const lb = s.hit && !plan.early && !plan.scream && !forceRevive && rnd() < (SHORT[s.reach] ? 0.45 : LEVER_R) ? (rnd() < 0.3 ? 'r' : 'w') : null;      // レバブル（別枠）
   let told = false;
   Fx.clear(); Fx.bg(rushBg); smallReels(false);
   if (plan.early) { if (plan.m !== 'lize') await puchun(260); await rushAnnounce('early', plan.m); told = true; }   // 凸リゼは押した瞬間にいきなり     // 押した瞬間にプチュン → 告知
@@ -1112,10 +1131,10 @@ async function spinRush(s) {
     if (s.reach === 'rr_zenkai') await zenkai(ZENKAI_R, 560, s.digits);
     else {
       if (RUSH_VS[s.reach]) {
-        await puchun(); told = await rushVs(s, inf, lb);
+        setTone(s.hit); await puchun(); told = await rushVs(s, inf, lb); clearTone();
         if (!told) { hideReels(false); smallReels(false); Fx.bg(rushBg); }
       } else {
-      if (re.sp) { await puchun(); if (inf === 'vs') infraStart(); hideReels(true); await spIntro(s.reach); hideReels(s.reach === 'rr_ranbu'); smallReels(true); }      // 乱舞は絵の台詞に重なるので、図柄は消したまま
+      if (re.sp) { setTone(s.hit); await puchun(); if (inf === 'vs') infraStart(); hideReels(true); await spIntro(s.reach); hideReels(s.reach === 'rr_ranbu'); smallReels(true); }      // 乱舞は絵の台詞に重なるので、図柄は消したまま
       else if (QUICK_CUT[s.reach]) { Fx.bg(QUICK_CUT[s.reach]); Fx.flash('#fff', 200, .6); gs('cutin'); hideReels(true); }   // 瞬間決着：図柄は消して相手の絵を見せる   // 瞬間決着：相手が出る   // RUSH 中は手が落ちたら当たり。SP の入りで手は落とさない
       reachHit(!!re.sp);
       await wait(re.sp ? 3000 : 1300);
@@ -1136,7 +1155,7 @@ async function spinRush(s) {
           await waitPush({ img: gold ? 'btn_lever_kagune' : 'btn_push', lever: gold });
           R.stat('play', gold ? 'r_mamoru_g' : 'r_mamoru_p', s.hit);
         }
-        Fx.clear();
+        Fx.clear(); clearTone();
         if (s.hit) { await omedetoDrop(); told = true; }              // 押した瞬間に手が落ちる
         else await breakMiss();
         hideReels(false); smallReels(false);
@@ -1338,7 +1357,7 @@ function setTest(on) {
   if (on === testMode) return;
   if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
   if (on) { testSnap = JSON.parse(JSON.stringify(G)); testMode = true; }
-  else { testMode = false; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
+  else { testMode = false; testTone = null; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) Object.assign(G, testSnap); testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();
@@ -1364,6 +1383,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">先役物落下（次の1回転）</h4><div class="tgrid">${btn('d:hit', '落下 → 図柄揃い', 'hot')}${btn('d:miss', '落下 → ハズレ')}</div>
 <h4 style="margin:10px 0 6px">役物（いますぐ）</h4><div class="tgrid">${btn('a:hand', '手だけ落ちる')}${btn('a:all', '全部落ちる')}</div>
 <h4 style="margin:10px 0 6px">予告・リーチの結果</h4><div class="seg" id="wantRow"><button data-w="any">どちらでも</button><button data-w="hit">当たり</button><button data-w="miss">ハズレ</button></div>
+<h4 style="margin:10px 0 6px">SPリーチの文字の色（金は当たりのときだけ）</h4><div class="seg" id="toneRow"><button data-tn="">おまかせ</button><button data-tn="w">白</button><button data-tn="r">赤</button><button data-tn="g">金</button></div>
 <h4 style="margin:10px 0 6px">予告</h4><div class="tgrid">${ys}</div>
 <h4 style="margin:10px 0 6px">リーチ</h4><div class="tgrid">${rs}${btn('dv:1', '発展演出（開眼）→ 当たり', 'rb')}${btn('kk:1', '覚醒 → 喰種クライマックス → 当たり', 'rb')}</div>
 <h4 style="margin:10px 0 6px">インパクトフラッシュ（インフラ）</h4><div class="tgrid">${btn('if:vs', '通常時：バトルの入り', 'rb')}${btn('if:push', '通常時：ボタンが出た時', 'rb')}${btn('if:judge', 'ジャッジメントのボタン', 'rb')}${btn('x:infIn', 'RUSH：回り始め', 'rb')}${btn('x:infVs', 'RUSH：バトルの入り', 'rb')}${btn('x:infPush', 'RUSH：ボタンが出た時', 'rb')}${btn('u:infra', '上乗せジャッジ', 'rb')}</div>
@@ -1372,6 +1392,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:rushin', 'RUSHに戻って復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
 <p class="dim">RUSH の項目は、通常時に押すと「図柄揃い → RUSH」も一緒に入り、RUSH の最初の1回転に出ます。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
   document.querySelectorAll('#wantRow button').forEach(b => b.classList.toggle('on', b.dataset.w === testWant));
+  document.querySelectorAll('#toneRow button').forEach(b => b.classList.toggle('on', b.dataset.tn === (testTone || '')));
 }
 function testPick(code) {
   const [t, id] = code.split(':');
@@ -1490,6 +1511,7 @@ function bind() {
   $('gsRow').onclick = (e) => { const b = e.target.closest('button'); if (!b || typeof GS === 'undefined') return; const [fn, arg] = b.dataset.gs.split(':'); GS.unlock(); GS[fn](arg === undefined ? undefined : (isNaN(+arg) ? arg : +arg)); };
   $('testBox').onclick = (e) => {
     const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.tn != null) { testTone = b.dataset.tn || null; testMenu(); return; }
     if (b.dataset.w) { testWant = b.dataset.w; testMenu(); return; }
     if (b.dataset.tq) testPick(b.dataset.tq);
   };
