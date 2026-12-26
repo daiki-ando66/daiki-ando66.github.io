@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g2.35">
+<meta name="app-version" content="g3.0">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -484,7 +484,7 @@
   <div class="card">
     <div class="cardHead"><span>📈 差玉グラフ　<span class="num" id="slDiff" style="color:#fff">0発</span></span><span class="num" id="slTop">最大 0連 / 0個</span></div>
     <div id="slumpBox"><canvas id="slump"></canvas></div>
-    <div class="cardFoot"><span>座ってから（まだ記録しません）</span><span class="num" id="slPeak">最高 0 / 最低 0</span></div>
+    <div class="cardFoot"><span>座ってから</span><span class="num" id="slPeak">最高 0 / 最低 0</span></div>
   </div>
   <div class="card">
     <div class="cardHead"><span>📜 大当たり履歴</span></div>
@@ -579,7 +579,7 @@
 
 <!-- 設定 -->
 <div class="modal" id="mSet"><div class="sheet">
-  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g2.35</span></h3><button class="x" data-close>✕</button></div>
+  <div class="sheetHead"><h3>⚙️ 設定 <span class="pill" id="verPill">g3.0</span></h3><button class="x" data-close>✕</button></div>
   <div class="set"><h4>🔊 音</h4>
     <div class="row"><button id="bMute">🔊 音あり</button>音量 <input type="range" id="slVol" min="0" max="100" style="width:140px"></div>
     <h4 style="margin:10px 0 6px">効果音を聞く（グール用に作った音）</h4>
@@ -605,7 +605,7 @@
     </div>
   </div>
   <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
-  <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す</button><button data-ap="3000">自動 3秒<br><small>デフォルト</small></button><button data-ap="1000">自動 1秒<br><small>速い</small></button></div><p class="dim">ボタンやレバーが出てから、選んだ秒数で自動で押します。その前に自分で押してもOK。リザルトは押すまで閉じません。</p></div>
+  <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す<br><small>デフォルト</small></button><button data-ap="3000">自動 3秒<br><small>ゆっくり</small></button><button data-ap="1000">自動 1秒<br><small>速い</small></button></div><p class="dim">「自分で押す」は、光ったボタンかレバー（液晶のタップでもOK）を操作するまで待ちます。自動は、出てから選んだ秒数で押します。RUSHオートの間はどの設定でも自動で押し、リザルトは押すまで閉じません。</p></div>
   <div class="set"><h4>🧪 テストメニュー</h4>
     <div id="testSet">
       <div class="row"><button id="bTest">テストモード：OFF</button></div>
@@ -618,16 +618,16 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="/common/kingando.js?v=13"></script>
+<script src="/common/kingando.js?v=14"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g2.35"></script>
-<script src="studio.js?v=g2.35"></script>
-<script src="sound.js?v=g2.35"></script>
-<script src="gsound.js?v=g2.35"></script>
-<script src="fx.js?v=g2.35"></script>
-<script src="yaku.js?v=g2.35"></script>
-<script src="records.js?v=g2.35"></script>
-<script src="game.js?v=g2.35"></script>
-<script src="hall-link.js?v=g2.35"></script>
+<script src="spec.js?v=g3.0"></script>
+<script src="studio.js?v=g3.0"></script>
+<script src="sound.js?v=g3.0"></script>
+<script src="gsound.js?v=g3.0"></script>
+<script src="fx.js?v=g3.0"></script>
+<script src="yaku.js?v=g3.0"></script>
+<script src="records.js?v=g3.0"></script>
+<script src="game.js?v=g3.0"></script>
+<script src="hall-link.js?v=g3.0"></script>
 </body>
 </html>
