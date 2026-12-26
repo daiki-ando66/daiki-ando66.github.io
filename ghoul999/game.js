@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.32';
+const APP_VERSION = 'g2.33';
 const CHANGELOG = [
+  { v: 'g2.33', d: '2026-12-26', items: ['「半赫者SP」を実機の流れに寄せました。叫びから題字、相手の台詞、ぶつかり合いと続き、当たると金木の台詞が出ます'] },
   { v: 'g2.32', d: '2026-12-26', items: ['設定から「演出の速さ」「喰種CHARGEを飛ばす」「光と揺れ」を外しました。CHARGEは今までどおり液晶のタップで飛ばせます', 'ボタンの自動を「デフォルト 3秒」と「速い 1秒」から選べるようにしました'] },
   { v: 'g2.31', d: '2026-12-26', items: ['「不殺の梟」を実機の流れに寄せました。台詞が途切れ途切れに出てから梟が現れ、最後は「押せ」で決着します'] },
   { v: 'g2.30', d: '2026-12-26', items: ['RUSHの当たりが終わるたびに「HYPER喰種RUSH」に入り直す流れにしました。ロゴが出たところで手が落ちる復活もあります', 'レバブルを別枠にしました。ほかの演出の裏でレバーが震えます', 'VSリーチの最後に「連打か一撃か」の煽りを足しました。一撃なら激アツ、連打は赤ボタンならチャンスです', '収支・持ち玉・差玉グラフが、玉の動きに合わせて滑らかに動くようにしました'] },
@@ -581,7 +582,7 @@ async function kakuseiFlow(s) {   // 約17秒。当たりの時だけ。衝撃�
   await sh('c_kk_kuwarete', 1000, { fl: '#ff0000' });
   await sh('c_kk_shikata', 1200);                                                   // 仕方ないよね…（無音の間 → 全落ち）
   Fx.flash('#fff', 500, 1); Fx.shake(3); await wait(400);
-  s._win = true;
+  s._win = 'c_kaneki_win';
   [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
   R.stat('play', 'kakusei', true);
 }
@@ -625,15 +626,16 @@ async function zenkai(list, ms, digits) {
 const SP_ART = {          // リーチの見せ方：背景・入り方（eye＝横長の目のカットイン・face＝図柄を消して顔を見せる）
   r_katto: { face: 'c_eyeclose' }, r_ue: { eye: 'cut_kaneki_eye' }, r_tencho: { bg: 'bg_cafe' }, r_touka: { bg: 'bg_bar_touka' },
   r_yamori: { band: 't_climax' }, r_amon: { band: 't_climax' },
-  r_hankaku: { glass: 1, cut: 'c_hankaku_t', bg: 'c_hankaku' }, r_fukoroshi: { bg: 'c_fukuro' },
+  r_hankaku: { glass: 1 }, r_fukoroshi: { bg: 'c_fukuro' },
   r_tsukiyama: { cut: 'c_vs_tsuki', bg: 'c_vs_tsuki' }, r_scrapper: { cut: 'c_vs_scrap', bg: 'c_vs_scrap' },
   r_nishio: { cut: 'c_nishio', bg: 'c_nishio' },
   r_family: { cut: 'c_hinami', bg: 'c_hinami' }, r_kyoteki: { glass: 1, bg: 'c_unknown_blond' }
 };
 // 不殺の梟：実機の流れを短くしたもの。彼岸花が満開 → 真っ暗 → 台詞が途切れ途切れに出る → 静かになって、白飛びで梟の顔（台詞の「私は悪だ」は絵に入っている）
+const filmLine = (h, c) => Fx.add(`<p>${h}</p>`, 'fkt ' + (c || ''));      // 台詞だけの場面の文字
 async function fukuroFilm() {
   hideReels(true); Fx.higan(3); Fx.petals(true); gs('cutin'); await wait(900); Fx.petals(false); Fx.higan(0); await puchun(350);
-  const ln = (h, c) => Fx.add(`<p>${h}</p>`, 'fkt ' + (c || ''));
+  const ln = filmLine;
   Fx.add('', 'blk'); ln('<b>命</b>とは'); gs('beat'); await wait(950);
   Fx.clear(); Fx.bg('bg_fire'); ln('<b class="r">罪</b>を犯し続けるもの'); Fx.flash('#fff', 260, .9); Fx.shake(1); gs('slam'); await wait(1250);
   Fx.clear(); Fx.add('', 'blk'); ln('<b>命</b>とは'); gs('beat'); await wait(550);
@@ -642,6 +644,20 @@ async function fukuroFilm() {
   Fx.clear(); Fx.add('', 'blk'); ln('私は自覚する', 'dim'); await wait(1150);                 // ここは無音のため
   Fx.clear(); hideReels(false); Fx.bg('c_fukuro'); smallReels(true); gs('slam');
 }
+// 半赫者SP：実機の流れを短くしたもの。うつむいた金木 → 叫び → 題字 → 画面が割れて相手の台詞 → ぶつかり合い → 手を伸ばす半赫者
+async function hankakuFilm() {
+  hideReels(true); await puchun(300);
+  Fx.bg('c_kk_hair'); gs('beat'); await wait(850);
+  Fx.bg('c_kk_redeye'); gs('beat'); await wait(650);
+  Fx.bg('bg_kakugan'); filmLine('ぐぁああああ！！', 'cry'); Fx.flash('#ff1a3c', 200, .7); Fx.shake(3); gs('cutin'); await wait(700);
+  await cut(1); Fx.clear(); Fx.bg('c_hankaku_t'); Fx.flash('#fff', 260, .9); Fx.shake(2); gs('slam'); await wait(1500);
+  Fx.glass(); await wait(380);
+  Fx.clear(); Fx.add('', 'blk'); filmLine('まさか…<b class="r">赫者</b>'); await wait(950);
+  Fx.clear(); for (const [c, f] of [['bg_break', '#fff'], ['bg_kakugan', '#ff1a3c'], ['bg_break', '#b46bff']]) { Fx.bg(c); Fx.flash(f, 160, .6); Fx.shake(1); gs('cutin'); await wait(300); }
+  Fx.add('', 'blk'); filmLine('速い…しかも<br>なんて<b class="r">赫子</b>だ…'); await wait(1050);
+  Fx.clear(); hideReels(false); Fx.bg('c_hankaku'); smallReels(true); gs('slam');
+}
+const FILM = { r_fukoroshi: fukuroFilm, r_hankaku: hankakuFilm };      // 専用の流れがあるリーチ。最後は「押せ」（実機に合わせて連打か一撃かの煽りは出さない）
 async function reach(s) {
   const re = ALL[s.reach], hit = s.k === 'zoro', id = s.reach;
   if (id === 'r_normal') { await wait(1800); setReel(1, s.digits[1], hit || !!s.drop); return false; }
@@ -656,26 +672,26 @@ async function reach(s) {
     Fx.bg(art.bg || 'bg_tunnel'); reachHit(); lc.add('panL');      // 絵が無いものは地下通路（RUSH の渦は RUSH だけで使う）。今のステージと同じ絵でも変わったと分かるように寄る
     await wait(art.eye || art.face ? 1500 : 2400); lc.remove('panL'); Fx.clear();
   } else {                 // SP：入りの演出 → 小さい図柄 → 決着
-    await puchun(); bigFx(true); focus(true); if (s._inf === 'vs' && id !== 'r_fukoroshi') infraStart();
+    await puchun(); bigFx(true); focus(true); if (s._inf === 'vs' && !FILM[id]) infraStart();
     if (art.band) { Fx.band(art.band); gs('slam'); await wait(id === 'r_yamori' ? 1200 : 1600); Fx.clear(); }
     else if ((re.sp === 1 || art.glass) && !s.drop && !s._hand) { await yakuDrop('hand', { glass: 1 }); await wait(550); Fx.clear(); Yaku.rise(300); }   // 先に手が落ちた回転では、SP の入りでもう一度落とさない
     if (art.cut) { await cut(1); hideReels(true); Fx.bg(art.cut); Fx.flash('#fff', 220, .8); gs('cutin'); await wait(1400); hideReels(false); }      // 絵の顔や文字に図柄を重ねない
     if (id === 'r_yamori') { Fx.clear(); await climaxYamori(hit); smallReels(true); }   // クライマックスのカラーの絵のまま
     else if (id === 'r_amon') { hideReels(true); for (const [c, ms] of [['c_tooru', 1300], ['c_amon_dame', 1200]]) { await cut(1, 60, 30); Fx.clear(); Fx.bg(c); Fx.flash('#fff', 220, .7); gs('cutin'); await wait(ms); }   // 通ってもいいですか → ああ、駄目だ → 橋で対決
       await cut(1, 60, 30); Fx.clear(); Fx.bg('c_vs_amon'); Fx.flash('#ff1a3c', 260, .8); Fx.shake(2); gs('slam'); hideReels(false); smallReels(true); }
-    else if (id === 'r_fukoroshi') { await fukuroFilm(); if (s._inf === 'vs') infraStart(); }      // 梟は台詞の間を静かにしたいので、インフラは顔が出てから
+    else if (FILM[id]) { await FILM[id](); if (s._inf === 'vs') infraStart(); }      // 台詞の間を静かにしたいので、インフラは最後の絵が出てから
     else { Fx.bg(art.bg || 'c_kakugo'); smallReels(true); }
     reachHit(true); Fx.higan(2);        // SP：彼岸花が開いて脈打つ
     if (id !== 'r_yamori') S('judge');           // ヤモリ戦は衝撃音が続きすぎないように、ここは静かにして短く
-    await wait(id === 'r_yamori' ? 900 : re.sp === 2 ? 2500 : 1500); Fx.clear();
-    if (id === 'r_fukoroshi') { Fx.flash('#ff1a3c', 420, .9); Fx.shake(3); gs('don'); await wait(260); }
-    await vsFinal(hit, { osu: id === 'r_fukoroshi', lb: leverBlur(s), onShow: () => { if (s._inf === 'push') infraStart(); } });
+    await wait(id === 'r_yamori' ? 900 : id === 'r_hankaku' ? 1500 : re.sp === 2 ? 2500 : 1500); Fx.clear();
+    if (FILM[id]) { Fx.flash('#ff1a3c', 420, .9); Fx.shake(3); gs('don'); await wait(260); }
+    await vsFinal(hit, { osu: !!FILM[id], lb: leverBlur(s), onShow: () => { if (s._inf === 'push') infraStart(); } });
   }
   if (hit) {
     // 当たり：全部落下で告知（当たりでしか出ない）
     if (infraEnd) { await infraWait(); clean(true); }
     await yakuDrop('all', { col: '#fff', rb: 1, first: 1 });
-    if (id === 'r_yamori') s._win = true;           // 全落ちのあと、手が戻ってから「勝った金木」の上で揃える
+    if (id === 'r_yamori') s._win = 'c_kaneki_win'; if (id === 'r_hankaku') s._win = 'c_hankaku';           // 全落ちのあと、手が戻ってから「勝った金木」の上で揃える
     smallReels(false); setReel(1, s.digits[1]); await wait(800);
     return true;
   }
@@ -701,7 +717,7 @@ const AORI_B = { hit: { ichi: 0.25, red: 0.35 }, miss: { ichi: 0, red: 0.15 }, m
 let testAori = null;
 async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）, onShow（ボタンが出た時） }
   const r = AORI_B[hit ? 'hit' : o.rush ? 'missR' : 'miss'], u = rnd(), kind = testAori || (u < r.ichi ? 'ichi' : u < r.ichi + r.red ? 'red' : 'renda'), end = kind === 'ichi' ? 1 : 0;
-  if (o.osu) {            // 不殺の梟：「押せ」（一撃なら赫子レバーの「引け」）が画面いっぱいに出る。赤ボタンはチャンス
+  if (o.osu) {            // 専用の流れがあるリーチ：「押せ」（一撃なら赫子レバーの「引け」）が画面いっぱいに出る。赤ボタンはチャンス
     const lv = kind === 'ichi'; if (o.lb) leverOver(o.lb);
     Fx.add(lv ? '<span>引</span><img class="lv" src="img/btn_lever_kagune.webp" alt=""><span>け</span>' : '<span>押</span><img src="img/btn_push.webp" alt=""><span>せ</span>', 'osu' + (kind === 'red' ? ' red' : ''));
     Fx.flash('#fff', 260, .9); Fx.shake(lv ? 3 : 1); gs(lv ? 'slam' : 'cutin'); if (o.onShow) o.onShow();
@@ -746,12 +762,14 @@ async function bonusZoro(s, dropped) {
   yakuTone(null); Fx.clear();
   // 虹の背景：EDM が鳴り終わる所で「3000」を叩きつける（弱起＋3小節、テンポ160）
   const edm0 = performance.now(), edmLeft = (keep) => Math.max(0, EDM_MS - keep - (performance.now() - edm0) * speed()); gs('edm');
-  cabRb(true); Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); await wait(Math.max(700, edmLeft(520 * speed() + ZOROME)));
+  cabRb(true); Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); const han = s._win === 'c_hankaku' ? 1300 : 0;      // 半赫者に勝った時は、揃う前に台詞を出す
+  await wait(Math.max(han ? 560 : 700, edmLeft(520 * speed() + ZOROME + han)));
   await Yaku.rise(520);
+  if (han) { Fx.bg('c_hankaku'); const a = filmLine('ははは', 'win'); await wait(450); a.remove(); filmLine('せんひく…ななは？', 'win'); await wait(850); Fx.clear(); }
   smallReels(false); hideReels(false); clean(false);
-  if (s._win) Fx.bg('c_kaneki_win');                 // ヤモリに勝った時は、勝った金木の上に揃った図柄
+  if (s._win) Fx.bg(s._win);                 // ヤモリに勝った時は、勝った金木の上に揃った図柄
   [0, 1, 2].forEach(k => setReel(k, s.digits[k], false)); S('stop');
-  { const z0 = performance.now(), end = edmLeft(0) || ZOROME; await zorome(() => end - (performance.now() - z0) * speed(), { noPetals: s._win }); }   // 揃った図柄を大きく＋彼岸花が満開
+  { const z0 = performance.now(), end = edmLeft(0) || ZOROME; await zorome(() => end - (performance.now() - z0) * speed(), { noPetals: !!s._win }); }   // 揃った図柄を大きく＋彼岸花が満開
   cabRb(false); lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '3000'; $('bonusNow').textContent = '0';
   if (speed() > 1) gs('hush');                       // 早送りの時は、曲を途中で消す
   Fx.bg('bg_fire'); Fx.slam('n_3000', { w: 118, y: 46, power: 2 }); S('fanfare');
