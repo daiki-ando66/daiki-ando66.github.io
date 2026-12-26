@@ -362,6 +362,8 @@
   #lever.ready { filter:none; animation:lvGlow .6s ease-in-out infinite alternate; }
   #lever.ready i { opacity:1; animation:lvHint .8s ease-in-out infinite; }
   @keyframes lvGlow { from { filter:brightness(1) drop-shadow(0 0 6px #4aa8ff); } to { filter:brightness(1.35) drop-shadow(0 0 20px #8fd0ff); } }
+  body.rushWait #lever:not(.ready):not(.blurW):not(.blurR) { filter:none; } body.rushWait #lever:not(.ready):not(.blurW):not(.blurR) i { opacity:.9; font-size:0; } body.rushWait #lever:not(.ready) i::after { content:"▼モード"; font-size:10px; }   /* RUSH で回す前：引くとモードが変わる */
+  #rushBox .rm.chg img { animation:rmChg .28s ease-out; } @keyframes rmChg { 0% { transform:scale(1.18); filter:brightness(2.2); } 100% { transform:none; } }
   #lever.nudge { animation:blurV .08s linear 4; }
   @keyframes lvHint { 50% { transform:translate(-50%,5px); } }
   #lever.snap img { animation:lvSnap .26s ease-out; }
@@ -492,7 +494,7 @@
     <div class="cardHead"><span>📜 大当たり履歴</span><button class="hfil" id="histF">CHARGEを隠す</button></div>
     <div id="histMini"><div class="empty">まだ大当たりがありません</div></div>
   </div>
-  <p class="note">液晶をタップで早送り。ボタン（右下）は演出で押すとき光ります。レバーはアツい時だけ光り、下に引っぱって離すと引けます。PC：Space＝ハンドル（長押しで連続）・ボタン。確率と出玉は解析サイトの値です（📖 遊び方に出典）。</p>
+  <p class="note">液晶をタップで早送り。ボタン（右下）は演出で押すとき光ります。レバーはアツい時だけ光り、下に引っぱって離すと引けます。RUSH中は、回す前に引くとモードが変わります。PC：Space＝ハンドル（長押しで連続）・ボタン。確率と出玉は解析サイトの値です（📖 遊び方に出典）。</p>
 </div>
 
 <section id="dock">

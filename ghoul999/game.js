@@ -10,7 +10,7 @@
 'use strict';
 const APP_VERSION = 'g3.1';
 const CHANGELOG = [
-  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加'] },
+  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加', 'RUSH中、回す前にレバーを引くとモードを選べるように'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -1444,16 +1444,24 @@ function pullable(el) {   // 液晶に出たレバーの絵も、下に引く・
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', (e) => e.stopPropagation());
 }
+// RUSH のモードを次へ（札のタップ・レバー共通）
+function nextMode() {
+  const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox();
+  const im = $('rushMode'); im.classList.remove('chg'); void im.offsetWidth; im.classList.add('chg');
+  toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）');
+}
+// レバーでモードを選べる時：RUSH で札が見えている間だけ（1回転を押す前か、オート中）。演出で引く時・レバブル中は変えない
+const canLeverMode = () => phase === 'RUSH' && (!!rushGo || rushAuto) && !leverWaiter && !pushWaiter && !jrActive && !$('lcd').classList.contains('clean') && !/blur/.test($('lever').className);
 function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）。軽く引くだけ・タップでも決まる
   const lv = $('lever'); let y0 = null, dy = 0, t0 = 0;
   const set = (v) => { dy = v; lv.style.setProperty('--dy', v + 'px'); };
-  const fire = () => { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } };
+  const fire = () => { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } else if (canLeverMode()) { S('unlock'); gs('clank'); nextMode(); } };
   lv.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; t0 = performance.now(); try { lv.setPointerCapture(e.pointerId); } catch (_) {} lv.classList.add('hold'); S('unlock'); });
   lv.addEventListener('pointermove', (e) => { if (y0 == null) return; set(Math.max(0, Math.min(50, e.clientY - y0))); });
   const up = () => {
     if (y0 == null) return; y0 = null; lv.classList.remove('hold');
     const pulled = dy > 16, tap = dy < 8 && performance.now() - t0 < 400; set(0);
-    if (pulled || (tap && leverWaiter)) fire();
+    if (pulled || (tap && (leverWaiter || canLeverMode()))) fire();
   };
   lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', up); lv.addEventListener('lostpointercapture', up);
 }
@@ -1490,7 +1498,7 @@ function bind() {
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; testSpeed = +b.dataset.sp; drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
-  $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
+  $('rushMode').onclick = (e) => { e.stopPropagation(); nextMode(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = +b.dataset.ap; R.flush(); drawSet(); };
   $('histF').onclick = () => { R.data.set.noCharge = !R.data.set.noCharge; histN = HIST_N; R.flush(); drawHist(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); if (LySound.muted) { gs('hush'); gs('infraStop'); } drawSet(); };
