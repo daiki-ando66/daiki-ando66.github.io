@@ -68,7 +68,7 @@ const GSpec = (() => {
     { id: 'j_shachi', name: 'ジャッジメント（鯱）',         r: 0.25, f: 0.35 },
     { id: 'j_yamori', name: 'ジャッジメント（ヤモリ）',     r: 0.40, f: 0.35 },
     { id: 'j_ayato',  name: 'ジャッジメント（絢都）',       r: 0.75, f: 0.20 },
-    { id: 'j_kurona', name: 'ジャッジメント（クロナ＆ナシロ）', r: 0.95, f: 0.10, note: '90%以上' }
+    { id: 'j_kurona', name: 'ジャッジメント（クロナ＆ナシロ）', r: 1.00, f: 0.10 }
   ];
   const JUDGE_PREM = [   // 出たら RUSH突入濃厚
     { id: 'jp_vcon',  name: 'デバイスがV-コン' },
@@ -105,12 +105,13 @@ const GSpec = (() => {
   REACH.forEach(e => e.miss = missRate(Z, QM, e));
   RHOLD.forEach(e => e.miss = missRate(R, QR, e));
   RREACH.forEach(e => e.miss = missRate(R, QR, e));
-  // ジャッジメント：成功率の合計が 50% になるように「濃厚パターン」の割合 π を決める
+  // ジャッジメント：成功率の合計が 50% になるように「濃厚パターン」の割合 π を決める（クロナ＆ナシロは daiki の決めで RUSH確定。解析は90%以上）
   const jBase = JUDGE.reduce((a, j) => a + j.f * j.r, 0);
-  const PI = (SPEC.JUDGE_OK - jBase) / (1 - jBase);             // 約5.2%
+  const PI = (SPEC.JUDGE_OK - jBase) / (1 - jBase);             // 約4.3%
   const okW = JUDGE.map(j => (1 - PI) * j.f * j.r / SPEC.JUDGE_OK);
   const ngW = JUDGE.map(j => (1 - PI) * j.f * (1 - j.r) / (1 - SPEC.JUDGE_OK));
 
+  const ZKW = REACH.find(e => e.id === 'r_zenkai').w;
   const pickIdx = (ws, rnd) => { let r = rnd(), i = 0; for (; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return -1; };
   const pickMiss = (list, rnd) => { let r = rnd(); for (const e of list) { r -= e.miss; if (r < 0) return e; } return null; };
   // 図柄は 1〜8（見た目だけ。当たりの確率には関係なし）
@@ -131,8 +132,9 @@ const GSpec = (() => {
       YOKOKU.forEach(e => { if (rnd() < e.w) s.yokoku.push(e.id); });
       // 同じグループの予告は1つだけ（強い方）
       dedupeGroups(s);
-      s.reach = REACH[Math.max(0, pickIdx(REACH.map(e => e.w), rnd))].id;
-      s.tenpai = (s.rush && rnd() < 0.10) ? 7 : digit(rnd, 7);       // 7テンパイ＝RUSH当り濃厚（当たりの約5%、推定）
+      // 全回転は RUSH の時だけ（daiki の決め）。RUSH の当たりで2倍出し、ほかのリーチをその分ずらすので、当たり全体での出る割合はどのリーチも変わらない
+      s.reach = REACH[Math.max(0, pickIdx(REACH.map(e => e.id === 'r_zenkai' ? (s.rush ? ZKW / SPEC.JUDGE_OK : 0) : e.w * (1 - (s.rush ? ZKW / SPEC.JUDGE_OK : 0)) / (1 - ZKW)), rnd))].id;
+      s.tenpai = s.reach === 'r_zenkai' || (s.rush && rnd() < 0.10) ? 7 : digit(rnd, 7);       // 7テンパイ＝RUSH当り濃厚（当たりの約5%、推定）
       s.digits = [s.tenpai, s.tenpai, s.tenpai];
       s.judge = drawJudge(s.rush, rnd);
     } else {

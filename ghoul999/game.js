@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.0';
+const APP_VERSION = 'g3.1';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -122,7 +122,7 @@ async function starRevive() {      // 失敗…と思いきや：真っ暗 → �
   const d = Fx.add('', 'blk'); $('cab').classList.add('allDark'); yakuTone('dark'); S('puchun'); await wait(500);
   const st = Fx.add('', 'star'); gs('glint'); await wait(500); st.remove(); await wait(900);
   d.remove(); $('cab').classList.remove('allDark'); yakuTone(null);
-  await yakuDrop('hand', { col: '#fff', low: 1 }); Fx.add('', 'rbf'); gs('rainbow');
+  await yakuDrop('hand', { col: '#fff', low: 1, omedeto: true }); Fx.add('', 'rbf'); gs('rainbow'); await wait(700);   // 復活は「おめでとう」で見せる（上乗せ・LAST も同じ）
 }
 async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ見た目にする。割れる → BONUS 終了。文字で区別がつかないように
   await breakMiss(); gs('judgeLose');
@@ -179,39 +179,57 @@ function clean(on) { $('lcd').classList.toggle('clean', !!on); }      // 絵だ�
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 function setBusy() { document.body.classList.toggle('busy', phase === 'BONUS' || phase === 'RUSH' || phase === 'RESULT'); }
 // 保留（宝石の絵）：色つきの保留の回転だけ、液晶の左下に出す
-const HOLD_IMG = { h_flash: 'white', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_red: 'red', h_gold: 'gold', h_rb: 'rb', rh_red: 'red', rh_rb: 'rb', kaneki: 'kaneki' };
+const HOLD_IMG = { h_flash: 'white', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_red: 'red', h_gold: 'gold', h_rb: 'rb', rh_red: 'red', rh_rb: 'rb', kaneki: 'kaneki2' };
 function drawHolds() {
   const h = $('holds'), k = spinning && phase === 'NORMAL' ? HOLD_IMG[curHold] : null, v = k ? k + (curHold === 'h_flash' ? ' fl' : '') : '';
   if (h.dataset.v === v) return; h.dataset.v = v; h.innerHTML = k ? `<img class="${v}" src="img/hold_${k}.webp" alt="">` : '';
 }
 const sessionDiff = () => Math.round(G.balls - (G.sit || 0) - G.invest * SPEC.BALLS_PER_1K / 1000);
-// ---- 大当たり履歴・差玉グラフ（準備中は、この画面を開いている間だけ。開店後は履歴を records.js が残す） ----
+// 差玉グラフ・収支・総投資は「今日の合計」で見せる：座った時点までの今日の分（DAY）＋座ってからの増減。座り直しても0に戻らない
+const DAY = { diff: 0, inv: 0 };
+const dayDiff = () => DAY.diff + sessionDiff();
+// ---- 大当たり履歴・差玉グラフ（履歴と今日のグラフの点は records.js が残す） ----
 const HIST = [], PTS = [0]; let ptSpin = 0, ptStep = 5, hitSpin = 0;
-function addHist(kind, total, chains) { const h = { spin: hitSpin, kind, total, chains, at: Date.now() }; HIST.unshift(h); R.pushHist(h); if (HIST.length > 30) HIST.pop(); drawHist(); graphPoint(true); }
+function addHist(kind, total, chains) { const h = { spin: hitSpin, kind, total, chains, at: Date.now() }; HIST.unshift(h); R.pushHist(h); if (HIST.length > 200) HIST.pop(); drawHist(); graphPoint(true); }
+const HIST_N = 10; let histN = HIST_N;      // 大当たり履歴：はじめに出す件数（「もっと見る」で20件ずつ増える）
 function drawHist() {
   const el = $('histMini'); if (!el) return;
   if (!HIST.length) { el.innerHTML = '<div class="empty">まだ大当たりがありません</div>'; return; }
-  el.innerHTML = HIST.slice(0, 8).map(h => `<div class="hr ${h.kind}"><span class="num">${fmt(h.spin)}回転</span><b>${{ rush: 'RUSH', b3000: 'BONUS', charge: 'CHARGE', up: 'CHARGE→RUSH' }[h.kind]}</b><span class="num">${h.chains ? h.chains + '連 ' : ''}${fmt(h.total)}個</span></div>`).join('');
+  const hide = !!R.data.set.noCharge, L = hide ? HIST.filter(h => h.kind !== 'charge') : HIST, left = L.length - histN;
+  $('histF').textContent = hide ? 'CHARGEも出す' : 'CHARGEを隠す';
+  el.innerHTML = (L.length ? '' : '<div class="empty">CHARGEのほかは、まだありません</div>') + L.slice(0, histN).map(h => `<div class="hr ${h.kind}"><span class="num">${fmt(h.spin)}回転</span><b>${{ rush: 'RUSH', b3000: 'BONUS', charge: 'CHARGE', up: 'CHARGE→RUSH' }[h.kind]}</b><span class="num">${h.chains ? h.chains + '連 ' : ''}${fmt(h.total)}個</span></div>`).join('')
+    + (left > 0 ? `<button class="hmore" id="histMore">もっと見る（あと${left}件）</button>` : histN > HIST_N ? '<button class="hmore" id="histLess">たたむ</button>' : '');
+  if ($('histMore')) $('histMore').onclick = () => { histN += 20; drawHist(); }; if ($('histLess')) $('histLess').onclick = () => { histN = HIST_N; drawHist(); };
 }
 function graphPoint(force) {
   if (!force && G.spins - ptSpin < ptStep) return; ptSpin = G.spins;
-  const v = sessionDiff(); if (PTS[PTS.length - 1] !== v || force) { PTS.push(v); if (PTS.length > 500) { for (let i = PTS.length - 2; i > 0; i -= 2) PTS.splice(i, 1); ptStep *= 2; } }     // 多くなったら全体を1つおきに間引く（形は残る）
+  const v = dayDiff(); if (PTS[PTS.length - 1] !== v || force) { PTS.push(v); if (PTS.length > 500) { for (let i = PTS.length - 2; i > 0; i -= 2) PTS.splice(i, 1); ptStep *= 2; } }     // 多くなったら全体を1つおきに間引く（形は残る）
   liveKick();
 }
+// 座った時：今日の分を記録から読み、グラフの点も続きから。点が無い時（この版の前の分）は、収支の線から作る
+function loadDay() {
+  const t = R.buckets()[1], g = R.data.graph, d = R.dayOf(), ok = g.day === d;
+  DAY.diff = Math.round((t.profit || 0) / SPEC.YEN_PER_BALL); DAY.inv = t.invest || 0;
+  const own = ok && g.bd === d && Array.isArray(g.b) && g.b.length, a = own ? g.b : ok ? g.p.map(x => Math.round(x[1] / SPEC.YEN_PER_BALL)) : [];
+  ptStep = own && g.bs >= 5 ? g.bs : 5; ptSpin = G.spins; LV.b = null; LV.ms = 0;
+  PTS.length = 0; PTS.push(...(a.length ? a : [0])); if (PTS[PTS.length - 1] !== DAY.diff) PTS.push(DAY.diff);
+  drawGraph();
+}
+function clearDay() { DAY.diff = DAY.inv = 0; PTS.length = 0; PTS.push(0); ptStep = 5; ptSpin = G.spins; }      // 日付が変わった時
 // 収支・持ち玉・グラフの先を、本当の値まで滑らかに動かす。変わっている間だけ動き、止まれば何もしない（グラフの描き直しは1秒に約12回まで）
 const LV = { on: false, b: null, d: 0, fb: 0, fd: 0, tb: 0, td: 0, t0: 0, ms: 0, g: 0 };
 const setTxt = (id, t) => { const el = $(id); if (el.textContent !== t) el.textContent = t; };
 function liveKick() { if (!LV.on) { LV.on = true; requestAnimationFrame(liveStep); } }
 function liveStep(now) {
   LV.on = false;
-  const tb = G.balls, td = sessionDiff();
+  const tb = G.balls, td = dayDiff();
   if (LV.b === null) { LV.b = LV.tb = tb; LV.d = LV.td = td; }
   if (tb !== LV.tb || td !== LV.td) { LV.fb = LV.b; LV.fd = LV.d; LV.tb = tb; LV.td = td; LV.t0 = now; LV.ms = Math.min(1400, Math.max(200, Math.abs(td - LV.d) * .6)); }
   const k = LV.ms ? Math.min(1, Math.max(0, (now - LV.t0) / LV.ms)) : 1;
   LV.b = k < 1 ? LV.fb + (tb - LV.fb) * k : tb; LV.d = k < 1 ? LV.fd + (td - LV.fd) * k : td;
   const p = Math.round(LV.d) * SPEC.YEN_PER_BALL, c = 'num ' + (p > 0 ? 'pos' : p < 0 ? 'neg' : '');
   setTxt('dBal', yen(p) + '円'); if ($('dBal').className !== c) $('dBal').className = c;
-  setTxt('dBalls', fmt(Math.round(LV.b)) + '発'); setTxt('dInv', fmt(G.invest) + '円');
+  setTxt('dBalls', fmt(Math.round(LV.b)) + '発'); setTxt('dInv', fmt(DAY.inv + G.invest) + '円');
   if (k < 1) { if (now - LV.g > 80) { LV.g = now; drawGraph(); } liveKick(); }
   else if (LV.ms) { LV.ms = 0; LV.g = now; drawGraph(); }
 }
@@ -220,7 +238,7 @@ function drawGraph() {
   if (graphQ) return; graphQ = true;
   requestAnimationFrame(() => {
     graphQ = false;
-    const cv = $('slump'); if (!cv) return; const cur = LV.b === null ? sessionDiff() : Math.round(LV.d), pts = PTS.slice(); if (LV.ms && pts.length > 1 && pts[pts.length - 1] === LV.td) pts.pop(); if (pts[pts.length - 1] !== cur) pts.push(cur);
+    const cv = $('slump'); if (!cv) return; const cur = LV.b === null ? dayDiff() : Math.round(LV.d), pts = PTS.slice(); if (LV.ms && pts.length > 1 && pts[pts.length - 1] === LV.td) pts.pop(); if (pts[pts.length - 1] !== cur) pts.push(cur);
     const peak = Math.max(0, ...pts), bottom = Math.min(0, ...pts);
     $('slDiff').textContent = `${cur >= 0 ? '+' : ''}${fmt(cur)}発`; $('slDiff').style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
     $('slPeak').textContent = `最高 ${peak >= 0 ? '+' : ''}${fmt(peak)} / 最低 ${fmt(bottom)}`;
@@ -302,7 +320,7 @@ function drawSpin() {
   spend(SPEC.BALLS_PER_1K / rateNow);
   let s = null; if (forceNext) { s = forceNext(); forceNext = null; }
   s = tuneDigits(s || GSpec.drawNormal(rnd));
-  G.spins++; G.cur++; R.add('spins', 1);
+  G.spins++; G.cur++; R.add('spins', 1); R.max('maxHama', G.cur);      // ハマりは、まだ当たっていない今の分も数える（ランキング）
   const hit = s.k === 'zoro';                       // 演出の記録は、見せなかった回転（当りオートで飛ばした分）も数える
   if (s.hold) R.stat('play', s.hold, hit);
   s.yokoku.forEach(id => R.stat('play', id, hit));
@@ -490,7 +508,7 @@ async function spinNormal(s) {
 async function yokoku(id, s) {
   const hit = s.k === 'zoro';
   if (id === 'y_kaneki' || id === 'y_kaneki2') {
-    const kn = Fx.add('<img src="img/hold_kaneki.webp" alt=""><i></i>', 'hkn'); gs('chain', .35);      // 金木保留：鎖が巻きつく → 切れれば当たり濃厚
+    const kn = Fx.add('<img src="img/hold_kaneki2.webp" alt=""><i></i>', 'hkn'); gs('chain', .35);      // 金木保留：鎖が巻きつく → 切れれば当たり濃厚
     await wait(1300);
     if (id === 'y_kaneki2') { Fx.add('', 'chain'); gs('chain', .5); await wait(450); gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); Fx.clear('.hkn'); kn.classList.add('free'); Fx.chainBreak(); await wait(1100); }
     Fx.clear(); curHold = 'kaneki'; drawHolds(); return false;
@@ -763,10 +781,10 @@ async function bonusZoro(s, dropped) {
   await wait(800);
   await judgeRoulette(j.op, prem);
   const OPC = { j_shachi: 'c_shachi', j_yamori: 'c_yamori_cut', j_ayato: 'c_ayato_cut', j_kurona: 'c_kurona_cut' }[j.op];
-  if (OPC) { await cut(1); Fx.clear(); Fx.bg(OPC); Fx.flash('#fff', 220, .9); Fx.shake(2); gs('slam'); await wait(1400); }
+  if (OPC) { await cut(1); Fx.clear(); Fx.bg(OPC); Fx.flash('#fff', 220, .9); Fx.shake(2); gs('slam'); if (j.op === 'j_kurona') { kira(); await wait(500); } await wait(1400); }
   else { await wait(500); }
   // 7500 を鎖で縛って PUSH
-  await cut(1); Fx.clear(); Fx.bg('c_7500'); const ch = Fx.add('', 'chain'); gs('don'); gs('chain', 1.2); await wait(700);
+  await cut(1); Fx.clear(); Fx.bg('c_7500'); if (j.op === 'j_kurona') kira(); const ch = Fx.add('', 'chain'); gs('don'); gs('chain', 1.2); await wait(700);
   if (prem === 'jp_vcon') gs('vcon');
   if (s._inf === 'judge') infraStart();
   const jl = prem !== 'jp_vcon' && useLever(s.rush);
@@ -774,7 +792,7 @@ async function bonusZoro(s, dropped) {
   ch.remove(); await infraWait();
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
-  if (s.rush && !s._inf && j.op !== 'j_kurona' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロの勝ちはそのままシンプルに          // ジャッジ失敗…と思いきや（見せ方だけ）
+  if (s.rush && !s._inf && j.op !== 'j_kurona' && s.reach !== 'r_zenkai' && (testJRevive || rnd() < JUDGE_REVIVE)) {   // クロナ＆ナシロと全回転は RUSH確定なので、失敗に見せない          // ジャッジ失敗…と思いきや（見せ方だけ）
     testJRevive = false; await judgeLoseScreen();
     if (rnd() < 0.5) { Fx.clear(); await lizeFlash(); Fx.clear(); }                   // 凸リゼで復活
     else { await yakuDrop('all', { col: '#fff', rb: 1 }); Fx.add('', 'rbf'); gs('rainbow'); await wait(1700); }   // 全落ちで復活（虹のまま、しっかり見せる）
@@ -808,10 +826,12 @@ async function bonusZoro(s, dropped) {
   }
 }
 // 4人の帯（斜め）を順に光らせて、相手で止める。止まったら他の3人を暗くする
-const J4 = { j_shachi: '0% 0%,22% 0%,37% 100%,0% 100%', j_yamori: '22% 0%,56% 0%,52% 100%,37% 100%', j_ayato: '56% 0%,97% 0%,68% 100%,52% 100%', j_kurona: '97% 0%,100% 0%,100% 100%,68% 100%' };
+//   座標は絵（c_judge4）の中の光る区切り線を測ったもの。帯は絵と同じ大きさの箱（.j4box）に置くので、画面の縦横比が変わってもずれない
+const J4 = { j_shachi: '0% 0%,17.2% 0%,31.4% 100%,0% 100%', j_yamori: '17.2% 0%,62.1% 0%,41.7% 100%,31.4% 100%', j_ayato: '62.1% 0%,99.4% 0%,60.8% 100%,41.7% 100%', j_kurona: '99.4% 0%,100% 0%,100% 100%,60.8% 100%' };
+const kira = (clip) => { const d = Fx.add('', clip ? 'kira j4box' : 'kira'); if (clip) d.style.clipPath = `polygon(${clip})`; return d; };      // 虹の絵を重ねて光らせ続ける
 let jrSkip = false, jrActive = false;
 async function judgeRoulette(op, prem) {
-  const ks = Object.keys(J4), lit = Fx.add('', 'j4lit');
+  const ks = Object.keys(J4), lit = Fx.add('', 'j4lit j4box');
   const show = (k) => { lit.style.clipPath = `polygon(${J4[k]})`; S('tick'); };
   const order = prem === 'jp_rl' ? [...ks].reverse() : ks;
   let i = 0, steps = 10 + ks.length * 2 + ((order.indexOf(op) - (10 + ks.length * 2) % ks.length + ks.length * 4) % ks.length);
@@ -820,7 +840,10 @@ async function judgeRoulette(op, prem) {
   jrActive = false;
   show(op); Fx.flash('#fff', 160, .6);
   lit.remove();
-  ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark'); d.style.clipPath = `polygon(${J4[k]})`; });
+  ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark j4box'); d.style.clipPath = `polygon(${J4[k]})`; });
+  if (op === 'j_kurona') {               // クロナ＆ナシロ＝RUSH確定：止まった瞬間から、絵の光と筐体の虹でずっと光らせる
+    kira(J4[op]); rbCycle(true); Fx.petals(true); Fx.shake(2); gs('rainbow'); await wait(1500); return;
+  }
   gs('cutin'); await wait(1000);          // 相手が決まった音（勝ち負けはまだ）
 }
 // ---- 喰種CHARGE：2R 300個。0.5%で 7500＋RUSH に昇格 ----
@@ -944,7 +967,7 @@ let rushBg = 'bg_road';
 async function rushIntro(bg, fake) {
   clean(true); hideReels(true); Fx.bg('c_migiuchi'); Fx.flash('#ff1a3c', 420, .9); Fx.shake(2); gs('judgeIn'); await wait(1100);
   await cut(1, 60, 30); Fx.bg(bg); Fx.higan(2); Fx.petals(true); Fx.slam('logo_rush5', { w: 70, y: 58, power: 2 });
-  if (fake) { await wait(1000); await yakuDrop('hand', { col: '#fff', low: 1 }); Fx.clear(); Fx.higan(false); Fx.add('', 'rbf'); gs('rainbow'); await holdRise(); return; }
+  if (fake) { await wait(1000); await yakuDrop('hand', { col: '#fff', low: 1, omedeto: true }); Fx.higan(false); Fx.petals(false); Fx.add('', 'rbf'); gs('rainbow'); await wait(700); await holdRise(); return; }
   await wait(1500); Fx.clear(); Fx.higan(false);
 }
 async function rush(startDisp, chains) {
@@ -1014,7 +1037,7 @@ async function fakeEnd() {
   await cut(1); Fx.bg('c_result'); S('result');                       // 本物のリザルトと同じ絵を見せてから、手が落ちる
   const d = Fx.add(`<div class="rb1">× ${RS.chains}</div><div class="rb2">${RS.total}</div>`, 'res2');
   await wait(1700);
-  await yakuDrop('all', { col: '#fff', rb: 1 }); d.remove(); Fx.add('', 'rbf'); gs('rainbow'); await wait(800);
+  await yakuDrop('all', { col: '#fff', rb: 1, omedeto: true }); d.remove(); Fx.add('', 'rbf'); gs('rainbow'); await wait(1500);
   hideReels(false); bigFx(false); R.stat('play', 'r_revive', true);
 }
 function drawRushBox() {
@@ -1049,7 +1072,7 @@ async function rushVs(s, inf, lb) {
 async function spinRush(s) {
   spinning = true; R.add('rushSpins', 1);   // RUSH の回転は総回転・回転率に入れない（リゼロ・リコリコと同じ）
  
-  if (s.reach) { const d = rushDigit(s.hit, s.reach); s.digits = [d, s.hit ? d : otherDigit(d), d]; }   // テンパイの図柄（3・7 は濃厚）
+  if (s.reach) { const d = s.reach === 'rr_zenkai' ? 7 : rushDigit(s.hit, s.reach); s.digits = [d, s.hit ? d : otherDigit(d), d]; }   // テンパイの図柄（3・7 は濃厚）
   if (!s.hit && !s.reach && s.digits[2] === s.digits[0]) s.digits = [s.digits[0], s.digits[1], s.digits[0] % 8 + 1 === s.digits[1] ? (s.digits[0] + 1) % 8 + 1 : s.digits[0] % 8 + 1];   // リーチでないのに左右がそろって見えないように
   let plan = rushPlan(s, spinMode()); const last = RS.left === 0;
   const T = testRush; testRush = null;
@@ -1148,10 +1171,13 @@ async function spinRush(s) {
 const DROP_W = { def: [0.18, 0.18, 0.18, 0.46], totsu: [0.30, 0.20, 0.12, 0.38], lize: [0.15, 0.20, 0.25, 0.40] };
 function pickDrop() { const w = DROP_W[rmode()] || DROP_W.def; let u = rnd(); for (let i = 0; i < 4; i++) { if (u < w[i]) return i; u -= w[i]; } return 3; }
 const UP_SHOW = [['count', 0.64], ['silent', 0.06], ['eye', 0.06], ['revive', 0.12], ['rushin', 0.12]];     // revive＝失敗の直後に復活／rushin＝失敗して「HYPER喰種RUSH」に戻ったと見せて復活
+let testSore = false;
 const INFRA_U = 0.12;     // 上乗せ成功のうちインフラが鳴る割合。上の見せ方とは別枠で、重ねて鳴らす
 function upShow() { let u = rnd(); for (const [k, w] of UP_SHOW) { if (u < w) return k; u -= w; } return 'count'; }
-async function upNumber(now) {
-  Fx.clear(); Fx.bg('c_soredeii'); Fx.flash('#fff', 260, .8); gs('rainbow'); await wait(1100);             // それでいいのよカネキ君
+const SOREDE = 0.2;       // 「それでいいのよカネキくん」のリゼを見せる割合（毎回は多いので、たまに）
+async function upNumber(now, plain) {      // plain＝復活のあと：「おめでとう」を見せたばかりなので、すぐ +3000 へ
+  Fx.clear(); gs('rainbow');
+  if (testSore || (!plain && rnd() < SOREDE)) { testSore = false; Fx.bg('c_soredeii'); Fx.flash('#fff', 260, .8); await wait(1100); }
   await cut(1, 50, 20); Fx.bg('bg_fire'); gs('uwanose');
   Fx.slam('n_3000', { w: 116, y: 50, power: 2 });
   await wait(900); Fx.clear();
@@ -1179,7 +1205,7 @@ async function upJudge(ok) {
   }
   if (inf) { await infraWait(); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   if (silent) { await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
-  if (how === 'revive') { Fx.clear(); Fx.bg('c_uwa_bg'); await wait(500); Fx.clear(); await starRevive(); await holdRise(); await wait(500); return true; }
+  if (how === 'revive') { Fx.clear(); Fx.bg('c_uwa_bg'); await wait(500); Fx.clear(); await starRevive(); await holdRise(); await wait(500); return 'revive'; }
   return how === 'rushin' ? 'rushin' : false;
 }
 async function upFail() { const d = Fx.add('', 'blk'); d.style.opacity = '.8'; await wait(700); Fx.clear(); }
@@ -1212,7 +1238,7 @@ async function rushBonus(p) {
     nth++; await cut(1); Fx.clear(); const nc = nthCard(nth); gs('beat'); await wait(800); nc.remove(); Fx.clear();
     const shown = await upJudge(ok); Fx.clear();
     if (shown === 'rushin') { await upFail(); await rushIntro(nextBg, true); clean(false); }     // RUSH に戻ったと思いきや手が落ちる
-    if (shown) { left--; now += 3000; pay(SPEC.PAY.UP3000); keepRush(RS.total + now, RS.chains + 1, RS.loops + now / 3000 - 1); await upNumber(now); setNum($('rushTotal'), RS.total + now); }
+    if (shown) { left--; now += 3000; pay(SPEC.PAY.UP3000); keepRush(RS.total + now, RS.chains + 1, RS.loops + now / 3000 - 1); await upNumber(now, shown !== true); setNum($('rushTotal'), RS.total + now); }
     else { await upFail(); break; }
   }
   R.stat('play', 'loop', p.loops > 0);
@@ -1319,7 +1345,7 @@ function setTest(on) {
   if (on === testMode) return;
   if (!SOLO && (phase !== 'NORMAL' || spinning || autoMode)) return toast('通常時の待機中に切り替えてください');   // テストの当たりが本物の持ち玉に混ざらないように
   if (on) { testSnap = JSON.parse(JSON.stringify(G)); testSnap._h = HIST.slice(); testSnap._p = PTS.slice(); testMode = true; }
-  else { testMode = false; testTone = null; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = false; if (testSnap) { const { _h, _p, ...g } = testSnap; Object.assign(G, g); HIST.splice(0, HIST.length, ..._h); PTS.splice(0, PTS.length, ..._p); ptSpin = G.spins; drawHist(); } testSnap = null; R.flush(); }
+  else { testMode = false; testTone = null; holds = []; forceNext = null; testRush = testUp = testLoops = testRenda = null; testJRevive = testBoku = testSore = false; if (testSnap) { const { _h, _p, ...g } = testSnap; Object.assign(G, g); HIST.splice(0, HIST.length, ..._h); PTS.splice(0, PTS.length, ..._p); ptSpin = G.spins; drawHist(); } testSnap = null; R.flush(); }
   document.body.classList.toggle('testing', testMode);
   $('bTest').textContent = 'テストモード：' + (testMode ? 'ON' : 'OFF');
   drawAll();
@@ -1351,7 +1377,7 @@ function testMenu() {
 <h4 style="margin:10px 0 6px">インパクトフラッシュ（インフラ）</h4><div class="tgrid">${btn('if:vs', '通常時：バトルの入り', 'rb')}${btn('if:push', '通常時：ボタンが出た時', 'rb')}${btn('if:judge', 'ジャッジメントのボタン', 'rb')}${btn('x:infIn', 'RUSH：回り始め', 'rb')}${btn('x:infVs', 'RUSH：バトルの入り', 'rb')}${btn('x:infPush', 'RUSH：ボタンが出た時', 'rb')}${btn('u:infra', '上乗せジャッジ', 'rb')}</div>
 <h4 style="margin:10px 0 6px">ジャッジメント（当たり）</h4><div class="tgrid">${js}</div>
 <h4 style="margin:10px 0 6px">RUSH中の告知（次の1回転）</h4><div class="tgrid">${btn('x:rushHit', '当たり（ふつう）')}${btn('x:def', 'デフォルト：目が光る', 'rb')}${btn('x:totsu', '突激：入賞時の手落ち', 'rb')}${btn('x:lize', 'リゼ襲来：凸当たり', 'rb')}${btn('x:boku', '全落ち → 僕は喰種だ → 虹', 'rb')}${btn('x:tsukiHit', '月山絶叫 → 虹', 'rb')}${btn('x:tsukiMiss', '月山絶叫 → ハズレ')}${btn('x:aoriOk', '赫眼あおり 成功', 'hot')}${btn('x:aoriNg', '赫眼あおり 失敗')}${btn('x:revive', 'LAST：終わりかと思いきや', 'rb')}${btn('x:vsYHit', 'VSヤモリ → 当たり', 'rb')}${btn('x:vsYMiss', 'VSヤモリ → ハズレ')}${btn('x:vsAHit', 'VS亜門 → 当たり', 'rb')}${btn('x:vsAMiss', 'VS亜門 → ハズレ')}${btn('x:tpMiss', 'テンパイ → 惜しくもハズレ')}${btn('x:spHit', 'SP（守りたい）→ 当たり', 'hot')}${btn('x:spMiss', 'SP（守りたい）→ ハズレ')}${btn('x:rendaHit', 'SP（連打）→ 当たり', 'hot')}${btn('x:rendaMiss', 'SP（連打）→ ハズレ')}</div>
-<h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:rushin', 'RUSHに戻って復活', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
+<h4 style="margin:10px 0 6px">RUSH中の上乗せ（次の当たり）</h4><div class="tgrid">${btn('u:count', 'カウント中に手落ち')}${btn('u:silent', '無音', 'rb')}${btn('u:eye', '赫眼', 'rb')}${btn('u:lever', 'レバブル', 'rb')}${btn('u:revive', '失敗から復活', 'rb')}${btn('u:rushin', 'RUSHに戻って復活', 'rb')}${btn('u:sore', 'それでいいのよカネキくん', 'rb')}${btn('u:none', '上乗せならず')}${btn('x:shuku', '6000祝福', 'rb')}</div>
 <p class="dim">RUSH の項目は、通常時に押すと「図柄揃い → RUSH」も一緒に入り、RUSH の最初の1回転に出ます。赤枠は信頼度70%以上、白枠は濃厚。</p>`;
   document.querySelectorAll('#wantRow button').forEach(b => b.classList.toggle('on', b.dataset.w === testWant));
   document.querySelectorAll('#toneRow button').forEach(b => b.classList.toggle('on', b.dataset.tn === (testTone || '')));
@@ -1368,7 +1394,7 @@ function testPick(code) {
       aoriOk: { hit: 1, o: { aori: 'ok', early: false } }, aoriNg: { hit: 0, o: { aori: 'ng' } }, infIn: { hit: 1, inf: 'in', o: QUIET }, infVs: { hit: 1, sp: 1, inf: 'vs', o: QUIET }, infPush: { hit: 1, sp: 1, inf: 'push', o: QUIET },
       revive: { hit: 1, last: 1, revive: 1, o: { early: false, scream: false, aori: null } }, shuku: { hit: 1 },
       rendaHit: { hit: 1, sp: 1, renda: 1, o: { early: false, scream: false, aori: null } }, rendaMiss: { hit: 0, sp: 1, renda: 1, o: { scream: false, aori: null } } };
-    testRush = t === 'u' ? { hit: 1, o: { early: false }, up: id === 'none' ? null : id, loops: id === 'none' ? 0 : 1 } : X[id];
+    testRush = t === 'u' ? { hit: 1, o: { early: false }, up: id === 'none' ? null : id === 'sore' ? 'count' : id, loops: id === 'none' ? 0 : 1 } : X[id]; testSore = t === 'u' && id === 'sore';
     if (phase !== 'RUSH') { queue(() => sample('zoro', s => s.rush), '図柄揃い（RUSH）'); }
     if (id === 'shuku') { const orig = GSpec.drawRushPay; GSpec.drawRushPay = (r) => { GSpec.drawRushPay = orig; const loops = 1 + (r() < .5 ? 1 : 0); return { loops, shuku: true, disp: SPEC.PAY.RUSH3000 + loops * SPEC.PAY.UP3000 }; }; }
     closeAll(); return toast(phase === 'RUSH' ? '次の RUSH の1回転に入れました' : 'RUSH に入ったら最初の1回転に出ます');
@@ -1418,16 +1444,24 @@ function pullable(el) {   // 液晶に出たレバーの絵も、下に引く・
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
   el.addEventListener('click', (e) => e.stopPropagation());
 }
+// RUSH のモードを次へ（札のタップ・レバー共通）
+function nextMode() {
+  const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox();
+  const im = $('rushMode'); im.classList.remove('chg'); void im.offsetWidth; im.classList.add('chg');
+  toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）');
+}
+// レバーでモードを選べる時：RUSH で札が見えている間だけ（1回転を押す前か、オート中）。演出で引く時・レバブル中は変えない
+const canLeverMode = () => phase === 'RUSH' && (!!rushGo || rushAuto) && !leverWaiter && !pushWaiter && !jrActive && !$('lcd').classList.contains('clean') && !/blur/.test($('lever').className);
 function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）。軽く引くだけ・タップでも決まる
   const lv = $('lever'); let y0 = null, dy = 0, t0 = 0;
   const set = (v) => { dy = v; lv.style.setProperty('--dy', v + 'px'); };
-  const fire = () => { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } };
+  const fire = () => { lv.classList.add('snap'); setTimeout(() => lv.classList.remove('snap'), 260); if (leverWaiter) { gs('lever', 'w'); leverWaiter(); } else if (canLeverMode()) { S('unlock'); gs('clank'); nextMode(); } };
   lv.addEventListener('pointerdown', (e) => { e.preventDefault(); y0 = e.clientY; t0 = performance.now(); try { lv.setPointerCapture(e.pointerId); } catch (_) {} lv.classList.add('hold'); S('unlock'); });
   lv.addEventListener('pointermove', (e) => { if (y0 == null) return; set(Math.max(0, Math.min(50, e.clientY - y0))); });
   const up = () => {
     if (y0 == null) return; y0 = null; lv.classList.remove('hold');
     const pulled = dy > 16, tap = dy < 8 && performance.now() - t0 < 400; set(0);
-    if (pulled || (tap && leverWaiter)) fire();
+    if (pulled || (tap && (leverWaiter || canLeverMode()))) fire();
   };
   lv.addEventListener('pointerup', up); lv.addEventListener('pointercancel', up); lv.addEventListener('lostpointercapture', up);
 }
@@ -1464,8 +1498,9 @@ function bind() {
   $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; testSpeed = +b.dataset.sp; drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
-  $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
+  $('rushMode').onclick = (e) => { e.stopPropagation(); nextMode(); };
   $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = +b.dataset.ap; R.flush(); drawSet(); };
+  $('histF').onclick = () => { R.data.set.noCharge = !R.data.set.noCharge; histN = HIST_N; R.flush(); drawHist(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); if (LySound.muted) { gs('hush'); gs('infraStop'); } drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
   testMenu();                                   // 公開まではパスワードなしで開いておく

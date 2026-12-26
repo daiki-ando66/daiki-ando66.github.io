@@ -5,6 +5,9 @@ URL：`daiki-ando66.github.io/ghoul999/?no=301`（301〜306番台）
 ## ホールとのつなぎ・記録（2026-12-25、g2.8b-h4）
 - **`records.js` と `hall-link.js` はホールのチャットが直すファイル。** 台のチャットは `game.js` などを、必ずこの版を元にして直す（古い版を上げると、つなぎが消える）
 - **2026-12-26 に開店（g3.0）**。それまでは `/common/kingando.js` の台の一覧で `soon: true` の「準備中」だった。もう一度付けると準備中に戻る（単体で動き、設定だけ覚えて記録は残さない）
+- g3.1 の daiki の決め：復活（上乗せ・LAST）は「おめでとう」で見せる／「それでいいのよカネキくん」は上乗せの2割だけ（`SOREDE`）／全回転は RUSH の当たりだけで、最後は7／ジャッジのクロナ＆ナシロは RUSH確定で、選ばれた瞬間から光る（`kira`）。初当たり・RUSH突入率・ほかのリーチの出る割合は変えていない
+- ハマりのランキングは `/ghoul999/bal` の `maxHama`。1回転ごとに今のハマりも入れる（図柄揃いまで。CHARGE では戻らない）
+- 差玉グラフ・収支・総投資は「今日の合計」（g3.1。座った時点までの分＝`DAY`、点は `records.js` の `graph.b`）。座り直しても0に戻さない（daiki の決め。リゼロ・リコリコも同じ）
 - ボタンの初めの設定は「自分で押す」（daiki の決め。`records.js` の `autoPush: 0`）
 - g2.15 から、準備中でも画面は開店後と同じ（`hall-link.js` の `preview`）。財布・記録・ランキングにはつながず、名前や書き出しのボタンは「開店したら使えます」と出る
 - 開店すると動き出すもの：財布・回転率（ホールの調子。平均 約31.4）・今日のこの台・大当たり履歴・マイデータ・ランキング・称号・みんなの履歴・名前・書き出し／読み込み・更新情報・新しい版のお知らせ・テストメニューのパスワード・🏠ホールボタン（先バレオートの場所に出る）
@@ -73,7 +76,7 @@ URL：`daiki-ando66.github.io/ghoul999/?no=301`（301〜306番台）
 | `yaku_head` `yaku_body` `yaku_hand` | 役物（913×1088 の同じ座標。関節：首 (400,420)、袖の玉 (680,760)） |
 | `yaku_body_rest` | 通常時の寝そべった胴体（関節なし・枠の下に置く） |
 | `higanbana` | 液晶の下の彼岸花の役物 |
-| `hold_white` `hold_blue` `hold_green` `hold_purple` `hold_red` `hold_gold` `hold_rb` `hold_kaneki` | 保留 |
+| `hold_white` `hold_blue` `hold_green` `hold_purple` `hold_red` `hold_gold` `hold_rb` `hold_kaneki2` | 保留 |
 | `frame_red` `frame_rb0`〜`frame_rb2` | 筐体が赤・虹に光る時に重ねる枠 |
 | `bg_fire` `bg_swirl` | 背景（当たり・SP／RUSH・ロングリーチ） |
 | `bg_higanbana` | 図柄揃い・RUSH突入・7500 の背景に咲く彼岸花 |
