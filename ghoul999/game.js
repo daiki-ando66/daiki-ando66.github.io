@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.25';
+const APP_VERSION = 'g2.26';
 const CHANGELOG = [
+  { v: 'g2.26', d: '2026-12-26', items: ['上乗せ3000ジャッジの始まりのリゼを、衝撃音と白い光をやめて、暗い所からふわっと現れるようにしました', '先バレの手落ちの音を大きくしました'] },
   { v: 'g2.25', d: '2026-12-26', items: ['ジャッジ失敗から復活したあと、筐体の虹が消えずに残る不具合を直しました', '復活やCHARGEの昇格のあとに間を置き、「RUSH獲得！」の場面を足しました'] },
   { v: 'g2.24', d: '2026-12-26', items: ['開いた時の読み込みを軽くしました。最初に使う絵だけを先に読み、残りは遊んでいる間に少しずつ読みます', 'RUSHの途中で閉じても、そこまでの連チャンと獲得を、次に開いた時に履歴とランキングへ残します', 'オートで回している間は、画面が消えないようにしました', 'テンパイの図柄を実機の法則に合わせました（例：クライマックスで8ならRUSH濃厚）。当たる確率は同じです', '設定に「光と揺れ」を足しました。「ひかえめ」にすると、強い点滅と画面の揺れが弱くなります'] },
   { v: 'g2.23', d: '2026-12-26', items: ['RUSHの「僕は…」と「それでいいのよカネキ君」の文字が、役物の手に隠れないようにしました'] },
@@ -1054,7 +1055,7 @@ async function upNumber(now) {
 async function holdRise() { await wait(900); await Yaku.rise(650); await wait(200); }   // 下でしっかり止まる → ゆっくり上まで戻る
 async function upJudge(ok) {
   const how = ok ? (testUp || upShow()) : 'count'; testUp = null;
-  await cut(1); Fx.bg('c_uwa_title'); Fx.flash('#fff', 220, .8); gs('slam'); await wait(1200); await cut(1); Fx.bg('c_uwa_bg');    // 上乗せ3000ジャッジ → リゼの背景でカウント
+  { const v = Fx.add('', 'veil'); Fx.bg('c_uwa_title'); gs('softIn'); await wait(1800); v.remove(); } Fx.bg('c_uwa_bg'); await wait(350);    // 上乗せ3000ジャッジ → リゼの背景でカウント
   if (how === 'infra') { Fx.add('', 'white'); gs('infra'); await wait(1200); return true; }
   if (how === 'eye') { Yaku.eye(1200); gs('eye'); $('cab').classList.add('lampRed'); await wait(1100); $('cab').classList.remove('lampRed'); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
   if (how === 'lever') { await doLever(rnd() < 0.5 ? 'r' : 'w'); await waitPush(700, { lever: true }); await yakuDrop('hand', { col: '#fff' }); await holdRise(); return true; }
