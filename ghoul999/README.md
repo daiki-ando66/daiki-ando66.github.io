@@ -30,7 +30,7 @@ URL：`daiki-ando66.github.io/ghoul999/?no=301`（301〜306番台）
 - 絵の先読みは `Fx.preload` の4段（開いてすぐ／通常時／当たり／RUSH）。当たったら `Fx.boost()`、使う直前に `Fx.need()`。絵を足したら `PRE` の合う段にも足す
 - テンパイの図柄は `tuneDigits`（通常時）・`rushDigit`（RUSH中）で、抽選のあとに選ぶ。spec.js の確率は変わらない
 - RUSH の途中で閉じた分は `R.data.openRush` の控えから、次に開いた時に `commitOpenRush` で履歴・ランキングへ入れる
-- 設定「光と揺れ：ひかえめ」は `R.data.set.soft`（body.soft）。強い点滅を足す時は `Fx.flash`・`cut` を使うと自動で弱まる
+- 「光と揺れ：ひかえめ」の設定は g2.32 で外した。仕組みは残っていて、body に `soft` を付けると効く。強い点滅を足す時は `Fx.flash`・`cut` を使うと自動で弱まる
 - 先バレの手落ちはびっくりする大きさにする（daiki の決め。`SAKI_G`）。それでも初当たりの虹の音をいちばん大きく保つ
 - インパクトフラッシュは `infraStart()`（裏で2回・約6.8秒）と `infraWait()`（鳴り終わりを待つ）。当たりの告知の前に必ず `infraWait()` を通す。音はいちばん大きく（daiki の決め。`INFRA_G`）、鳴っている間はほかの音を下げる
 - レバブルは別枠（`leverOver()`）。ほかの演出を止めずに裏で震わせる。上乗せと RUSH では当たりだけ

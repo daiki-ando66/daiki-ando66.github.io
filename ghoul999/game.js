@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g2.31';
+const APP_VERSION = 'g2.32';
 const CHANGELOG = [
+  { v: 'g2.32', d: '2026-12-26', items: ['設定から「演出の速さ」「喰種CHARGEを飛ばす」「光と揺れ」を外しました。CHARGEは今までどおり液晶のタップで飛ばせます', 'ボタンの自動を「デフォルト 3秒」と「速い 1秒」から選べるようにしました'] },
   { v: 'g2.31', d: '2026-12-26', items: ['「不殺の梟」を実機の流れに寄せました。台詞が途切れ途切れに出てから梟が現れ、最後は「押せ」で決着します'] },
   { v: 'g2.30', d: '2026-12-26', items: ['RUSHの当たりが終わるたびに「HYPER喰種RUSH」に入り直す流れにしました。ロゴが出たところで手が落ちる復活もあります', 'レバブルを別枠にしました。ほかの演出の裏でレバーが震えます', 'VSリーチの最後に「連打か一撃か」の煽りを足しました。一撃なら激アツ、連打は赤ボタンならチャンスです', '収支・持ち玉・差玉グラフが、玉の動きに合わせて滑らかに動くようにしました'] },
   { v: 'g2.29', d: '2026-12-26', items: ['上乗せジャッジのインパクトフラッシュを別枠にして、カウント・赫眼・レバブルと重なって鳴るようにしました'] },
@@ -67,7 +68,9 @@ function newDayRate() {
 function wobble() { rateNow = Math.min(RATE_MAX, Math.max(RATE_MIN, rateBase + gauss() * 1.2)); }
 
 // ---- 時間（速度・早送り・ボタン待ち） ----
-const speed = () => R.data.set.speed || 1;
+let testSpeed = 1;                              // 早送りはテストモードの時だけ
+const speed = () => (testMode ? testSpeed : 1);
+const autoMs = () => { const a = R.data.set.autoPush; return a ? (+a === 1000 ? 1000 : 3000) : 0; };     // ボタンを自動で押すまで（0＝自分で押す）
 function wait(ms) {
   return new Promise(res => {
     const t = setTimeout(done, ms / speed());
@@ -75,7 +78,7 @@ function wait(ms) {
     skipNow = done;
   });
 }
-function waitPush(autoMs, opt = {}) {
+function waitPush(opt = {}) {
   const b = $('btnWrap'), lv = $('lever');
   if (opt.lever) lv.classList.add('ready'); else { b.classList.add('push'); if (opt.vcon) b.classList.add('vcon'); }
   const img = opt.noImg ? null : (opt.img || (opt.vcon ? null : opt.lever ? 'btn_lever' : 'btn_push'));
@@ -85,7 +88,8 @@ function waitPush(autoMs, opt = {}) {
     let t = null;
     const done = () => { clearTimeout(t); pushWaiter = null; leverWaiter = null; if (lb) lb.remove(); b.classList.remove('push', 'vcon'); lv.classList.remove('ready'); res(); };
     if (opt.lever) { leverWaiter = done; if (lb) pullable(lb); } else pushWaiter = done;
-    if ((R.data.set.autoPush || (rushAuto && phase === 'RUSH')) && !opt.manual) t = setTimeout(done, (autoMs || 1000));
+    const ms = autoMs() || (rushAuto && phase === 'RUSH' ? 1000 : 0);         // RUSHオートは、自分で押す設定でも1秒で押す
+    if (ms && !opt.manual) t = setTimeout(done, ms / speed());
   });
 }
 
@@ -162,7 +166,10 @@ async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目�
   Fx.bg('lz_white'); Fx.flash('#fff', 260, 1); Fx.shake(2); await wait(220);
   gs('rainbow'); const RB = ['lz_rb1', 'lz_rb2', 'c_lize_rb']; for (let i = 0; i < 21; i++) { Fx.bg(RB[Fx.soft() ? Math.floor(i / 7) : i % 3]); await wait(95); }
 }
-function rendaGauge(red, ms = 2500) {      // 何もしなくても ms で満タン（ふつうは約2.5秒）。押す（ボタン・液晶）と1回で20%
+// 連打のゲージ：何もしなくても ms で満タン（ふつうは約2.5秒。自動が1秒ならそれに合わせる）。押す（ボタン・液晶）と1回で20%
+function rendaGauge(red, ms = 2500) {
+  if (autoMs()) ms = Math.min(ms, autoMs());
+  ms /= speed();
   const g = Fx.add('<i></i><img src="img/btn_push.webp" alt="">', 'rgauge' + (red ? ' red' : '')), bar = g.querySelector('i'); $('btnWrap').classList.add('push');
   return new Promise(res => {
     let v = 0, last = performance.now(), done = false;
@@ -388,7 +395,7 @@ function startAuto(mode) {
       const s = drawSpin();
       if (s.k !== 'miss' || (mode !== 'HIT' && isShow(s))) {
         clearInterval(autoTimer); autoTimer = null; stopRoll();
-        const goOn = mode === 'HIT' && s.k === 'charge' && !s.up && !R.data.set.chargeStop;   // CHARGE（昇格なし）では当りオートを止めない
+        const goOn = mode === 'HIT' && s.k === 'charge' && !s.up;   // CHARGE（昇格なし）では当りオートを止めない
         if (s.k !== 'miss' && mode !== 'HOLD' && !goOn) autoMode = null;        // 当たったらオートは止める
         spinNormal(s).then(() => { drawAll(); if (autoMode === mode && phase === 'NORMAL') startAuto(mode); else if (!spinning) { spinVisual(false); randomMiss(); } });
         return;
@@ -692,13 +699,13 @@ const LEVER_R = 0.20, LEVER_U = 0.15;      // RUSH中の当たり／上乗せ成
 //   一撃（レバー）＝激アツ（通常時は濃厚）、連打は赤ボタンならチャンス（解析）。出る割合は推定で、当たる確率は変わらない
 const AORI_B = { hit: { ichi: 0.25, red: 0.35 }, miss: { ichi: 0, red: 0.15 }, missR: { ichi: 0.02, red: 0.15 } };
 let testAori = null;
-async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）, onShow（ボタンが出た時）, ms }
+async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）, onShow（ボタンが出た時） }
   const r = AORI_B[hit ? 'hit' : o.rush ? 'missR' : 'miss'], u = rnd(), kind = testAori || (u < r.ichi ? 'ichi' : u < r.ichi + r.red ? 'red' : 'renda'), end = kind === 'ichi' ? 1 : 0;
   if (o.osu) {            // 不殺の梟：「押せ」（一撃なら赫子レバーの「引け」）が画面いっぱいに出る。赤ボタンはチャンス
     const lv = kind === 'ichi'; if (o.lb) leverOver(o.lb);
     Fx.add(lv ? '<span>引</span><img class="lv" src="img/btn_lever_kagune.webp" alt=""><span>け</span>' : '<span>押</span><img src="img/btn_push.webp" alt=""><span>せ</span>', 'osu' + (kind === 'red' ? ' red' : ''));
     Fx.flash('#fff', 260, .9); Fx.shake(lv ? 3 : 1); gs(lv ? 'slam' : 'cutin'); if (o.onShow) o.onShow();
-    await waitPush(1300, { lever: lv, noImg: true }); Fx.clear(); return;
+    await waitPush({ lever: lv, noImg: true }); Fx.clear(); return;
   }
   const d = Fx.add('<div><img src="img/btn_push.webp" alt=""><span>連打</span></div><div><img src="img/btn_lever_kagune.webp" alt=""><span>一撃</span></div>', 'bAori'), im = d.children;
   const ST = Fx.soft() ? [320, 400, 500] : [70, 70, 80, 90, 110, 140, 180, 240, 300];
@@ -707,7 +714,7 @@ async function vsFinal(hit, o = {}) {       // o：{ rush, lb（レバブル）,
   if (kind === 'ichi') { Fx.flash('#ff1a3c', 300, .8); Fx.shake(2); gs('slam'); await wait(450); }
   else if (kind === 'red') { im[0].classList.add('red'); Fx.flash('#ff1a3c', 200, .4); gs('cutin'); await wait(350); }
   d.remove(); if (o.onShow) o.onShow();
-  if (kind === 'ichi') await waitPush(o.ms || 900, { lever: true, img: 'btn_lever_kagune' }); else await rendaGauge(kind === 'red', 1800);
+  if (kind === 'ichi') await waitPush({ lever: true, img: 'btn_lever_kagune' }); else await rendaGauge(kind === 'red', 1800);
   Fx.clear();
 }
 function firstHit(charge) { hitSpin = G.cur; G.hits++; R.add(charge ? 'charges' : 'hits', 1); if (!charge) { R.max('maxHama', G.cur); G.cur = 0; } if (typeof Hall !== 'undefined') Hall.hit(); }   // CHARGE では回転数を戻さない
@@ -716,7 +723,7 @@ function firstHit(charge) { hitSpin = G.cur; G.hits++; R.add(charge ? 'charges' 
 // 図柄揃い：HYPER喰種BONUS（3000）→ 途中でジャッジメント → 勝てば 7500＋RUSH
 // =========================================================================
 async function bonusCounter(from, to, ms, skip) { await Fx.count($('bonusNow'), from, to, ms / speed(), skip); }
-// 喰種CHARGE を飛ばす：液晶をタップ（設定で「自動で飛ばす」も）。昇格の時は 300 の払い出しだけ飛ばして、昇格は見せる
+// 喰種CHARGE を飛ばす：液晶をタップ。昇格の時は 300 の払い出しだけ飛ばして、昇格は見せる
 let chargeSkip = false;
 // 図柄揃い：彼岸花の役物がせり上がって満開 → 白黒に反転 → 次の場面へ（実機の流れ）。left()＝終わりまでの残り（ms）
 const ZOROME = 2300;
@@ -765,7 +772,7 @@ async function bonusZoro(s, dropped) {
   if (prem === 'jp_vcon') gs('vcon');
   if (s._inf === 'judge') infraStart();
   const jl = prem !== 'jp_vcon' && useLever(s.rush);
-  await waitPush(1100, { vcon: prem === 'jp_vcon', lever: jl, img: prem === 'jp_vcon' ? null : jl ? 'btn_lever_kagune' : 'btn_push_chain' });
+  await waitPush({ vcon: prem === 'jp_vcon', lever: jl, img: prem === 'jp_vcon' ? null : jl ? 'btn_lever_kagune' : 'btn_push_chain' });
   ch.remove(); await infraWait();
   $('cab').classList.remove('lampRed'); Fx.clear(); gs('tension', false);
   R.stat('play', j.op, s.rush); if (prem) R.stat('play', prem, s.rush);
@@ -822,7 +829,7 @@ async function judgeRoulette(op, prem) {
 async function bonusCharge(s) {
   phase = 'BONUS'; firstHit(true); setBusy(); drawHolds();
   lcdMode('bonus'); bigFx(true); $('bonusMax').textContent = '300'; $('bonusNow').textContent = '0';
-  chargeSkip = !!R.data.set.cskip;
+  chargeSkip = false;
   const prev = skipNow; skipNow = () => { chargeSkip = true; };
   hideReels(true); Fx.bg('c_charge'); Fx.flash('#fff', 300, .8); gs('charin');
   Fx.add(`<span class="ni">${numHTML('+300')}</span>`, 'bnum pnum chg');
@@ -1036,7 +1043,7 @@ async function rushVs(s, inf, lb) {
   }
   hideReels(false); smallReels(true); reachHit(true); Fx.higan(2);
   await wait(900); Fx.clear();
-  await vsFinal(s.hit, { rush: 1, lb, ms: 1300, onShow: () => { if (inf === 'push') infraStart(); } }); hideReels(true);
+  await vsFinal(s.hit, { rush: 1, lb, onShow: () => { if (inf === 'push') infraStart(); } }); hideReels(true);
   if (s.hit) { testBoku = true; await omedetoDrop(); return true; }
   await breakMiss(); return false;
 }
@@ -1062,7 +1069,7 @@ async function spinRush(s) {
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
     hideReels(true); focus(true); Fx.bg('c_tsuki_mono'); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
-    await waitPush(700, { lever: useLever(s.hit) }); Fx.clear(); if (!s.hit) hideReels(false);
+    await waitPush({ lever: useLever(s.hit) }); Fx.clear(); if (!s.hit) hideReels(false);
     if (s.hit) { Fx.clear(); Fx.bg('c_tsuki_rb'); Fx.add('', 'rbf'); Fx.flash('#fff', 260, .9); Fx.shake(3); gs('rainbow'); await wait(1100); await omedetoDrop(); told = true; } else { await breakMiss(); Fx.bg(rushBg); }   // 虹の月山＝当たり
     R.stat('play', 'r_scream', s.hit);
   }
@@ -1108,7 +1115,7 @@ async function spinRush(s) {
           await cut(1); Fx.bg('c_minna'); Fx.flash('#b46bff', 220, .6); gs('don'); await wait(1000);
           await cut(1, 50, 30); Fx.bg(gold ? 'c_mamoru_g' : 'c_mamoru_p'); Fx.flash(gold ? '#ffd54a' : '#b46bff', 260, .8); Fx.shake(gold ? 2 : 1); gs(gold ? 'slam' : 'cutin');
           if (inf === 'push') infraStart();
-          await waitPush(800, { img: gold ? 'btn_lever_kagune' : 'btn_push', lever: gold });
+          await waitPush({ img: gold ? 'btn_lever_kagune' : 'btn_push', lever: gold });
           R.stat('play', gold ? 'r_mamoru_g' : 'r_mamoru_p', s.hit);
         }
         Fx.clear();
@@ -1222,7 +1229,7 @@ async function rushEnd() {
   bigFx(true); hideReels(true); clean(true);
   await cut(1); Fx.bg('c_result'); S('result');                                                  // リザルト（白い絵に回数と獲得を重ねる）
   Fx.add(`<div class="rb1">× ${chains}</div><div class="rb2">${total}</div>`, 'res2');
-  await waitPush(0, { manual: true, noImg: true });          // リザルトは押すまで閉じない（液晶にボタンの絵は出さない）
+  await waitPush({ manual: true, noImg: true });          // リザルトは押すまで閉じない（液晶にボタンの絵は出さない）
   resultClose = false; Fx.clear(); Fx.bg(null); clean(false); lcdMode(null); bigFx(false); hideReels(false); afterBonus();
 }
 
@@ -1395,11 +1402,8 @@ function openData(g) {
 }
 function closeAll() { document.querySelectorAll('.modal.open').forEach(m => m.classList.remove('open')); }
 function drawSet() {
-  document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === speed()));
-  document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', (+b.dataset.ap === 1) === !!R.data.set.autoPush));
-  document.querySelectorAll('#softRow button').forEach(b => b.classList.toggle('on', (b.dataset.sf === '1') === !!R.data.set.soft));
-  document.querySelectorAll('#cstopRow button').forEach(b => b.classList.toggle('on', (b.dataset.cst === 'on') === !!R.data.set.chargeStop));
-  document.querySelectorAll('#cskipRow button').forEach(b => b.classList.toggle('on', (b.dataset.cs === 'on') === !!R.data.set.cskip));
+  document.querySelectorAll('#speedRow button').forEach(b => b.classList.toggle('on', +b.dataset.sp === testSpeed));
+  document.querySelectorAll('#autoPushRow button').forEach(b => b.classList.toggle('on', +b.dataset.ap === autoMs()));
   document.querySelectorAll('#rmodeRow button').forEach(b => b.classList.toggle('on', b.dataset.rm === rmode()));
   if (typeof LySound !== 'undefined') { $('bMute').textContent = LySound.muted ? '🔇 消音' : '🔊 音あり'; $('slVol').value = Math.round(LySound.volume * 100); }
 }
@@ -1456,14 +1460,11 @@ function bind() {
     else if (b.dataset.sim) runSim(+b.dataset.sim);
     else if (b.dataset.simreset) { R.data.stats.sim = {}; R.data.stats.simSpins = 0; R.flush(); drawEns(); }
   };
-  $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.speed = +b.dataset.sp; R.flush(); drawSet(); };
-  $('cstopRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.chargeStop = b.dataset.cst === 'on'; R.flush(); drawSet(); };
-  $('cskipRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.cskip = b.dataset.cs === 'on'; R.flush(); drawSet(); };
+  $('speedRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; testSpeed = +b.dataset.sp; drawSet(); };
   $('rmodeRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.rmode = b.dataset.rm; R.flush(); drawSet(); if (phase === 'RUSH') drawRushBox(); };
   $('rushNokori').parentNode.onclick = (e) => $('rushMode').onclick(e);   // 左下の札・残りの枠のどこをタップしてもモードが変わる
   $('rushMode').onclick = (e) => { e.stopPropagation(); const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox(); toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）'); };
-  $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = b.dataset.ap === '1'; R.flush(); drawSet(); };
-  $('softRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.soft = b.dataset.sf === '1'; document.body.classList.toggle('soft', R.data.set.soft); R.flush(); drawSet(); };
+  $('autoPushRow').onclick = (e) => { const b = e.target.closest('button'); if (!b) return; R.data.set.autoPush = +b.dataset.ap; R.flush(); drawSet(); };
   $('bMute').onclick = () => { if (typeof LySound === 'undefined') return; LySound.toggleMute(); if (LySound.muted) { gs('hush'); gs('infraStop'); } drawSet(); };
   $('slVol').oninput = (e) => { if (typeof LySound !== 'undefined') LySound.setVolume(+e.target.value / 100); };
   testMenu();                                   // 公開まではパスワードなしで開いておく
@@ -1492,7 +1493,7 @@ function start() {
   phase = 'NORMAL';
   newDayRate();
   $('verPill').textContent = APP_VERSION;
-  Yaku.mount($('cab')); document.body.classList.toggle('soft', !!R.data.set.soft); Fx.preload(); Fx.bg(null);
+  Yaku.mount($('cab')); Fx.preload(); Fx.bg(null);
   bind(); drawAll();
   setInterval(() => { drawStats(); }, 500);
   setInterval(() => { R.flush(); if (typeof Hall !== 'undefined') Hall.sync(); }, 1000);
