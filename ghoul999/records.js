@@ -23,7 +23,7 @@ const R = (() => {
     const L = d.life = Object.assign({}, d.life); L.all = Object.assign(blank(), L.all);
     ['days', 'months'].forEach(k => { const s = L[k] || {}; L[k] = {}; Object.keys(s).forEach(x => L[k][x] = Object.assign(blank(), s[x])); });
     d.stats = Object.assign({}, d.stats); d.stats.play = d.stats.play || {}; d.stats.sim = d.stats.sim || {}; d.stats.simSpins = d.stats.simSpins || 0;
-    d.set = Object.assign({ auto: false, speed: 1, autoPush: false }, d.set);
+    d.set = Object.assign({ auto: false, autoPush: 3000 }, d.set); if (typeof d.set.autoPush === 'boolean') d.set.autoPush = 3000;      // g2.31 までの「する／しない」は、デフォルトの3秒に
     d.G = d.G || null;
     d.hist = Array.isArray(d.hist) ? d.hist.slice(0, HIST_MAX) : [];
     d.graph = Object.assign({ day: '', p: [], prev: null }, d.graph);
