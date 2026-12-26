@@ -10,13 +10,14 @@
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
 //   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
+//   ka2.4：ランキングは RUSH出玉を左に。開いた時もRUSH出玉から
 //   ka2.2：グール999の回転率（scale）・ランキング・色を用意。開店は台の一覧の soon: true を消すだけ
 //   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.3' };
+  const KA = window.KA = { VER: 'ka2.4' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -511,7 +512,7 @@
   KA.clearBoards = () => Object.keys(rkCache).forEach(k => delete rkCache[k]);
   // ka1.4：ランキング。人を押すと、その人の詳細（数字・グラフ）が開く
   //   ホール：KA.renderRanking(root)  台の中：KA.renderRanking(root, { machine:'lycoreco' })（台の切り替えなし）
-  const RK = { mach: 'all', met: 'bal', per: 'd', oth: 'spins', worst: false, open: '' };
+  const RK = { mach: 'all', met: 'rush', per: 'd', oth: 'spins', worst: false, open: '' };
   const balPath = (mid) => mid === 'all' ? '/life' : mid === 'rezero' ? '/bal' : `/${mid === 'lycoreco' ? 'lyco' : mid}/bal`;
   const rushPath = (mid) => mid === 'rezero' ? '/rush' : `/${mid === 'lycoreco' ? 'lyco' : mid}/rush`;
   const n6Lab = (mid) => mid === 'rezero' ? '6000回数' : mid === 'ghoul999' ? '上乗せ回数' : 'UD回数';
@@ -699,7 +700,8 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     const fixed = ro.machine || null; if (fixed) RK.mach = fixed; else if (RK._fixed) RK.mach = 'all';
     RK._fixed = !!fixed;
     const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid, mid = RK.mach;
-    if (mid === 'all' && RK.met === 'other') RK.met = 'bal';
+    if (!root.querySelector('.ka-wrap')) RK.met = 'rush';                  // 開いた時は、いつもRUSH出玉から
+    if (mid === 'all' && RK.met === 'other') RK.met = 'rush';
     const others = mid === 'all' ? [] : OTHERS(mid);
     if (RK.met === 'other' && !others.some(o => o[0] === RK.oth)) RK.oth = 'spins';
     const oth = RK.met === 'other' ? RK.oth : '';
@@ -709,7 +711,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const pills = (arr, key) => `<div class="ka-pills">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
-    const metBtn = mid === 'all' ? [['bal', '収支'], ['rush', 'RUSH出玉']] : [['bal', '収支'], ['rush', 'RUSH出玉'], ['other', 'その他']];
+    const metBtn = mid === 'all' ? [['rush', 'RUSH出玉'], ['bal', '収支']] : [['rush', 'RUSH出玉'], ['bal', '収支'], ['other', 'その他']];
     root.innerHTML = `<div class="ka-wrap">${fixed ? '' : seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
     root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { const key = b.dataset.rk; RK[key] = key === 'worst' ? b.dataset.v === 'true' : b.dataset.v; RK.open = ''; KA.renderRanking(root, ro); });
     const body = root.querySelector('.ka-body');
