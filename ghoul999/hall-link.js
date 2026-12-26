@@ -37,7 +37,7 @@ const Hall = (() => {
   }
   function attach() { G.balls = KA.wallet.balls; G.sit = G.balls; G.invest = 0; KA.wallet.resetRef(0); lastSp = R.data.life.all.spins; loadDay(); }
   function reattach() { if (!on || !ready || testMode) return; if (R.data.G) Object.assign(G, R.data.G); attach(); loadHist(); drawAll(); }
-  const ZERO = () => ({ spins: 0, cur: 0, hits: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() });
+  const ZERO = () => ({ spins: 0, cur: 0, hits: 0, zh: 0, rushes: 0, maxOne: 0, maxChain: 0, used: 0, sb: 0, sbw: 0, sday: R.dayOf() });
   function sessionDay() { if (testMode || G.sday === R.dayOf()) return; Object.assign(G, ZERO()); newDayRate(); R.flush(); try { drawAll(); } catch (e) {} }
   function onDayEnd() {                       // 日付が変わった：財布は共通部品が精算済み
     hold = true;
@@ -92,8 +92,9 @@ const Hall = (() => {
     if (a.length > 48) { const o = []; for (let i = 0; i < 48; i++) o.push(a[Math.round(i * (a.length - 1) / 47)]); a = o; }
     const s = a.map(n0).join(','); return s.length <= 600 ? s : '';
   }
+  // hits は図柄揃い＋CHARGE の合計。内訳は、この台で使っていない wedv に「図柄揃い,CHARGE,0,0」で入れる（Firebase のルールはそのまま）
   function entryOf(b, kind) {
-    const spins = n0(b.spins), o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(hitsOf(b), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: n0(b.maxTotal), n6000: n0(b.loops), wed: 0, maxHama: n0(b.maxHama), ts: Date.now() };
+    const spins = n0(b.spins), o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(hitsOf(b), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: n0(b.maxTotal), n6000: n0(b.loops), wed: 0, wedv: `${n0(b.hits)},${n0(b.charges)},0,0`, maxHama: n0(b.maxHama), ts: Date.now() };
     if (b.used >= 500 && spins >= 30) o.rot = Math.min(100, Math.round(spins / (b.used / 250) * 100) / 100);
     if (b.pk > 0) o.pk = n0(b.pk); if (b.tr < 0) o.tr = n0(b.tr);
     if (b.mc > 0) o.mc = Math.min(n0(b.mc), 3000);

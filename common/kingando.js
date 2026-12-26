@@ -11,13 +11,14 @@
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
 //   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
 //   ka2.4：ランキングは RUSH出玉を左に。開いた時もRUSH出玉から
+//   ka2.5：グール999の詳細で、初当たりを図柄揃いとCHARGEに分けて出す
 //   ka2.2：グール999の回転率（scale）・ランキング・色を用意。開店は台の一覧の soon: true を消すだけ
 //   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.4' };
+  const KA = window.KA = { VER: 'ka2.5' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -685,13 +686,15 @@
 ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${chartSlot(r)}</div>`;
   }
   function detailBal(r, mid) {
-    const sp = num(r.spins), h = num(r.hits), D = '−';
+    const sp = num(r.spins), h = num(r.hits), D = '−', cnt = (c) => `${c.toLocaleString()}回（${c ? '1/' + (sp / c).toFixed(1) : '-'}）`;
+    // グール999：初当たりの内訳（図柄揃い,CHARGE）は wedv に入っている。前の版で送られた記録には無い
+    const gh = mid === 'ghoul999', zc = gh && typeof r.wedv === 'string' ? r.wedv.split(',').map(num) : null, avg = gh ? (zc ? zc[0] : 0) : h;
     const per = { d: '今日', y: '昨日', m: '今月', a: '通算' }[RK.per];
-    return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile('初当たり', `${h.toLocaleString()}回（${h ? '1/' + (sp / h).toFixed(1) : '-'}）`)}
+    return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile(gh ? '初当たり（合計）' : '初当たり', cnt(h))}${gh ? dtile('図柄揃い', zc ? cnt(zc[0]) : D) + dtile('喰種CHARGE', zc ? cnt(zc[1]) : D) : ''}
 ${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得出玉', num(r.disp).toLocaleString() + '発')}
 ${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(n6Lab(mid), num(r.n6000) + '回')}
 ${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}${dtile('実測回転率', num(r.rot) ? num(r.rot).toFixed(1) + '回/1k' : D)}
-${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', h ? Math.round(sp / h).toLocaleString() + '回転' : D)}
+${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', avg ? Math.round(sp / avg).toLocaleString() + '回転' : D)}
 ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${chartSlot(r)}</div>`;
   }
   KA.renderRanking = async function (root, ro) {
