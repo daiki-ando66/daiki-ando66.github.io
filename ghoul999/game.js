@@ -10,7 +10,7 @@
 'use strict';
 const APP_VERSION = 'g3.1';
 const CHANGELOG = [
-  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加', 'RUSH中、回す前にレバーを引くとモードを選べるように'] },
+  { v: 'g3.1', d: '2026-12-27', items: ['差玉グラフ・収支・総投資を「今日の合計」に。席を離れて座り直しても0に戻りません（日付が変わると0から）', '上乗せの復活は「おめでとう」で見せるように。「それでいいのよカネキくん」は、たまに出るように', '全回転リーチは7で揃ってRUSH確定。ジャッジのクロナ＆ナシロもRUSH確定になり、選ばれた瞬間から虹に光ります', 'インパクトフラッシュの音を少し小さく', '大当たり履歴に「もっと見る」と「CHARGEを隠す」', 'ランキングの「その他」に「ハマり」を追加', 'RUSH中、回す前にレバーを引くとモードを選べるように', '金木保留を、丸い絵から宝石の形に'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -180,7 +180,7 @@ function clean(on) { $('lcd').classList.toggle('clean', !!on); }      // 絵だ�
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('on'), 2200); }
 function setBusy() { document.body.classList.toggle('busy', phase === 'BONUS' || phase === 'RUSH' || phase === 'RESULT'); }
 // 保留（宝石の絵）：色つきの保留の回転だけ、液晶の左下に出す
-const HOLD_IMG = { h_flash: 'white', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_red: 'red', h_gold: 'gold', h_rb: 'rb', rh_red: 'red', rh_rb: 'rb', kaneki: 'kaneki' };
+const HOLD_IMG = { h_flash: 'white', h_blue: 'blue', h_green: 'green', h_purple: 'purple', h_red: 'red', h_gold: 'gold', h_rb: 'rb', rh_red: 'red', rh_rb: 'rb', kaneki: 'kaneki2' };
 function drawHolds() {
   const h = $('holds'), k = spinning && phase === 'NORMAL' ? HOLD_IMG[curHold] : null, v = k ? k + (curHold === 'h_flash' ? ' fl' : '') : '';
   if (h.dataset.v === v) return; h.dataset.v = v; h.innerHTML = k ? `<img class="${v}" src="img/hold_${k}.webp" alt="">` : '';
@@ -509,7 +509,7 @@ async function spinNormal(s) {
 async function yokoku(id, s) {
   const hit = s.k === 'zoro';
   if (id === 'y_kaneki' || id === 'y_kaneki2') {
-    const kn = Fx.add('<img src="img/hold_kaneki.webp" alt=""><i></i>', 'hkn'); gs('chain', .35);      // 金木保留：鎖が巻きつく → 切れれば当たり濃厚
+    const kn = Fx.add('<img src="img/hold_kaneki2.webp" alt=""><i></i>', 'hkn'); gs('chain', .35);      // 金木保留：鎖が巻きつく → 切れれば当たり濃厚
     await wait(1300);
     if (id === 'y_kaneki2') { Fx.add('', 'chain'); gs('chain', .5); await wait(450); gs('chainBreak'); Fx.flash('#ff2a2a', 300, .7); Fx.clear('.hkn'); kn.classList.add('free'); Fx.chainBreak(); await wait(1100); }
     Fx.clear(); curHold = 'kaneki'; drawHolds(); return false;
