@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.5">
+<meta name="app-version" content="hall1.6">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -105,6 +105,8 @@ button{font-family:inherit;cursor:pointer}
 .fr .v.big{color:#c8102e}.fr .v.h{color:#8a5a5a;font-weight:700;font-family:inherit;font-size:12px}
 .fempty{font-size:12px;color:#8a5a5a;padding:10px 0 6px;border-top:1px solid #f1e4e4}
 .fmore{display:block;width:100%;background:none;border:0;border-top:1px solid #f1e4e4;color:#c8102e;font-weight:700;font-size:13px;padding:8px 0 2px}
+/* hall1.6：名前を変える */
+.myname{display:flex;align-items:center;gap:8px;margin:10px 12px 0;font-size:13px;color:#f3dcdc}.myname span{opacity:.75;font-size:12px}.myname b{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.myname button{margin-left:auto;background:#fff;color:#c8102e;border:0;border-radius:999px;font-size:12px;font-weight:700;padding:6px 14px}
 /* hall1.1：はじめての名前の登録 */
 .welcome{position:fixed;inset:0;z-index:90;background:#1a0306 url(assets/interior.webp) center 30%/cover;display:flex;align-items:center;justify-content:center;padding:20px}
 .welcome:before{content:"";position:absolute;inset:0;background:#1a0306cc}
@@ -176,7 +178,7 @@ function home() {
   app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><div class="led"><span>${esc(ledText())}</span></div></div>
 <div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 ${adv}
-${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
+${nm ? `<div class="myname"><span>名前</span><b>${esc(nm)}</b><button id="nameEdit">変える</button></div>` : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
 ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
 ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
   bindFeed();
@@ -190,10 +192,11 @@ ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="heig
     if (!r.ok) { KA.toast(r.msg); render(); return; }
     counter({ title: '精算', main: `+${r.yen.toLocaleString()}円`, sub: `${r.balls.toLocaleString()}発 → ${r.yen.toLocaleString()}円`, body: `<h3>精算しました</h3><div class="ka-big ka-pos">${r.yen.toLocaleString()}円</div><table class="ka-tbl"><tr><td>精算した玉</td><td class="r">${r.balls.toLocaleString()}発</td></tr><tr><td>今日の収支</td><td class="r">${yen(KA.wallet.profit())}</td></tr></table><div class="ka-note">精算しても、今日の収支はそのまま続きます。</div>` });
   };
+  const ne = $('#nameEdit'); if (ne) ne.onclick = () => welcome(true);
   const ni = $('#nameIn'); if (ni) $('#nameOk').onclick = () => { const v = ni.value.trim(); if (!v) { KA.toast('名前を入れてください'); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); render(); };
 }
 function syncRezeroName(v) {     // リゼロの記録にも同じ名前を入れておく（ランキングの名前をそろえる）
-  try { const d = JSON.parse(localStorage.getItem('rezero-oni2:records') || 'null'); if (d && !d.lastName) { d.lastName = v; d.nameAsked = true; localStorage.setItem('rezero-oni2:records', JSON.stringify(d)); } } catch (e) {}
+  try { const d = JSON.parse(localStorage.getItem('rezero-oni2:records') || 'null'); if (d && d.lastName !== v) { d.lastName = v; d.savedAt = Date.now(); d.nameAsked = true; localStorage.setItem('rezero-oni2:records', JSON.stringify(d)); } } catch (e) {}
 }
 // ---- hall1.1：みんなの履歴（当たるたびに1件。今日と昨日の新しいものから） ----
 let FEED = null, feedMore = false, FF = 'all';
@@ -221,13 +224,13 @@ function bindFeed() {
 }
 async function loadFeed() { const a = await KA.fetchFeed(200); FEED = a; const f = $('#feed'); if (f) { f.innerHTML = feedHtml(); bindFeed(); } }
 // ---- hall1.1：はじめての人は名前の登録だけの画面（「あとで」を押しても、名前が決まるまで毎回出す） ----
-function welcome() {
-  if (KA.player.name || $('.welcome')) return;
+function welcome(edit) {          // edit＝hall1.6：名前を変える（同じ箱を使う）
+  if ((KA.player.name && !edit) || $('.welcome')) return;
   const el = document.createElement('div'); el.className = 'welcome';
-  el.innerHTML = `<div class="box"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><h2>ようこそ KingAndoサウザンドへ</h2><p>はじめに名前を決めてください。<br>ランキングと「みんなの履歴」に出ます。</p><input id="wName" maxlength="10" placeholder="なまえ（10文字まで）" autocomplete="off"><button class="btn" id="wOk">決定</button><button class="later" id="wLater">あとで</button></div>`;
+  el.innerHTML = `<div class="box"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div>${edit ? '<h2>名前を変える</h2><p>ホールと3台で同じ名前になります。<br>今までの記録はそのまま残ります。</p>' : '<h2>ようこそ KingAndoサウザンドへ</h2><p>はじめに名前を決めてください。<br>ランキングと「みんなの履歴」に出ます。</p>'}<input id="wName" maxlength="10" placeholder="なまえ（10文字まで）" autocomplete="off"><button class="btn" id="wOk">決定</button><button class="later" id="wLater">${edit ? 'やめる' : 'あとで'}</button></div>`;
   document.body.appendChild(el);
-  const inp = el.querySelector('#wName');
-  el.querySelector('#wOk').onclick = () => { const v = inp.value.trim(); if (!v) { KA.toast('名前を入れてください'); inp.focus(); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); el.remove(); render(); KA.toast('名前を決めました'); };
+  const inp = el.querySelector('#wName'); if (edit) inp.value = KA.player.name;
+  el.querySelector('#wOk').onclick = () => { const v = inp.value.trim(); if (!v) { KA.toast('名前を入れてください'); inp.focus(); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); el.remove(); render(); KA.toast(edit ? '名前を変えました' : '名前を決めました'); };
   inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('#wOk').click(); };
   el.querySelector('#wLater').onclick = () => el.remove();
 }
