@@ -46,22 +46,23 @@ const GSpec = (() => {
     { id: 'y_mask2',   name: '決意のマスク予告（僕は喰種だ）', r: 1.00, w: 0.01, group: '決意のマスク予告', gr: 0.81 }
   ];
   // リーチ（当たりは必ずどれか1つ。合計 w＝1）。sp＝長い演出
+  //   ru＝当たった時に RUSH になる割合（daiki の決め：長く作り込んだリーチほど高い）。w×ru の合計は必ず 0.5 にする（RUSH に入る確率は変えない）
   const REACH = [
-    { id: 'r_normal',   name: 'ノーマルリーチ',           r: 0.001, w: 0.07, note: '約0.1%（推定）' },
-    { id: 'r_katto',    name: 'ロングリーチ（葛藤）',      r: 0.35, w: 0.02 },
-    { id: 'r_ue',       name: 'ロングリーチ（餓え）',      r: 0.45, w: 0.02 },
-    { id: 'r_tencho',   name: 'キャラリーチ（店長）',      r: 0.33, w: 0.03 },
-    { id: 'r_touka',    name: 'キャラリーチ（董香）',      r: 0.33, w: 0.03 },
-    { id: 'r_scrapper', name: 'バトルSP（スクラッパー）',  r: 0.12, w: 0.03, sp: 1 },
-    { id: 'r_tsukiyama',name: 'バトルSP（月山）',          r: 0.13, w: 0.03, sp: 1 },
-    { id: 'r_nishio',   name: 'バトルSP（西尾）',          r: 0.18, w: 0.04, sp: 1 },
-    { id: 'r_family',   name: 'エピソードリーチ（家族）',  r: 0.51, w: 0.05, sp: 2 },
-    { id: 'r_kyoteki',  name: 'エピソードリーチ（強敵）',  r: 0.92, w: 0.02, sp: 2, note: '90%以上' },
-    { id: 'r_yamori',   name: '喰種クライマックスSP（ヤモリ）', r: 0.73, w: 0.20, sp: 2 },
-    { id: 'r_amon',     name: '喰種クライマックスSP（亜門）',   r: 0.92, w: 0.14, sp: 2, note: '90%以上' },
-    { id: 'r_hankaku',  name: '半赫者SP',                  r: 0.81, w: 0.18, sp: 2 },
-    { id: 'r_fukoroshi',name: '不殺の梟',                  r: 0.80, w: 0.13, sp: 2 },
-    { id: 'r_zenkai',   name: '全回転リーチ',              r: 1.00, w: 0.01, sp: 2 }
+    { id: 'r_normal',   name: 'ノーマルリーチ',           r: 0.001, w: 0.07, ru: .10, note: '約0.1%（推定）' },
+    { id: 'r_katto',    name: 'ロングリーチ（葛藤）',      r: 0.35, w: 0.02, ru: .20 },
+    { id: 'r_ue',       name: 'ロングリーチ（餓え）',      r: 0.45, w: 0.02, ru: .20 },
+    { id: 'r_tencho',   name: 'キャラリーチ（店長）',      r: 0.33, w: 0.03, ru: .20 },
+    { id: 'r_touka',    name: 'キャラリーチ（董香）',      r: 0.33, w: 0.03, ru: .20 },
+    { id: 'r_scrapper', name: 'バトルSP（スクラッパー）',  r: 0.12, w: 0.03, ru: .30, sp: 1 },
+    { id: 'r_tsukiyama',name: 'バトルSP（月山）',          r: 0.13, w: 0.03, ru: .30, sp: 1 },
+    { id: 'r_nishio',   name: 'バトルSP（西尾）',          r: 0.18, w: 0.04, ru: .30, sp: 1 },
+    { id: 'r_family',   name: 'エピソードリーチ（家族）',  r: 0.51, w: 0.05, ru: .35, sp: 2 },
+    { id: 'r_kyoteki',  name: 'エピソードリーチ（強敵）',  r: 0.92, w: 0.02, ru: .43, sp: 2, note: '90%以上' },
+    { id: 'r_yamori',   name: '喰種クライマックスSP（ヤモリ）', r: 0.73, w: 0.20, ru: .60, sp: 2 },
+    { id: 'r_amon',     name: '喰種クライマックスSP（亜門）',   r: 0.92, w: 0.14, ru: .61, sp: 2, note: '90%以上' },
+    { id: 'r_hankaku',  name: '半赫者SP',                  r: 0.81, w: 0.18, ru: .65, sp: 2 },
+    { id: 'r_fukoroshi',name: '不殺の梟',                  r: 0.80, w: 0.13, ru: .65, sp: 2 },
+    { id: 'r_zenkai',   name: '全回転リーチ',              r: 1.00, w: 0.01, ru: 1, sp: 2 }
   ];
   // ジャッジメントバトル（図柄揃いのあと。RUSHに入るかを決める）。f＝出る割合（推定）
   const JUDGE = [
@@ -111,7 +112,7 @@ const GSpec = (() => {
   const okW = JUDGE.map(j => (1 - PI) * j.f * j.r / SPEC.JUDGE_OK);
   const ngW = JUDGE.map(j => (1 - PI) * j.f * (1 - j.r) / (1 - SPEC.JUDGE_OK));
 
-  const ZKW = REACH.find(e => e.id === 'r_zenkai').w;
+  const RE_RUSH = REACH.map(e => e.w * e.ru / SPEC.JUDGE_OK), RE_3000 = REACH.map(e => e.w * (1 - e.ru) / (1 - SPEC.JUDGE_OK));      // RUSH の当たり／3000 の当たりで、どのリーチが出るか
   const pickIdx = (ws, rnd) => { let r = rnd(), i = 0; for (; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return -1; };
   const pickMiss = (list, rnd) => { let r = rnd(); for (const e of list) { r -= e.miss; if (r < 0) return e; } return null; };
   // 図柄は 1〜8（見た目だけ。当たりの確率には関係なし）
@@ -132,8 +133,8 @@ const GSpec = (() => {
       YOKOKU.forEach(e => { if (rnd() < e.w) s.yokoku.push(e.id); });
       // 同じグループの予告は1つだけ（強い方）
       dedupeGroups(s);
-      // 全回転は RUSH の時だけ（daiki の決め）。RUSH の当たりで2倍出し、ほかのリーチをその分ずらすので、当たり全体での出る割合はどのリーチも変わらない
-      s.reach = REACH[Math.max(0, pickIdx(REACH.map(e => e.id === 'r_zenkai' ? (s.rush ? ZKW / SPEC.JUDGE_OK : 0) : e.w * (1 - (s.rush ? ZKW / SPEC.JUDGE_OK : 0)) / (1 - ZKW)), rnd))].id;
+      // RUSH かどうかは先に決まっている。RUSH の当たりには長いリーチ、3000 の当たりには短いリーチを多めに振り分ける（全回転は RUSH だけ）。当たり全体での出る割合は、どのリーチも w のまま
+      s.reach = REACH[Math.max(0, pickIdx(s.rush ? RE_RUSH : RE_3000, rnd))].id;
       s.tenpai = s.reach === 'r_zenkai' || (s.rush && rnd() < 0.10) ? 7 : digit(rnd, 7);       // 7テンパイ＝RUSH当り濃厚（当たりの約5%、推定）
       s.digits = [s.tenpai, s.tenpai, s.tenpai];
       s.judge = drawJudge(s.rush, rnd);
