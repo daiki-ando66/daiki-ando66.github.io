@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.3';
+const APP_VERSION = 'g3.4';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -445,7 +445,7 @@ const YK_ART = { y_lize: ['c_lize_hit'], y_kaneki2: ['fx_chain'], y_mask: ['bg_m
 // ---- インパクトフラッシュ（インフラ）：いつもの演出の裏で、専用の音を2回鳴らす。鳴り終わってから当たりの演出へ進む ----
 //   通常時はRUSH突入の当たりだけ、RUSH中は当たりだけ、上乗せジャッジは成功だけで出る（解析の「濃厚」）。割合は推定。見せ方だけで、確率は変わらない
 //   場所：in＝RUSHの回り始め／vs＝バトルの入り／push＝ボタンが出た時／judge＝ジャッジメントのボタンが出た時
-const INFRA_N = 0.06, INFRA_S = 0.30, INFRA_R = 0.20;               // RUSH突入の当たりのうち（ふつうのリーチ／短いSP。合わせて約1割で、めったに聞けない）／RUSH中の当たりのうち（たまに聞ける）。daiki の決め
+const INFRA_N = 0.07, INFRA_S = 0.30, INFRA_R = 0.20;               // RUSH突入の当たりのうち（ふつうのリーチ／短いSP。合わせて約1割で、めったに聞けない）／RUSH中の当たりのうち（たまに聞ける）。daiki の決め
 let infraEnd = 0;
 const pickOne = (a) => a[Math.floor(rnd() * a.length)];
 function infraStart() {
@@ -490,8 +490,8 @@ async function spinNormal(s) {
     const sure = s.k === 'zoro' && (s.yokoku.some(id => ALL[id] && ALL[id].r >= 1) || s.dropSnd === 'lo');
     if (s._inf === undefined) s._inf = s.k === 'zoro' && s.rush && !s._kak && !testJRevive && !testRush && rnd() < (!sure && SHORT[s.reach] && ALL[s.reach].sp ? INFRA_S : INFRA_N) ? pickOne(!sure && ALL[s.reach].sp && s.reach !== 'r_zenkai' ? (SHORT[s.reach] ? ['vs', 'push'] : ['vs', 'push', 'judge']) : ['judge']) : null;
     if (sure) { await wait(400); await yakuDrop('all', { col: '#fff', rb: 1, first: 1 }); dropped = true; }
-    else if (s.k === 'zoro' && (s._kak || (!s._dev && s._inf !== 'vs' && s._inf !== 'push' && rnd() < KAKUSEI_RATE))) { await kakuseiFlow(s); }   // 覚醒 → 喰種クライマックス（このあと全落ち）
-    else { if (s.k === 'zoro' && (s._dev || rnd() < DEV_RATE)) await devFlow(s); dropped = (await reach(s)) || dropped; }
+    else if (s.k === 'zoro' && (s._kak || (!s._dev && s._inf !== 'vs' && s._inf !== 'push' && rnd() < KAKUSEI_RATE[s.rush ? 'rush' : 'b3000']))) { await kakuseiFlow(s); }   // 覚醒 → 喰種クライマックス（このあと全落ち）
+    else { if (s.k === 'zoro' && (s._dev || (ALL[s.reach].sp && !SHORT[s.reach] && rnd() < DEV_RATE[s.rush ? 'rush' : 'b3000']))) await devFlow(s); dropped = (await reach(s)) || dropped; }
   } else {
     await wait(base * 0.55); setReel(0, s.digits[0], false); await wait(base * 0.15); setReel(2, s.digits[2], false); await wait(base * 0.18); setReel(1, s.digits[1], false); if (loud) S('stop');
   }
@@ -540,7 +540,7 @@ async function yokoku(id, s) {
   return false;
 }
 
-const KAKUSEI_RATE = 0.15;  // 図柄揃いのうち「覚醒 → 喰種クライマックス」で見せる割合（見せ方だけ）
+const KAKUSEI_RATE = { rush: 0.225, b3000: 0.075 };  // 図柄揃いのうち「覚醒 → 喰種クライマックス」で見せる割合（見せ方だけ。平均15%）。いちばん長いので、出れば RUSH は約75%
 async function kakuseiFlow(s) {   // 約17秒。当たりの時だけ。衝撃音は 手落ち・白髪の開眼・喰種だ・VS だけにして、間は低い持続音と鼓動でつなぐ
   bigFx(true); focus(true); hideReels(true); clean(true);
   const sh = async (img, ms, o = {}) => { if (o.cut !== false) await cut(1, 60, 30); Fx.clear(); Fx.bg(img); if (o.fl) Fx.flash(o.fl, 220, .8); if (o.sk) Fx.shake(o.sk); if (o.snd) gs(o.snd); await wait(ms); };
@@ -566,7 +566,7 @@ async function kakuseiFlow(s) {   // 約17秒。当たりの時だけ。衝撃�
   [0, 1, 2].forEach(k => setReel(k, s.digits[k], false));
   R.stat('play', 'kakusei', true);
 }
-const DEV_RATE = 0.3;    // 図柄揃いのうち、発展演出から SP に入る割合（見せ方だけ）
+const DEV_RATE = { rush: 0.50, b3000: 0.38 };    // 長いSP（ヤモリ・亜門・半赫者・梟・全回転）で当たる時、その前に発展演出が付く割合（見せ方だけ）。長くなる分、RUSH の当たりに多め。短いリーチには付けない（長く見せて RUSH 率が低い、を作らない）
 async function devFlow(s) {
   bigFx(true); focus(true); smallReels(true);
   Fx.bg('bg_tunnel'); $('lcd').classList.add('panL'); await wait(700);
