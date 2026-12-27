@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g3.2">
+<meta name="app-version" content="g3.3">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -235,7 +235,9 @@
   .fx.white { inset:0; background:#fff; animation:infraF 1.3s ease-out both; }
   @keyframes infraF { 0% { opacity:1; } 30% { opacity:1; } 100% { opacity:0; } }
   .fx.rbf { inset:0; background:url(img/bg_rainbow.webp) center/cover; mix-blend-mode:screen; animation:rbF 1.1s ease-out both; }
-  .fx.kira { inset:0; background:url(img/bg_rainbow.webp) center/cover; mix-blend-mode:screen; animation:kira 1s ease-in-out infinite alternate; } @keyframes kira { from { opacity:.25; } to { opacity:.7; } } body.soft .fx.kira { animation:none; opacity:.4; }
+  #rim { position:absolute; inset:0; z-index:1; pointer-events:none; background:url(img/bg_rainbow.webp) center/cover; -webkit-mask:radial-gradient(ellipse 60% 56% at 50% 55%,transparent 52%,#000 96%); mask:radial-gradient(ellipse 60% 56% at 50% 55%,transparent 52%,#000 96%); display:none; } #rim.on { display:block; animation:kira 1s ease-in-out infinite alternate; } body.soft #rim.on { animation:none; opacity:.4; }
+  .fx.kira.thin { -webkit-mask:radial-gradient(ellipse 75% 70% at 50% 55%,transparent 72%,#000 98%) !important; mask:radial-gradient(ellipse 75% 70% at 50% 55%,transparent 72%,#000 98%) !important; }   /* 下に文字がある絵：四隅だけ */
+  .fx.kira { inset:0; background:url(img/bg_rainbow.webp) center/cover; -webkit-mask:radial-gradient(ellipse 60% 56% at 50% 55%,transparent 52%,#000 96%); mask:radial-gradient(ellipse 60% 56% at 50% 55%,transparent 52%,#000 96%); animation:kira 1s ease-in-out infinite alternate; } .fx.kira.j4box { -webkit-mask:linear-gradient(#000 14%,transparent 38%,transparent 74%,#000 100%); mask:linear-gradient(#000 14%,transparent 38%,transparent 74%,#000 100%); } @keyframes kira { from { opacity:.45; } to { opacity:1; } }   /* 虹はふちだけ。絵の真ん中には重ねない（重ねると絵が薄くなる） */ body.soft .fx.kira { animation:none; opacity:.4; }
   .fx.j4box { inset:auto; left:50%; top:50%; width:max(100cqw,83.92cqh); height:max(100cqh,119.17cqw); transform:translate(-50%,-50%); }   /* 絵（913×1088）を cover で敷いた時と同じ大きさ */
   @keyframes rbF { 0% { opacity:.8; } 100% { opacity:0; } }
   #bonusBox { font-size:min(4.4cqh,6cqw); color:var(--gold); font-family:"Times New Roman",serif; font-style:italic; }
@@ -469,6 +471,7 @@
         <div id="bonusBox"><span class="num" id="bonusNow">0</span> / <span class="num" id="bonusMax">3000</span></div>
         <div id="lcdStatus"><b id="stTitle">STANDBY</b><span id="stSub">長押しハンドルか自動で開始</span></div>
         <div id="petals"></div>
+        <div id="rim"></div>
         <div id="fxl"></div>
       </div>
       <div id="flash"></div>
@@ -625,14 +628,14 @@
 
 <script src="/common/kingando.js?v=17"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g3.2"></script>
-<script src="studio.js?v=g3.2"></script>
-<script src="sound.js?v=g3.2"></script>
-<script src="gsound.js?v=g3.2"></script>
-<script src="fx.js?v=g3.2"></script>
-<script src="yaku.js?v=g3.2"></script>
-<script src="records.js?v=g3.2"></script>
-<script src="game.js?v=g3.2"></script>
-<script src="hall-link.js?v=g3.2"></script>
+<script src="spec.js?v=g3.3"></script>
+<script src="studio.js?v=g3.3"></script>
+<script src="sound.js?v=g3.3"></script>
+<script src="gsound.js?v=g3.3"></script>
+<script src="fx.js?v=g3.3"></script>
+<script src="yaku.js?v=g3.3"></script>
+<script src="records.js?v=g3.3"></script>
+<script src="game.js?v=g3.3"></script>
+<script src="hall-link.js?v=g3.3"></script>
 </body>
 </html>
