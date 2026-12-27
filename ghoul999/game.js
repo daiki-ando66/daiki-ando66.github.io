@@ -131,7 +131,7 @@ async function judgeLoseScreen() {   // 外れ（と、復活の前）：同じ�
 }
 async function rushGet() {        // 復活・昇格のあと：「おめでとう」の絵で取れたことをはっきり見せてから、7500 への払い出しへ進む
   Fx.clear(); await cut(1, 120, 40); clean(true); hideReels(true); cabRb(true); Fx.higan(1);
-  Fx.bg('c_omedeto'); Fx.flash('#fff', 300, .9); Fx.shake(2); gs('slam'); S('fanfare'); await wait(2300);
+  Fx.bg('c_omedeto'); kira().classList.add('thin'); Fx.flash('#fff', 300, .9); Fx.shake(2); gs('slam'); S('fanfare'); await wait(2300);
   Fx.clear(); Fx.higan(false); cabRb(false); Fx.bg('bg_fire'); await wait(700);          // 筐体の虹を消して、ひと呼吸
 }
 async function lizeFlash() {      // 凸リゼ：目のフラッシュ → 目が光る → 一瞬の暗転（無音の間）→ 白飛び → 虹色のリゼ（長め）
@@ -469,7 +469,7 @@ let skipOK = false, HIST_UP = false;   // 演出を飛ばせるのは、通常�
 async function spinNormal(s) {
   const loud = !!s.drop;                       // 先バレ（手の落下）までは静かに：図柄の停止音は鳴らさず、リーチも小さく
   skipOK = !(s.k === 'zoro' || s.k === 'charge');
-  spinning = true; curHold = s.hold; drawHolds(); lcdStatus('');
+  spinning = true; curHold = s.hold; drawHolds(); lcdStatus(''); rim(s.hold === 'h_rb');
   Fx.clear(); Fx.bg(null); smallReels(false);
   if (s.k === 'zoro' || s.up) Fx.boost();      // 当たり：このあと使う絵を急いで読む
   await Fx.need(s.yokoku.flatMap(id => YK_ART[id] || []).concat(Object.values(SP_ART[s.reach] || {}).filter(v => typeof v === 'string'), s.drop || s.k === 'zoro' ? ['fx_glass', 'c_lize_glass'] : [], s.k === 'charge' ? ['c_charge'] : [], s.reach === 'r_amon' ? ['c_tooru', 'c_amon_dame', 'c_vs_amon'] : s.reach === 'r_yamori' ? ['c_clx_mono', 'c_clx_col'] : []));
@@ -495,7 +495,7 @@ async function spinNormal(s) {
   } else {
     await wait(base * 0.55); setReel(0, s.digits[0], false); await wait(base * 0.15); setReel(2, s.digits[2], false); await wait(base * 0.18); setReel(1, s.digits[1], false); if (loud) S('stop');
   }
-  stopRoll(); Fx.clear(); if (s.k !== 'zoro') { Fx.bg(null); Fx.higan(false); } smallReels(false); bigFx(false);   // 当たりは虹の背景のまま BONUS へ
+  rim(false); stopRoll(); Fx.clear(); if (s.k !== 'zoro') { Fx.bg(null); Fx.higan(false); } smallReels(false); bigFx(false);   // 当たりは虹の背景のまま BONUS へ
   spinning = false;
   if (s.k === 'zoro') await bonusZoro(s, dropped);
   else if (s.k === 'charge') await bonusCharge(s);
@@ -594,7 +594,7 @@ async function climaxYamori(hit) {
 // 全回転：図柄が3つ揃ったまま下で送られ、その上で金木の場面が次々に変わる（最後は虹の線の金木）
 const ZENKAI = ['c_eyeclose', 'c_lize', 'c_kakugo', 'c_kk_redhair', 'c_kk_white', 'c_hankaku', 'c_kaneki_neon'], ZENKAI_R = ['c_vs_amon', 'c_ayato', 'c_hankaku', 'c_kaneki_neon'];
 async function zenkai(list, ms, digits) {
-  const l = $('lcd').classList; l.add('zenkai'); let d = 0;
+  const l = $('lcd').classList; l.add('zenkai'); rim(true); let d = 0;
   for (const c of list) {
     Fx.bg(c); Fx.flash('#fff', 200, .75); gs('cutin');
     for (let i = 0; i < 4; i++) { d = d % 8 + 1; [0, 1, 2].forEach(k => setReel(k, d, false)); await wait(ms / 4); }
@@ -784,7 +784,7 @@ async function bonusZoro(s, dropped) {
   if (OPC) { await cut(1); Fx.clear(); Fx.bg(OPC); Fx.flash('#fff', 220, .9); Fx.shake(2); gs('slam'); if (j.op === 'j_kurona') { kira(); await wait(500); } await wait(1400); }
   else { await wait(500); }
   // 7500 を鎖で縛って PUSH
-  await cut(1); Fx.clear(); Fx.bg('c_7500'); if (j.op === 'j_kurona') kira(); const ch = Fx.add('', 'chain'); gs('don'); gs('chain', 1.2); await wait(700);
+  await cut(1); Fx.clear(); Fx.bg('c_7500'); if (j.op === 'j_kurona' || prem === 'jp_vcon') kira(); const ch = Fx.add('', 'chain'); gs('don'); gs('chain', 1.2); await wait(700);
   if (prem === 'jp_vcon') gs('vcon');
   if (s._inf === 'judge') infraStart();
   const jl = prem !== 'jp_vcon' && useLever(s.rush);
@@ -828,6 +828,8 @@ async function bonusZoro(s, dropped) {
 // 4人の帯（斜め）を順に光らせて、相手で止める。止まったら他の3人を暗くする
 //   座標は絵（c_judge4）の中の光る区切り線を測ったもの。帯は絵と同じ大きさの箱（.j4box）に置くので、画面の縦横比が変わってもずれない
 const J4 = { j_shachi: '0% 0%,17.2% 0%,31.4% 100%,0% 100%', j_yamori: '17.2% 0%,62.1% 0%,41.7% 100%,31.4% 100%', j_ayato: '62.1% 0%,99.4% 0%,60.8% 100%,41.7% 100%', j_kurona: '99.4% 0%,100% 0%,100% 100%,60.8% 100%' };
+// 虹のふち：RUSH確定（RUSH中は当たり確定）の場面だけ。kira＝その場面だけ（Fx.clear で消える）／rim＝場面が切り替わっても出し続ける
+const rim = (on) => $('rim').classList.toggle('on', !!on);
 const kira = (clip) => { const d = Fx.add('', clip ? 'kira j4box' : 'kira'); if (clip) d.style.clipPath = `polygon(${clip})`; return d; };      // 虹の絵を重ねて光らせ続ける
 let jrSkip = false, jrActive = false;
 async function judgeRoulette(op, prem) {
@@ -869,7 +871,7 @@ async function bonusCharge(s) {
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
 }
 function afterBonus() {
-  infraEnd = 0; $('cab').classList.remove('infra'); rbCycle(false); cabRb(false); clean(false); focus(false); hideReels(false); smallReels(false); bigFx(false); Fx.clear(); randomMiss();          // 当たりのあと、揃った図柄を残さない
+  rim(false); infraEnd = 0; $('cab').classList.remove('infra'); rbCycle(false); cabRb(false); clean(false); focus(false); hideReels(false); smallReels(false); bigFx(false); Fx.clear(); randomMiss();          // 当たりのあと、揃った図柄を残さない
   const ST = ['bg_bar', 'bg_bar_touka', 'bg_kaigi', 'bg_cafe']; Fx.setNormal(ST[(ST.indexOf(Fx.normal) + 1) % ST.length]);   // ステージチェンジ（当たりのたびに順番に。信頼度には関係なし）
   phase = 'NORMAL';
   Yaku.tint(null); setBusy(); drawAll(); R.flush();
@@ -1087,12 +1089,12 @@ async function spinRush(s) {
   else if (!last) { const rn = bigNum(RS.left, 'rnum'); setTimeout(() => rn.remove(), 700); }
   gs('rTick'); roll([0, 1, 2]); if (inf === 'in') infraStart();
   // 回転の頭：保留・一発告知
-  if (s.hold) { Fx.add(`<img src="img/hold_${HOLD_IMG[s.hold]}.webp" alt="">`, 'orb'); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); }
+  if (s.hold) { Fx.add(`<img src="img/hold_${HOLD_IMG[s.hold]}.webp" alt="">`, 'orb'); S('holdUp', s.hold === 'rh_rb' ? 'sp' : 'red'); rim(s.hold === 'rh_rb'); }
   // 月山絶叫：叫んでボタン。虹なら当たり
   if (plan.scream && !told) {
     hideReels(true); focus(true); Fx.bg('c_tsuki_mono'); Fx.flash('#a855f7', 500, .9); Fx.shake(3); gs('slam'); gs('scream'); await wait(800);
     await waitPush({ lever: useLever(s.hit) }); Fx.clear(); if (!s.hit) hideReels(false);
-    if (s.hit) { Fx.clear(); Fx.bg('c_tsuki_rb'); Fx.add('', 'rbf'); Fx.flash('#fff', 260, .9); Fx.shake(3); gs('rainbow'); await wait(1100); await omedetoDrop(); told = true; } else { await breakMiss(); Fx.bg(rushBg); }   // 虹の月山＝当たり
+    if (s.hit) { Fx.clear(); Fx.bg('c_tsuki_rb'); kira(); Fx.add('', 'rbf'); Fx.flash('#fff', 260, .9); Fx.shake(3); gs('rainbow'); await wait(1100); await omedetoDrop(); told = true; } else { await breakMiss(); Fx.bg(rushBg); }   // 虹の月山＝当たり
     R.stat('play', 'r_scream', s.hit);
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
@@ -1152,7 +1154,7 @@ async function spinRush(s) {
     await wait(450); setReel(0, s.digits[0]); await wait(260); setReel(2, s.digits[2]); await wait(300);
     if (last || s.hit) await wait(450);
   }
-  Fx.clear();
+  Fx.clear(); rim(false);
   if (s.hit && !told && last && !inf && (forceRevive || rnd() < LAST_REVIVE)) { await fakeEnd(); told = true; }   // 終わりかと思いきや手が落ちる
   if (s.hit && !told) await rushAnnounce('end', plan.m);
   if (s.hit && !rushEdm) gs('rHit');
@@ -1230,7 +1232,7 @@ async function rushBonus(p) {
     await new Promise(r => { const f = () => { const k = Math.min(1, (performance.now() - t0) / 900); const v = Math.round(from + (to - from) * k); sp.innerHTML = numHTML(v); setNum($('rushTotal'), v); k < 1 ? requestAnimationFrame(f) : r(); }; f(); });
     await wait(350); b.remove(); }
   if (p.shuku) {         // 開始時の「6000祝福」（上乗せの1回目をここで見せる）
-    Fx.add('', 'rbf'); gs('rainbow'); Fx.slam('n_6000', { w: 116, y: 50, power: 2 }); await wait(1100); Fx.clear();
+    kira(); Fx.add('', 'rbf'); gs('rainbow'); Fx.slam('n_6000', { w: 116, y: 50, power: 2 }); await wait(1100); Fx.clear();
     left--; now += 3000; pay(SPEC.PAY.UP3000); keepRush(RS.total + now, RS.chains + 1, RS.loops + now / 3000 - 1); await upNumber(now); setNum($('rushTotal'), RS.total + now);
   }
   for (;;) {
