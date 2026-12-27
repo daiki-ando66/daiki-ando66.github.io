@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.4';
+const APP_VERSION = 'g3.5';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -821,7 +821,7 @@ async function bonusZoro(s, dropped) {
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
   } else {
-    await judgeLoseScreen(); pay(1500); $('bonusNow').textContent = '3000'; addHist('b3000', 3000, 0); await wait(600);
+    await judgeLoseScreen(); pay(1500); $('bonusNow').textContent = '3000'; addHist('b3000', 3000, 0); if (typeof Hall !== 'undefined') Hall.single(); await wait(600);
     Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus();
   }
 }

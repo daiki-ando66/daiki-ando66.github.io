@@ -46,7 +46,8 @@ const Hall = (() => {
     try { newDayRate(); drawAll(); toast('日付が変わったので精算しました'); } catch (e) {}
     sync();
   }
-  function hit() { if (on && ready && !testMode) KA.track('hit', 1); }
+  function hit() { if (on && ready && !testMode) KA.track('hit', 1, { feed: false }); }      // みんなの履歴には、CHARGE は送らない（RUSH昇格は rushDone から）
+  function single() { if (on && ready && !testMode && KA.feedSingle) KA.feedSingle(); }      // 図柄揃いで RUSH に入らなかった時（3000）
 
   // ---- ランキング ----
   function rushDone(total, chains, loops) {
@@ -193,6 +194,6 @@ const Hall = (() => {
     setTimeout(() => { flush(); pushBal(false); }, 3000);
     document.addEventListener('visibilitychange', () => { if (document.hidden && !testMode && !R.dead()) { KA.wallet.sync(G.balls, G.invest); summary(); pushBal(true); } });
   }
-  return { init, sync, hit, rushDone, rushLate, summary, reattach, pane, get on() { return on; } };
+  return { init, sync, hit, single, rushDone, rushLate, summary, reattach, pane, get on() { return on; } };
 })();
 document.addEventListener('DOMContentLoaded', () => setTimeout(() => Hall.init(), 0));

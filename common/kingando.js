@@ -12,13 +12,14 @@
 //   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
 //   ka2.4：ランキングは RUSH出玉を左に。開いた時もRUSH出玉から
 //   ka2.5：グール999の詳細で、初当たりを図柄揃いとCHARGEに分けて出す
+//   ka2.6：台が KA.track('hit', n, { feed: false }) で数だけ数え、単発が決まった所で KA.feedSingle() を呼べるように（CHARGE・チンアナゴを履歴に載せない。続けて当たっても抜けない）
 //   ka2.2：グール999の回転率（scale）・ランキング・色を用意。開店は台の一覧の soon: true を消すだけ
 //   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.5' };
+  const KA = window.KA = { VER: 'ka2.6' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -254,7 +255,7 @@
     if (kind === 'spin') c.s += Math.max(0, Math.round(v || 0));
     else if (kind === 'hit') c.h += Math.max(0, Math.round(v || 1));
     else if (kind === 'rush') { c.r += 1; c.m = Math.max(c.m, Math.round(v || 0)); }
-    if (kind === 'hit') feedHit(); else if (kind === 'rush') feedRush(v, arguments[2]);
+    if (kind === 'hit') { const x = arguments[2]; if (!(x && x.feed === false)) feedHit(); } else if (kind === 'rush') feedRush(v, arguments[2]);
     lsSet('dayan:ud', U); udDirty = true;
     if (kind === 'rush' || c.s - udLastSpins >= 100) sendUD(false);
   };
@@ -281,6 +282,7 @@
     const v = { name: (KA.player.name || '名無し').slice(0, 12), mid: opts.machine, no: KA.unit, k: e.k, disp: Math.min(20000000, Math.max(0, Math.round(e.disp))), chains: Math.min(3000, Math.max(0, Math.round(e.chains))), ud: Math.min(1000, Math.max(0, Math.round(e.ud))), ts };
     try { net(`/hall/feed/${jst(ts).d}/${id}.json`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) }).catch(() => {}); } catch (e2) {}
   }
+  KA.feedSingle = () => feedSend({ k: 'h', disp: 0, chains: 0, ud: 0 });      // 単発が決まった時に台から呼ぶ（{ feed: false } で数えた台だけ）
   KA._feedTick = feedTick;
   // ホール：今日と昨日の履歴（新しい順、最大 n 件）
   KA.fetchFeed = async function (n) {
