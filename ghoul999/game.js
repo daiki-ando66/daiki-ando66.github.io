@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.2';
+const APP_VERSION = 'g3.3';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -842,7 +842,7 @@ async function judgeRoulette(op, prem) {
   lit.remove();
   ks.filter(k => k !== op).forEach(k => { const d = Fx.add('', 'j4dark j4box'); d.style.clipPath = `polygon(${J4[k]})`; });
   if (op === 'j_kurona') {               // クロナ＆ナシロ＝RUSH確定：止まった瞬間から、絵の光と筐体の虹でずっと光らせる
-    kira(J4[op]); rbCycle(true); Fx.petals(true); Fx.shake(2); gs('rainbow'); await wait(1500); return;
+    kira(J4[op]); rbCycle(true); Fx.shake(2); gs('rainbow'); await wait(1500); return;
   }
   gs('cutin'); await wait(1000);          // 相手が決まった音（勝ち負けはまだ）
 }
