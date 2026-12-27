@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.3）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.4）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.3';
+const APP_VERSION = 'p0.4';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -62,9 +62,9 @@ function spend() {
 }
 const profit = () => G.balls - G.invest / SP.YEN_PER_BALL;
 function point() { G.pts.push(Math.round(profit())); if (G.pts.length > 600) G.pts = G.pts.filter((_, i) => i % 2 === 0 || i === G.pts.length - 1); }
-async function payout(n, base, chain = 0) {          // n＝払い出し。持ち玉には実獲得を足す
-  const box = fx(`<span></span>`, 'pay'), el = box.firstChild, step = 12;
-  for (let i = 1; i <= step; i++) { el.innerHTML = numHTML(base + Math.round(n * i / step)); if (i % 3 === 0) S('coin', 2); await wait(60); }
+async function payout(n, base, chain = 0, up = 0) {   // up＝上乗せ特化の時の、上乗せ合計（この当たりより前）。0から数えず「+1500」と見せる          // n＝払い出し。持ち玉には実獲得を足す
+  const box = fx(up === 0 ? '<span></span>' : '<b class="upT">上乗せ</b><span></span>', 'pay' + (up === 0 ? '' : ' up')), el = box.lastChild, step = 12;
+  for (let i = 1; i <= step; i++) { el.innerHTML = up === 0 ? numHTML(base + Math.round(n * i / step)) : numHTML('+' + n); if (i % 3 === 0) S('coin', 2); await wait(60); }
   G.balls += Math.round(n * SP.NET); if (openLT) { openLT.total = base + n; openLT.chain = chain; } point(); save(); draw(); await wait(700); box.remove();
 }
 
@@ -124,20 +124,24 @@ async function bonus(s) {
 
 // ---- LT（右打ち） ----
 async function rush(mode, total, at, kind) {
-  phase = 'RUSH'; G.lts++; let chain = 1; openLT.chain = 1; save(); const hud = (n) => { $('rMode').textContent = NAME[mode]; $('rLeft').innerHTML = SP.MODES[mode].hit ? numHTML(3 - n) : ''; $('rLeftT').textContent = SP.MODES[mode].hit ? '残り' : '次の当たりまで継続'; $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連'; };
-  S('rushStart'); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw(); await banner(NAME[mode] + ' 突入'); 
+  phase = 'RUSH'; G.lts++; let chain = 1, add = 0;                       // add＝今の上乗せ特化で乗せた合計
+  const isZone = () => !SP.MODES[mode].hit;
+  openLT.chain = 1; save(); const hud = (n) => { $('rMode').textContent = NAME[mode]; $('rLeft').innerHTML = isZone() ? numHTML('+' + add) : numHTML(3 - n); $('rLeftT').textContent = isZone() ? '上乗せ合計' : '残り'; $('rBox').classList.toggle('zone', isZone()); $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連'; };
+  S('rushStart'); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw(); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入');
   for (;;) {
     const n = SP.MODES[mode].hit ? 3 : 1; let b = null, k = 0;
     for (; k < n; k++) {
-      hud(k); await waitShot();
+      hud(k); if (!isZone()) await waitShot();                   // 上乗せ特化は撃つ操作なし。PUSH だけで次々に乗せる
       const f = forceShot.length ? forceShot.shift() : undefined; b = M.drawBullet(rnd, mode, k, f);
       await playShot(b, mode, k); if (b.hit) break;
     }
     hud(Math.min(k + 1, 3));
     if (!b.hit) break;
-    chain++; const big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(big ? 900 : 500);
-    await payout(b.pay, total, chain); total += b.pay; clearFx(); hud(0);
-    if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } stage(STAGE[mode]); hud(0); await banner(NAME[mode] + ' 突入'); }
+    chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(big ? 900 : 500);
+    await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; if (zone) add += b.pay; clearFx(); hud(0);
+    if (zone && b.next === 'FINALS') await banner(`上乗せ終了 合計 +${fmt(add)}`);
+    if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
+    if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } stage(STAGE[mode]); hud(0); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入'); }
   }
   phase = 'RESULT'; draw(); scene('e_result'); S('result');
   fx(`<small>TOTAL</small><span>${numHTML(total)}</span><em>${chain}連</em>`, 'result');
@@ -245,7 +249,7 @@ function drawSet() {
 }
 function drawHow() {
   const T = M.THEORY, row = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, p = (v) => (v * 100).toFixed(1) + '%';
-  $('specT').innerHTML = row('当たり', `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('特化ZONE', '1500個が60%、継続は合計61%') + row('PHANTOMモード', 'LTなしの当たりのあと40%、LTのあと12.5%');
+  $('specT').innerHTML = row('当たり', `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('上乗せ特化', '継続61%（1500個で継続60%、300個で継続1%）。終わる時も300個') + row('上乗せの場所', 'FINALS の手前の VSキリト、FINALS の途中の VSデス・ガン、その上のジ・エンド') + row('PHANTOMモード', 'LTなしの当たりのあと40%、LTのあと12.5%');
   $('relT').innerHTML = [['保留', SaoSpec.HOLD], ['BoBランプ', SaoSpec.LAMP], ['予告', SaoSpec.YOKOKU], ['リーチ', SaoSpec.REACH.filter(e => !e.est)]].map(([t, l]) => `<tr><th colspan="2" class="g">${t}</th></tr>` + l.map(e => `<tr><td>${e.name}</td><td class="n">${e.r >= 1 ? '濃厚' : p(e.r)}</td></tr>`).join('')).join('');
 }
 function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file ? '入った' : 'まだ'}</td></tr>`).join(''); }
