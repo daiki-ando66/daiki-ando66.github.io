@@ -49,19 +49,19 @@ const GSpec = (() => {
   //   ru＝当たった時に RUSH になる割合（daiki の決め：長く作り込んだリーチほど高い）。w×ru の合計は必ず 0.5 にする（RUSH に入る確率は変えない）
   const REACH = [
     { id: 'r_normal',   name: 'ノーマルリーチ',           r: 0.001, w: 0.07, ru: .10, note: '約0.1%（推定）' },
-    { id: 'r_katto',    name: 'ロングリーチ（葛藤）',      r: 0.35, w: 0.02, ru: .20 },
-    { id: 'r_ue',       name: 'ロングリーチ（餓え）',      r: 0.45, w: 0.02, ru: .20 },
-    { id: 'r_tencho',   name: 'キャラリーチ（店長）',      r: 0.33, w: 0.03, ru: .20 },
-    { id: 'r_touka',    name: 'キャラリーチ（董香）',      r: 0.33, w: 0.03, ru: .20 },
-    { id: 'r_scrapper', name: 'バトルSP（スクラッパー）',  r: 0.12, w: 0.03, ru: .30, sp: 1 },
-    { id: 'r_tsukiyama',name: 'バトルSP（月山）',          r: 0.13, w: 0.03, ru: .30, sp: 1 },
-    { id: 'r_nishio',   name: 'バトルSP（西尾）',          r: 0.18, w: 0.04, ru: .30, sp: 1 },
-    { id: 'r_family',   name: 'エピソードリーチ（家族）',  r: 0.51, w: 0.05, ru: .35, sp: 2 },
-    { id: 'r_kyoteki',  name: 'エピソードリーチ（強敵）',  r: 0.92, w: 0.02, ru: .43, sp: 2, note: '90%以上' },
-    { id: 'r_yamori',   name: '喰種クライマックスSP（ヤモリ）', r: 0.73, w: 0.20, ru: .60, sp: 2 },
-    { id: 'r_amon',     name: '喰種クライマックスSP（亜門）',   r: 0.92, w: 0.14, ru: .61, sp: 2, note: '90%以上' },
-    { id: 'r_hankaku',  name: '半赫者SP',                  r: 0.81, w: 0.18, ru: .65, sp: 2 },
-    { id: 'r_fukoroshi',name: '不殺の梟',                  r: 0.80, w: 0.13, ru: .65, sp: 2 },
+    { id: 'r_katto',    name: 'ロングリーチ（葛藤）',      r: 0.35, w: 0.05, ru: .2375 },
+    { id: 'r_ue',       name: 'ロングリーチ（餓え）',      r: 0.45, w: 0.08, ru: .2375 },
+    { id: 'r_tencho',   name: 'キャラリーチ（店長）',      r: 0.33, w: 0.055, ru: .2375 },
+    { id: 'r_touka',    name: 'キャラリーチ（董香）',      r: 0.33, w: 0.055, ru: .2375 },
+    { id: 'r_scrapper', name: 'バトルSP（スクラッパー）',  r: 0.12, w: 0.03, ru: .31, sp: 1 },
+    { id: 'r_tsukiyama',name: 'バトルSP（月山）',          r: 0.13, w: 0.03, ru: .31, sp: 1 },
+    { id: 'r_nishio',   name: 'バトルSP（西尾）',          r: 0.18, w: 0.04, ru: .31, sp: 1 },
+    { id: 'r_family',   name: 'エピソードリーチ（家族）',  r: 0.51, w: 0.12, ru: .39, sp: 2 },
+    { id: 'r_kyoteki',  name: 'エピソードリーチ（強敵）',  r: 0.92, w: 0.10, ru: .50, sp: 2, note: '90%以上' },
+    { id: 'r_yamori',   name: '喰種クライマックスSP（ヤモリ）', r: 0.73, w: 0.11, ru: .80, sp: 2 },
+    { id: 'r_amon',     name: '喰種クライマックスSP（亜門）',   r: 0.92, w: 0.08, ru: .80, sp: 2, note: '90%以上' },
+    { id: 'r_hankaku',  name: '半赫者SP',                  r: 0.81, w: 0.10, ru: .86, sp: 2 },
+    { id: 'r_fukoroshi',name: '不殺の梟',                  r: 0.80, w: 0.07, ru: .86, sp: 2 },
     { id: 'r_zenkai',   name: '全回転リーチ',              r: 1.00, w: 0.01, ru: 1, sp: 2 }
   ];
   // ジャッジメントバトル（図柄揃いのあと。RUSHに入るかを決める）。f＝出る割合（推定）
@@ -83,16 +83,18 @@ const GSpec = (() => {
     { id: 'rh_red', name: 'RUSH 赤保留', r: 0.90, w: 0.12, note: '90%以上' },
     { id: 'rh_rb',  name: 'RUSH 虹保留', r: 1.00, w: 0.03 }
   ];
+  //   RUSH中：リーチになったらチャンス。daiki の希望で、弱いリーチも半分前後は当たるように上げてある（解析は 直撃24・鯱15・ヤモリ20・絢都34・VSヤモリ32・救出29%）。
+  //   変わるのはハズレの時にリーチになる割合だけで、当たる確率（1/7.7）は同じ
   const RREACH = [
-    { id: 'rr_direct',  name: '直撃当り（赫眼あおり）',     r: 0.24, w: 0.25 },
-    { id: 'rr_shachi',  name: '瞬間決着SP（鯱）',           r: 0.15, w: 0.08 },
-    { id: 'rr_yamori',  name: '瞬間決着SP（ヤモリ）',       r: 0.20, w: 0.08, note: 'サイトにより 約2%／約20%' },
-    { id: 'rr_ayato',   name: '瞬間決着SP（絢都）',         r: 0.34, w: 0.10 },
+    { id: 'rr_direct',  name: '直撃当り（赫眼あおり）',     r: 0.50, w: 0.25 },
+    { id: 'rr_shachi',  name: '瞬間決着SP（鯱）',           r: 0.45, w: 0.08 },
+    { id: 'rr_yamori',  name: '瞬間決着SP（ヤモリ）',       r: 0.50, w: 0.08 },
+    { id: 'rr_ayato',   name: '瞬間決着SP（絢都）',         r: 0.55, w: 0.10 },
     { id: 'rr_kurona',  name: '瞬間決着SP（クロナ＆ナシロ）', r: 0.95, w: 0.06, note: '90%以上' },
-    { id: 'rr_byamori', name: '喰種バトルSP（ヤモリ）',     r: 0.32, w: 0.10, sp: 1 },
+    { id: 'rr_byamori', name: '喰種バトルSP（ヤモリ）',     r: 0.50, w: 0.10, sp: 1 },
     { id: 'rr_bayato',  name: '喰種バトルSP（絢都）',       r: 0.67, w: 0.10, sp: 1 },
     { id: 'rr_amon',    name: '亜門決戦リーチ',             r: 0.70, w: 0.07, sp: 1 },
-    { id: 'rr_kyushutsu', name: '救出リーチ',               r: 0.29, w: 0.05, sp: 1 },
+    { id: 'rr_kyushutsu', name: '救出リーチ',               r: 0.50, w: 0.05, sp: 1 },
     { id: 'rr_ookui',   name: '大食いの気まぐれ',           r: 0.85, w: 0.02, sp: 1 },
     { id: 'rr_hoshoku', name: '捕食リーチ',                 r: 0.88, w: 0.02, sp: 1 },
     { id: 'rr_ranbu',   name: '乱舞リーチ',                 r: 0.60, w: 0.06, sp: 1 },

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g3.5">
+<meta name="app-version" content="g3.8">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -365,14 +365,14 @@
   #lever.ready { filter:none; animation:lvGlow .6s ease-in-out infinite alternate; }
   #lever.ready i { opacity:1; animation:lvHint .8s ease-in-out infinite; }
   @keyframes lvGlow { from { filter:brightness(1) drop-shadow(0 0 6px #4aa8ff); } to { filter:brightness(1.35) drop-shadow(0 0 20px #8fd0ff); } }
-  body.rushWait #lever:not(.ready):not(.blurW):not(.blurR) { filter:none; } body.rushWait #lever:not(.ready):not(.blurW):not(.blurR) i { opacity:.9; font-size:0; } body.rushWait #lever:not(.ready) i::after { content:"▼モード"; font-size:10px; }   /* RUSH で回す前：引くとモードが変わる */
+  body.rushWait #lever:not(.ready):not(.blurW):not(.blurR):not(.blurRB) { filter:none; } body.rushWait #lever:not(.ready):not(.blurW):not(.blurR):not(.blurRB) i { opacity:.9; font-size:0; } body.rushWait #lever:not(.ready) i::after { content:"▼モード"; font-size:10px; }   /* RUSH で回す前：引くとモードが変わる */
   #rushBox .rm.chg img { animation:rmChg .28s ease-out; } @keyframes rmChg { 0% { transform:scale(1.18); filter:brightness(2.2); } 100% { transform:none; } }
   #lever.nudge { animation:blurV .08s linear 4; }
   @keyframes lvHint { 50% { transform:translate(-50%,5px); } }
   #lever.snap img { animation:lvSnap .26s ease-out; }
   @keyframes lvSnap { 0% { transform:translateY(20px) scaleY(.92); } 60% { transform:translateY(-4px); } 100% { transform:none; } }
   #lever.blurW { filter:none; animation:blurV .06s linear infinite; } #lever.blurW img { filter:drop-shadow(0 0 16px #fff) brightness(1.6); }
-  #lever.blurR { filter:none; animation:blurV .05s linear infinite; } #lever.blurR img { filter:drop-shadow(0 0 18px #ff1a1a) sepia(1) saturate(6) hue-rotate(-40deg); }
+  #lever.blurR { filter:none; animation:blurV .05s linear infinite; } #lever.blurR img { filter:grayscale(1) brightness(.5) sepia(1) saturate(9) hue-rotate(-38deg) drop-shadow(0 0 18px #ff1a1a); }
   @keyframes blurV { 0% { transform:translate(-2px,1px) rotate(-2deg); } 50% { transform:translate(2px,-1px) rotate(2deg); } 100% { transform:translate(-1px,0); } }
   #lcd.freeze #lcdIn { filter:brightness(.25) saturate(.4); transition:filter .08s; }
   #lcd.freeze .reel { animation-play-state:paused !important; }
@@ -392,7 +392,23 @@
   body.soft .fx.aoriV { animation:none; opacity:.7; } body.soft .fx.renda span { animation:none; } body.soft .fx.rbf, body.soft .fx.white { animation:softF 1.3s ease-in-out both; } @keyframes softF { 0%, 100% { opacity:0; } 35% { opacity:.35; } }
   body.soft .fx.blk { background:rgba(0,0,0,.7); } body.soft .hd.h_flash { animation-duration:1.4s; }
   body.soft #lcd.zoro.inv #lcdIn { background:#4a4542; } body.soft #lcd.bigReels .reel { animation-duration:1.8s; }
-  body.soft #lever.blurW, body.soft #lever.blurR { animation-duration:.2s; }
+  #lever.blurRB { filter:none; animation:blurV .05s linear infinite; } #lever.blurRB img { animation:lvRb .7s linear infinite; }
+  @keyframes lvRb { 0% { filter:sepia(1) saturate(7) hue-rotate(0deg) drop-shadow(0 0 16px #ff3a3a); } 33% { filter:sepia(1) saturate(7) hue-rotate(120deg) drop-shadow(0 0 16px #3aff6a); } 66% { filter:sepia(1) saturate(7) hue-rotate(240deg) drop-shadow(0 0 16px #5a6aff); } 100% { filter:sepia(1) saturate(7) hue-rotate(360deg) drop-shadow(0 0 16px #ff3a3a); } }
+  /* 赤・虹のレバブルに合わせて、右下のボタンも同じ色に光る */
+  #btnWrap.glowR { filter:none; animation:bgPulse .32s ease-in-out infinite alternate; } #btnWrap.glowR img { filter:hue-rotate(177deg) saturate(3) brightness(.9) brightness(1.05) drop-shadow(0 0 10px #ff1a1a) drop-shadow(0 0 24px #ff1a1a); }
+  #btnWrap.glowRB { filter:none; animation:bgPulse .32s ease-in-out infinite alternate; } #btnWrap.glowRB img { animation:bgRb .8s linear infinite; }
+  @keyframes bgPulse { from { transform:scale(1); } to { transform:scale(1.1); } }
+  @keyframes bgRb { 0% { filter:drop-shadow(0 0 18px #2fe6ff) saturate(1.8) brightness(1.25) hue-rotate(0deg); } 100% { filter:drop-shadow(0 0 18px #2fe6ff) saturate(1.8) brightness(1.25) hue-rotate(360deg); } }
+  body.soft #btnWrap.glowRB img, body.soft #lever.blurRB img { animation-duration:4s; }
+  /* テンパイ：暗がりの金木 → 光が目のまわりに絞られる → 赫眼が開く */
+  .fx.eyeW { inset:0; overflow:hidden; background:#000; } .fx.eyeW img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 40%; filter:grayscale(1) brightness(.22); }
+  .fx.eyeW .slit { filter:grayscale(1) brightness(.85); -webkit-mask:linear-gradient(transparent,#000 32%,#000 68%,transparent) 50% 46%/100% 400% no-repeat; mask:linear-gradient(transparent,#000 32%,#000 68%,transparent) 50% 46%/100% 400% no-repeat; animation:eyeSlit 1.3s cubic-bezier(.3,.8,.3,1) both; }
+  @keyframes eyeSlit { from { -webkit-mask-size:100% 400%; mask-size:100% 400%; } to { -webkit-mask-size:100% 24%; mask-size:100% 24%; } }
+  .fx.eyeW .tpd { inset:auto; bottom:15%; width:24%; height:auto; object-fit:contain; filter:drop-shadow(0 0 6px #000) drop-shadow(0 0 10px #000); } .fx.eyeW .tpd.l { left:4%; } .fx.eyeW .tpd.r { right:4%; }      /* テンパイの図柄（左右） */
+  .fx.eyeW.open img { filter:none; } .fx.eyeW.open .slit { animation:none; -webkit-mask:none; mask:none; filter:contrast(1.1) saturate(1.5); }
+  .fx.eyeW.open .tpd { filter:drop-shadow(0 0 6px #000); }
+  .fx.eyeW.off img { transition:filter .35s; filter:grayscale(1) brightness(0); }
+  body.soft #lever.blurW, body.soft #lever.blurRB, body.soft #lever.blurR { animation-duration:.2s; }
   @keyframes aoriP { from { opacity:.6; } to { opacity:1; } }
   .fx.bnum.chg { align-items:flex-end; padding-bottom:7%; } .fx.bnum.chg span { font-size:min(13cqh,18cqw); }
 
@@ -596,7 +612,7 @@
       <button data-gs="teochi:all">全部落下（RUSH・復活）</button>
       <button data-gs="clank">金属音</button><button data-gs="twitch">弱落下</button>
       <button data-gs="glint">手の点滅</button><button data-gs="lever:w">レバブル（白）</button>
-      <button data-gs="lever:r">レバブル（赤）</button><button data-gs="vcon">V-コン</button>
+      <button data-gs="lever:r">レバブル（赤・虹）</button><button data-gs="vcon">V-コン</button>
       <button data-gs="infra">インパクトフラッシュ</button><button data-gs="lizeHit">リゼ（凸当たり）</button><button data-gs="lize">リゼ（予告）</button>
       <button data-gs="saki:hi">先バレ（高音）</button><button data-gs="saki:lo">先バレ（低音＝濃厚）</button>
       <button data-gs="firstFall">初当たり（シューバン）</button><button data-gs="kuishu">喰種だ</button><button data-gs="edm">初当たりの曲</button>
@@ -612,7 +628,7 @@
       <button data-gs="rainbow">虹フラッシュ</button>
     </div>
   </div>
-  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
+  <div class="set"><h4>🔥 HYPER喰種RUSH のモード</h4><div class="seg" id="rmodeRow"><button data-rm="def">デフォルト</button><button data-rm="totsu">突激</button><button data-rm="lize">リゼ襲来</button></div><p class="dim">デフォルト（おすすめ）：役物の金木の目が赤く光れば当たり。ときどき手落ち・リゼ・月山絶叫も混ざる／突激：手が落ちれば当たり。バトルやリーチの途中でも突然落ちる／リゼ襲来：回転の頭にリゼが来れば当たり。RUSH 中は液晶のモード名をタップしても変えられます。</p></div>
   <div class="set"><h4>👆 ボタン</h4><div class="seg" id="autoPushRow"><button data-ap="0">自分で押す<br><small>デフォルト</small></button><button data-ap="3000">自動 3秒<br><small>ゆっくり</small></button><button data-ap="1000">自動 1秒<br><small>速い</small></button></div><p class="dim">「自分で押す」は、光ったボタンかレバー（液晶のタップでもOK）を操作するまで待ちます。自動は、出てから選んだ秒数で押します。RUSHオートの間はどの設定でも自動で押し、リザルトは押すまで閉じません。</p></div>
   <div class="set"><h4>🧪 テストメニュー</h4>
     <div id="testSet">
@@ -628,14 +644,14 @@
 
 <script src="/common/kingando.js?v=18"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g3.5"></script>
-<script src="studio.js?v=g3.5"></script>
-<script src="sound.js?v=g3.5"></script>
-<script src="gsound.js?v=g3.5"></script>
-<script src="fx.js?v=g3.5"></script>
-<script src="yaku.js?v=g3.5"></script>
-<script src="records.js?v=g3.5"></script>
-<script src="game.js?v=g3.5"></script>
-<script src="hall-link.js?v=g3.5"></script>
+<script src="spec.js?v=g3.8"></script>
+<script src="studio.js?v=g3.8"></script>
+<script src="sound.js?v=g3.8"></script>
+<script src="gsound.js?v=g3.8"></script>
+<script src="fx.js?v=g3.8"></script>
+<script src="yaku.js?v=g3.8"></script>
+<script src="records.js?v=g3.8"></script>
+<script src="game.js?v=g3.8"></script>
+<script src="hall-link.js?v=g3.8"></script>
 </body>
 </html>
