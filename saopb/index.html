@@ -47,6 +47,11 @@ ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:5em 
 .modal h3{margin:0 0 8px;font-size:18px}.modal h4{margin:14px 0 6px;font-size:14px}.modal p{margin:6px 0;font-size:14px;color:var(--mute)}.seg,.tg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1}.tg button{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400;white-space:nowrap}th.g{color:var(--or);font-weight:700}td small{display:block;color:var(--mute);font-size:13px}td:last-child{white-space:nowrap}#specT td{white-space:normal}
 .close{width:100%;margin-top:14px}input[type=range]{width:100%;accent-color:var(--or)}
+#six{position:absolute;left:0;top:22%;width:14px;height:26%;border-radius:0 8px 8px 0;opacity:0}#six.on{opacity:1;box-shadow:0 0 18px #fff}
+#note{position:absolute;right:8px;top:16px;max-width:75%;background:#000c;border:2px solid #fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;display:none}#note.on{display:block}
+#rBox #coins{grid-column:1/3;height:16px;line-height:0;display:flex;gap:4px}#coins i{width:14px;height:14px;border-radius:50%;border:1px solid #fff}
+.banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
+li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
 #tTag{display:none;color:#ff8f85}.testing #tTag{display:inline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -59,8 +64,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
     <div id="bg"></div>
     <div id="reels"><div id="r0"></div><div id="r1"></div><div id="r2"></div></div>
     <div id="hold"></div><div id="cntBox"><b id="cnt">0</b> 回転</div>
-    <div id="fxl"></div><div id="lamp"></div>
-    <div id="rBox"><div id="rMode"></div><div id="rChain"></div><div><span id="rLeftT"></span> <span id="rLeft"></span></div><div id="rTotal"></div></div>
+    <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div>
+    <div id="rBox"><div id="rMode"></div><div id="rChain"></div><div><span id="rLeftT"></span> <span id="rLeft"></span></div><div id="rTotal"></div><div id="coins"></div></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
   </div>
   <div class="stats">
@@ -73,17 +78,17 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
   <section><h2>大当たり履歴</h2><ul id="hist"></ul></section>
 </main>
 <div id="dock"><div><button id="handle"></button><button id="push" aria-label="PUSH"><img src="img/btn_push.webp" alt=""></button><button id="aSb">先バレオート</button><button id="aHit">当りオート</button><button id="aRush" hidden></button></div></div>
-<div class="modal" id="mHow"><div><h3>遊び方</h3><p>ハンドルをタップすると1回転、長押しで連続です。PUSHが出たら右下のボタンか液晶を押します。LT中は弾丸を1発ずつ撃ちます。</p><table id="specT"></table><h4>演出の信頼度（解析サイトの値）</h4><table id="relT"></table><button class="close" data-close>閉じる</button></div></div>
+<div class="modal" id="mHow"><div><h3>遊び方</h3><p>ハンドルをタップすると1回転、長押しで連続です。PUSHが出たら右下のボタンか液晶を押します。LT中は弾丸を1発ずつ撃ちます。</p><table id="specT"></table><h4>設定とモードの示唆（右は出た回数）</h4><table id="hintT"></table><h4>演出の信頼度（解析サイトの値）</h4><table id="relT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mArt"><div><h3>必要な絵</h3><p>仮の枠の番号と同じです。届いた絵から順に入れ替えます。</p><table id="artT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mSet"><div><h3>設定</h3>
   <h4>ボタン</h4><div class="seg"><button data-auto="0">自分で押す</button><button data-auto="3000">3秒で自動</button><button data-auto="1000">1秒で自動</button></div>
   <h4>音</h4><input type="range" id="vol" min="0" max="1" step="0.05" aria-label="音量"><button id="mute"></button>
-  <h4>台の設定（実機の設定1〜6。3は無し）</h4><div class="seg"><button data-setting="1">1</button><button data-setting="2">2</button><button data-setting="4">4</button><button data-setting="5">5</button><button data-setting="6">6</button></div><p id="setInfo"></p>
+  <h4>台の設定（実機の設定1〜6。3は無し）</h4><div class="seg"><button data-setting="1">1</button><button data-setting="2">2</button><button data-setting="4">4</button><button data-setting="5">5</button><button data-setting="6">6</button></div><div class="seg" style="margin-top:6px"><button data-setting="x">おまかせ（設定を隠す）</button><button id="ans" hidden>答えを見る</button></div><p id="setInfo"></p><p>選ぶと設定変更になり、PHANTOMモードから始まります。</p>
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
   <h4>テスト</h4><p>テスト中の当たりは、終わると持ち玉と履歴から消えます。</p><button id="tOn"></button>
   <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.4"></script><script src="art.js?v=p0.4"></script><script src="studio.js?v=p0.4"></script><script src="sound.js?v=p0.4"></script><script src="game.js?v=p0.4"></script>
+<script src="spec.js?v=p0.5"></script><script src="art.js?v=p0.5"></script><script src="studio.js?v=p0.5"></script><script src="sound.js?v=p0.5"></script><script src="game.js?v=p0.5"></script>
 </body>
 </html>
