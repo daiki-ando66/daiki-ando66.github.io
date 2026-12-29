@@ -20,6 +20,48 @@
 (function () {
   'use strict';
   if (window.KA) return;
+  // =====================================================================
+  // 0. お試し（/?try=1 で始まり、同じタブの間だけ続く）：1月1日の勝負を先に試す
+  //   記録（localStorage・indexedDB）は別の名前にし、Firebase へは一切つながず、この端末の中だけの見本で動かす
+  // =====================================================================
+  const TRY = (() => {
+    let on = false, start = false;
+    try { start = new URLSearchParams(location.search).get('try') === '1'; if (start) sessionStorage.setItem('ka:try', '1'); on = sessionStorage.getItem('ka:try') === '1'; } catch (e) { return false; }
+    if (!on) return false;
+    const real = window.localStorage, P = 'try:', ks = () => Object.keys(real).filter(k => k.indexOf(P) === 0), wipe = () => ks().forEach(k => real.removeItem(k));
+    const box = { getItem: k => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, v), removeItem: k => real.removeItem(P + k), clear: wipe, key: i => { const k = ks()[i]; return k ? k.slice(P.length) : null; }, get length() { return ks().length; } };
+    const idb = window.indexedDB, D0 = window.Date, realFetch = window.fetch.bind(window);
+    // つながりを切れない時は、お試しにしない（本物の記録を守る）
+    try {
+      Object.defineProperty(window, 'localStorage', { value: box, configurable: true });
+      Object.defineProperty(window, 'indexedDB', { value: { open: (n, v) => idb.open(P + n, v), deleteDatabase: n => idb.deleteDatabase(P + n) }, configurable: true });
+      if (window.localStorage !== box) throw 0;
+    } catch (e) { try { sessionStorage.removeItem('ka:try'); } catch (e2) {} location.replace('/'); return false; }
+    if (start) {
+      wipe(); try { ['ghoul999'].forEach(n => idb.deleteDatabase(P + n)); } catch (e) {}
+      box.setItem('~off', String(Math.max(0, D0.UTC(2027, 0, 1, 1) - D0.now())));       // 1月1日 10時（日本時間）から。過ぎていたら今の時刻
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
+    const off = +box.getItem('~off') || 0;
+    window.Date = class extends D0 { constructor(...a) { if (a.length) super(...a); else super(D0.now() + off); } static now() { return D0.now() + off; } };
+    let db; try { db = JSON.parse(box.getItem('~db') || 'null'); } catch (e) {}
+    const parts = (p) => p.split('/').filter(Boolean).map(decodeURIComponent), put = (p, v) => { const k = parts(p); let o = db; k.slice(0, -1).forEach(x => { o = o[x] = o[x] && typeof o[x] === 'object' ? o[x] : {}; }); if (v === null) delete o[k[k.length - 1]]; else o[k[k.length - 1]] = v; };
+    if (!db) {
+      db = {}; const t = new D0(D0.now() + off + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+      [['見本A', 84000, 50000, 1], ['見本B', 12400, 31200, 0], ['見本C', -46800, 22500, 0], ['見本D', -152000, 50000, 1]].forEach(([name, profit, spins, rushes], i) => { const e = { name, profit, spins: 1000, rushes: 0, ts: D0.now(), m: { cap5: { profit, spins, rushes } } }; put(`life/day/${t}/tryplayer${i}`, e); put(`life/month/${t.slice(0, 6)}/tryplayer${i}`, Object.assign({}, e, { m: { cap5: { profit, spins, rushes: 1 } } })); });
+    }
+    window.fetch = (u, o) => {
+      const url = String(u && u.url || u); if (!/firebasedatabase\.app/.test(url)) return realFetch(u, o);
+      const p = new URL(url).pathname.replace(/\.json$/, ''), m = ((o && o.method) || 'GET').toUpperCase();
+      try {
+        if (m === 'PATCH') { const b = JSON.parse(o.body); Object.keys(b).forEach(k => put(p + '/' + k, b[k])); } else if (m === 'PUT') put(p, JSON.parse(o.body)); else if (m === 'DELETE') put(p, null);
+        if (m !== 'GET') box.setItem('~db', JSON.stringify(db));
+      } catch (e) {}
+      const v = m === 'GET' ? parts(p).reduce((x, k) => x == null ? undefined : x[k], db) : null;
+      return Promise.resolve(new Response(JSON.stringify(v === undefined ? null : v), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
+    return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
+  })();
   const KA = window.KA = { VER: 'ka2.8' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -224,6 +266,18 @@
       KA.mountCap(root);
     };
   };
+
+  // お試し中の札。押すと、残りを減らす・やめる
+  if (TRY) {
+    const mount = () => {
+      injectCSS(); const b = document.createElement('button'); b.id = 'kaTry'; b.textContent = 'お試し中'; if (!KA.MACHINES.some(m => location.pathname.indexOf(m.path) === 0)) b.className = 'hall'; document.body.appendChild(b);
+      b.onclick = () => overlay('<h3>お試し中</h3><div style="font-size:13px;line-height:1.7">1月1日の画面を先に試せます。ここでの記録は、本物の記録やランキングには入りません。「見本」の人は仮のデータです。</div><button class="ka-btn" data-a="cut">残りを1,000発にする</button><button class="ka-btn ka-alt" data-a="end">お試しをやめる</button><button class="ka-btn ka-alt" data-a="no">閉じる</button>', (ov, close) => {
+        ov.querySelector('[data-a=no]').onclick = close; ov.querySelector('[data-a=end]').onclick = () => TRY.end();
+        ov.querySelector('[data-a=cut]').onclick = () => { close(); const d = mine() && capAll()[W.day]; if (!d || d.f) return KA.toast(d ? '今日の勝負は終わっています' : '台に座って、1回転打ってから押してください'); d.u = Math.max(d.u, CAP - 1000); capSave(); capBar(); KA.toast('残りを1,000発にしました'); };
+      });
+    };
+    if (document.body) setTimeout(mount, 0); else document.addEventListener('DOMContentLoaded', mount);
+  }
 
   // ---- 日付が変わったときの自動精算 ----
   function settleDay() {
@@ -529,7 +583,7 @@
 .ka-ov h3{font-size:16px;margin:0 0 4px}
 .ka-btn{display:block;width:100%;margin-top:12px;background:#c8102e;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:15px;padding:12px;font-family:inherit}
 .ka-btn.ka-alt{background:#eee;color:#333}
-.ka-cap{background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}.ka-cap .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ka-cap .t b{font-size:15px;font-weight:900}.ka-cap .g{height:8px;border-radius:4px;background:#eadede;margin:6px 0;overflow:hidden}.ka-cap .g i{display:block;height:100%;background:#c8102e}.ka-cap p{margin:4px 0 0;font-size:12px;color:#6a4a4a}.ka-cap button{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #c8102e;border-radius:10px;background:none;color:#c8102e;font-weight:900;font-size:13px;font-family:inherit}.ka-cap button.go{background:#c8102e;color:#fff;font-size:15px}.ka-race{height:6px;border-radius:3px;background:#8886;overflow:hidden;margin-top:5px}.ka-race i{display:block;height:100%;background:#ffb81c}.ka-wrap .ka-top button{font-size:15px;padding:11px 0}.ka-crank{font-size:14px;font-weight:900;min-height:22px}
+.ka-cap{background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}.ka-cap .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ka-cap .t b{font-size:15px;font-weight:900}.ka-cap .g{height:8px;border-radius:4px;background:#eadede;margin:6px 0;overflow:hidden}.ka-cap .g i{display:block;height:100%;background:#c8102e}.ka-cap p{margin:4px 0 0;font-size:12px;color:#6a4a4a}.ka-cap button{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #c8102e;border-radius:10px;background:none;color:#c8102e;font-weight:900;font-size:13px;font-family:inherit}.ka-cap button.go{background:#c8102e;color:#fff;font-size:15px}#kaTry{position:fixed;right:0;top:42%;z-index:2147482000;border:0;border-radius:10px 0 0 10px;background:#ffb81c;color:#3a1a00;font-weight:900;font-size:12px;padding:12px 8px;min-height:44px;white-space:nowrap;font-family:inherit}#kaTry.hall{top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}.ka-race{height:6px;border-radius:3px;background:#8886;overflow:hidden;margin-top:5px}.ka-race i{display:block;height:100%;background:#ffb81c}.ka-wrap .ka-top button{font-size:15px;padding:11px 0}.ka-crank{font-size:14px;font-weight:900;min-height:22px}
 #kaCapBar{display:flex;align-items:center;gap:8px;margin:4px 8px 6px;padding:4px 10px;border-radius:8px;background:#0009;border:1px solid #ffffff2e;color:#fff;font-size:12px;line-height:1.5;white-space:nowrap}#kaCapBar i{flex:1;height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden}#kaCapBar u{display:block;height:100%;background:#ffb81c}#kaCapBar span{margin-left:auto;font-variant-numeric:tabular-nums}
 .ka-toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483001;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:900;background:#000e;border:1px solid #ffb81c;color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center;transition:opacity .3s}
 .ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
@@ -851,7 +905,7 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
         const day = RK.per === 'd' || RK.per === 'y';
         rows = (await getBoard(perPath('/life'), 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ name: r.name, v: num(r.m[CAP_ID].profit), id: r._id, r, c: r.m[CAP_ID] }));
         isMe = (x) => x.id === myPid; unit = 'yen'; rows.sort((a, b) => b.v - a.v);
-        sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : u >= CAP - 30 ? '打ち切り' : `${u.toLocaleString()}発で${RK.per === 'y' ? '終了' : num(x.c.rushes) ? '確定' : `挑戦中（残り${l.toLocaleString()}発）`}`; };
+        sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : u >= CAP - 30 ? '打ち切り' : RK.per === 'y' || num(x.c.rushes) ? `${u.toLocaleString()}発で終了` : `挑戦中・残り${l.toLocaleString()}発`; };
       } else if (RK.met === 'rush') {
         const list = mid === 'all' ? KA.MACHINES : [M(mid)];
         for (const m of list) {
