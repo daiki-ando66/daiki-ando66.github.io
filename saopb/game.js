@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.12）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.13）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.12';
+const APP_VERSION = 'p0.13';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -51,7 +51,7 @@ const numHTML = (t, set = 'nr') => String(t).replace(/,/g, '').split('').map(c =
 function fx(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html; $('fxl').appendChild(d); return d; }
 const clearFx = () => { $('fxl').innerHTML = ''; };
 // 専用の演出があればそれを、無ければ仮の枠を出す（fx.js）
-const scene = (id) => { clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
+const scene = (id) => { if (omiOn) omiEnd(); clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
 let stageId = 'st_normal';
 const stage = (id) => { stageId = id; $('bg').innerHTML = FX.has(id) ? '' : Art.html(id); if (FX.has(id)) FX.play(id, $('bg')); };
 function over(id) { if (!FX.has(id)) return null; const d = fx('', 'full over'); FX.play(id, d, { speed: speed(), onEnd: () => d.remove() }); return d; }   // 今の画面に重ねる演出。終わったら消える
@@ -93,10 +93,23 @@ function take() {                                                // 1回転ぶ�
   spend(); G.spins++; G.cur++; G.power++; G.omi += SP.BALLS_PER_1K / SP.RATE; lastD = s.digits;
   if (G.phantom && !purple && rnd() < 1 / 60) purple = true;       // カウンターが紫＝PHANTOMモード濃厚（出る割合は推定）
   if (G.power === 33) { const i = M.hint('six33', rnd, { changed: G.changed }); six(HINT.six33.list[i][2]); told('six33', i); }
-  if (G.omi >= 2500) { G.omi -= 2500; const i = M.hint('omi', rnd, { phantom: G.phantom }); told('omi', i); note('おみくじ：' + HINT.omi.list[i][0]); }
+  if (G.omi >= OMI) { G.omi -= OMI; const i = M.hint('omi', rnd, { phantom: G.phantom }); told('omi', i); omiHit(HINT.omi.list[i][0]); }
   if (G.spins % 10 === 0) point();
+  if (!s.hit && !isShow(s)) omiShow();
   return s;
 }
+// ---- おみくじメーター（見せ方だけ。いつ引くか・中身は take() と spec.js の HINT のまま） ----
+//   メーターは打ち込み OMI 玉で満タン。満タンになったら「ホロおみくじ」の筒と中身を出し、終わると 0 に戻る
+//   見せる回転と重なった時は、その回転（当たりなら LT まで）が終わってから出す。先バレ・当りオート中は速すぎるので、今までの小さい札で出す
+const OMI = 2500;
+let omiQ = null, omiOn = false, omiT = 0;                       // omiQ＝引いたがまだ見せていない中身
+function omiHit(t) { if (autoMode === 'SB' || autoMode === 'HIT' || !FX.ok('ui_meter_base')) note('おみくじ：' + t); else omiQ = t; }
+function omiShow() {
+  if (omiQ == null) return; $('omiRes').textContent = omiQ; omiQ = null; omiOn = true; $('omiPop').classList.add('on'); S('chance'); drawOmi();
+  clearTimeout(omiT); omiT = setTimeout(omiEnd, 2600);
+}
+function omiEnd() { clearTimeout(omiT); omiQ = null; omiOn = false; $('omiPop').classList.remove('on'); drawOmi(); }
+function drawOmi() { $('omiBar').style.width = (omiOn || omiQ != null ? 100 : Math.min(100, G.omi / OMI * 100)) + '%'; }
 // ---- 設定示唆（割合は spec.js の HINT。絵が無い間は文字と色で出す） ----
 const HINT = SaoSpec.HINT, paint = (c) => c === 'rb' ? 'linear-gradient(90deg,#f33,#fe4,#3d7,#3cf,#b4f)' : c;
 function told(kind, i) { const k = kind + '.' + i; G.hints[k] = (G.hints[k] || 0) + 1; }
@@ -109,7 +122,7 @@ function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clea
 async function present(s) {
   spinning = true; draw(); await playSpin(s); clearFx(); lamp(null); hold(null); draw();
   if (s.hit) { stopAuto(); await bonus(s); }
-  spinning = false; phase = 'NORMAL'; draw(); if (autoMode) runAuto();
+  spinning = false; phase = 'NORMAL'; draw(); omiShow(); if (autoMode) runAuto();
 }
 async function oneSpin() {
   if (!isIdle()) return; if (autoMode) stopAuto(); S('unlock');
@@ -216,9 +229,9 @@ function runAuto() {
 }
 
 // ---- 画面の数字 ----
-function drawCnt() { $('cnt').textContent = G.cur; $('dCur').textContent = fmt(G.cur); $('cntBox').classList.toggle('purple', purple); }
+function drawCnt() { drawOmi(); $('cnt').textContent = G.cur; $('dCur').textContent = fmt(G.cur); $('cntBox').classList.toggle('purple', purple); }
 function draw() {
-  document.body.dataset.phase = phase; document.body.classList.toggle('testing', testMode);
+  document.body.dataset.phase = phase; document.body.classList.toggle('testing', testMode); drawOmi();
   $('cnt').textContent = G.cur; $('cntBox').classList.toggle('purple', purple);
   $('dCur').textContent = fmt(G.cur); $('dTot').textContent = `総 ${fmt(G.spins)}`; $('dBalls').textContent = fmt(G.balls) + '発'; $('dInv').textContent = fmt(G.invest) + '円';
   const y = profit() * SP.YEN_PER_BALL; $('dBal').textContent = sign(y) + '円'; $('dBal').className = y > 0 ? 'pos' : y < 0 ? 'neg' : '';
@@ -259,7 +272,7 @@ let wipeT = 0;
 function wipe() {
   if (testMode || !isIdle()) return toast('テストを終えて、回転が止まってから押してください');
   if (Date.now() - wipeT > 4000) { wipeT = Date.now(); return toast('もう一度押すと、記録を全部消します'); }
-  wipeT = 0; stopAuto(); G = zero(); G.day = today(); purple = false; costAcc = 0; save(); draw(); toast('記録を消しました');
+  wipeT = 0; stopAuto(); G = zero(); omiEnd(); G.day = today(); purple = false; costAcc = 0; save(); draw(); toast('記録を消しました');
 }
 
 // ---- 設定・テスト ----
@@ -268,7 +281,7 @@ function setTest(on) {
   if (!isIdle()) return toast('当たりが終わってから切り替えてください');
   if (on === testMode) return; stopAuto();
   if (on) { save(); snap = JSON.stringify({ G, set: M.setting, secret }); G.pts = [Math.round(profit())]; } else { const o = JSON.parse(snap); G = o.G; secret = o.secret; forceHint = null; ura = null; M = SaoSpec.make(o.set); forceSpin = null; forceShot = []; testSpeed = 1; purple = false; }
-  testMode = on; drawSet(); draw();
+  testMode = on; omiEnd(); drawSet(); draw();
 }
 const tries = (fn, ok) => { for (let i = 0; i < 1e6; i++) { const s = fn(); if (ok(s)) return s; } return fn(); };
 const TEST = [
@@ -331,4 +344,4 @@ function bind() {
 }
 $('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); bind(); draw();
 // 部品の絵が読めた組から入れ替える
-FX.preload(() => { if (isIdle()) { settle(); hold(null); } });
+FX.preload(() => { $('omi').hidden = !FX.ok('ui_meter_empty'); if (isIdle()) { settle(); hold(null); } });

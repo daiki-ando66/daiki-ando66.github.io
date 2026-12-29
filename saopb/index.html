@@ -24,13 +24,19 @@ main{flex:1;min-height:0;width:var(--w);position:relative}
 .ph.cut{background:#4d2f17}.ph.logo{background:#5c3a12}
 #bg .ph{padding-top:4cqh}#bg .ph b{font-size:15px}
 /* いちばん横長の図柄5（縦横ほぼ同じ）が枠の幅で縮まず、全部の図柄が同じ高さになる大きさ */
-#reels{--h:min(32.5cqw,38cqh);position:absolute;left:0;right:0;top:calc(40cqh - var(--h)/2);height:var(--h);display:grid;grid-template-columns:repeat(3,1fr);gap:.5cqw}
+#reels{--h:min(32.5cqw,38cqh);position:absolute;left:0;right:0;top:calc(37cqh - var(--h)/2);height:var(--h);display:grid;grid-template-columns:repeat(3,1fr);gap:.5cqw}
 #reels div{display:grid;place-items:center}#reels img{height:100%;max-width:100%;object-fit:contain;display:block}#reels .roll img{opacity:.55;transform:scaleY(1.15)}#reels.win{animation:win .35s 4}
 @keyframes win{50%{transform:scale(1.12)}}
 .rush #reels,.rush #hold,.rush #cntBox{display:none}
+/* 通常時の一番下は、おみくじメーター。--mh＝その高さ。保留台と回転数はその上に置く */
+#hold,#cntBox,#omi{--mw:min(94cqw,75cqh);--mh:calc(var(--mw)*228/1178)}
+#omi{position:absolute;left:calc(50% - var(--mw)/2);bottom:.5cqh;width:var(--mw);height:var(--mh);display:none}[data-phase=NORMAL] #lcd:not(.rush) #omi{display:block}#omi img{width:100%;height:100%;display:block}
+#omi span{position:absolute;left:10.7%;top:40.4%;width:78.6%;height:28.5%;overflow:hidden}#omiBar{display:block;width:0;height:100%;background:linear-gradient(#bff6ff,#35b8ff 35%,#2468ff);opacity:.85;box-shadow:0 0 8px #4fd8ff;transition:width .15s linear}
+#omiPop{position:absolute;left:0;right:0;top:6cqh;text-align:center;line-height:1.2;pointer-events:none;display:none}[data-phase=NORMAL] #omiPop.on{display:block;animation:omiin .35s ease-out}#omiPop img{height:min(48cqh,84cqw);display:block;margin:auto;filter:drop-shadow(0 0 18px #6a5cff)}
+#omiPop b{display:inline-block;margin-top:-6cqh;position:relative;background:#0a0c2ee6;border:2px solid #8f86ff;border-radius:10px;padding:6px 16px;font-size:min(6.5cqw,32px);white-space:nowrap}@keyframes omiin{0%{transform:translateY(12cqh) scale(.6);opacity:0}}
 /* 保留台：絵の中央の窓（横34.5%・縦57%）に宝石を置く */
-#hold{position:absolute;left:1cqw;bottom:1cqh;width:min(64cqw,56cqh);aspect-ratio:1094/737}#hold img{position:absolute;left:34.5%;top:57%;width:17%;transform:translate(-50%,-50%);display:block}#hold .tray{left:0;top:0;width:100%;transform:none}
-#cntBox{position:absolute;right:2cqw;bottom:2cqh;background:#000a;padding:0 8px;border-radius:8px;font-size:13px;white-space:nowrap}#cntBox b{font-size:min(7cqw,30px)}#cntBox.purple{background:#7a2bd0}
+#hold{position:absolute;left:1cqw;bottom:calc(var(--mh) + 1cqh);width:min(62cqw,44cqh);aspect-ratio:1094/737}#hold img{position:absolute;left:34.5%;top:57%;width:17%;transform:translate(-50%,-50%);display:block}#hold .tray{left:0;top:0;width:100%;transform:none}
+#cntBox{position:absolute;right:2cqw;bottom:calc(var(--mh) + 2cqh);background:#000a;padding:0 8px;border-radius:8px;font-size:13px;white-space:nowrap}#cntBox b{font-size:min(7cqw,30px)}#cntBox.purple{background:#7a2bd0}
 #lamp{position:absolute;left:0;right:0;top:0;height:9px}#lamp.on{background:var(--c)}#lamp.rb{background:linear-gradient(90deg,#f33,#fa3,#fe4,#3d7,#3cf,#74f,#f4c)}
 /* LT中の帯：液晶の下に2段で重ねる（上＝モード・コイン・連、下＝残り弾・獲得） */
 #rBox{display:none}[data-phase=RUSH] .rush #rBox{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template:"m c n" auto "l l t" auto/auto 1fr auto;align-items:center;gap:0 8px;padding:10px 10px 4px;background:linear-gradient(#0000,#0009 30%);text-shadow:0 0 4px #000,0 0 2px #000}
@@ -62,7 +68,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 .plate{position:relative;display:inline-block;height:100%;line-height:0}.plate>img{height:100%!important;width:auto;display:block}.plate>span{position:absolute;transform:translate(-50%,-50%);display:flex}.plate>span img{height:100%!important;width:auto}
 #rLeft .plate{height:46px;vertical-align:middle}.fx.rem{position:absolute;left:0;right:0;top:30cqh;height:min(44cqw,30cqh);text-align:center}
 #rMode .tag{height:28px;display:block}#rBox .ammo{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}#rBox .ammo img{height:26px;max-width:28px;object-fit:contain}#rBox .ammo .off{opacity:.2}
-.meter{position:absolute;left:14%;width:72%;top:34%;line-height:0}.meter>img{width:100%;display:block}.meter>.g{position:absolute}
 /* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
 .fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
@@ -76,8 +81,9 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <div id="lcd">
     <div id="bg"></div>
     <div id="reels"><div id="r0"></div><div id="r1"></div><div id="r2"></div></div>
+    <div id="omi" hidden><img src="img/ui_meter_empty.webp" alt="おみくじメーター"><span><i id="omiBar"></i></span></div>
     <div id="hold"></div><div id="cntBox"><b id="cnt">0</b> 回転</div>
-    <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div>
+    <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div><div id="omiPop"><img src="img/ui_meter_base.webp" alt="ホロおみくじ"><b id="omiRes"></b></div>
     <div id="rBox"><div id="rMode"></div><div id="rChain"></div><div><span id="rLeftT"></span> <span id="rLeft"></span></div><div id="rTotal"></div><div id="coins"></div></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
   </div>
@@ -105,6 +111,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作</p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.12"></script><script src="art.js?v=p0.12"></script><script src="studio.js?v=p0.12"></script><script src="sound.js?v=p0.12"></script><script src="fx.js?v=p0.12"></script><script src="game.js?v=p0.12"></script>
+<script src="spec.js?v=p0.13"></script><script src="art.js?v=p0.13"></script><script src="studio.js?v=p0.13"></script><script src="sound.js?v=p0.13"></script><script src="fx.js?v=p0.13"></script><script src="game.js?v=p0.13"></script>
 </body>
 </html>
