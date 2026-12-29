@@ -153,12 +153,12 @@ const R = (() => {
   const titleOf = () => { const a = api.data.life.all, t = TITLES.filter(([n]) => a.rushes > 0 && a.maxTotal >= n).pop(); return t ? t[1] : 'なし'; };
   // マイデータ（リゼロの「マイデータ」と同じ並び）
   api.mountMy = (root) => {
-    KA.injectCSS(); const per = MY.per, b = bucketOf(per), rk = (MY.rank[boardOf(per)] || {}).txt, bd = GSpec.SPEC.BORDER;
+    KA.injectCSS(); const per = MY.per, b = bucketOf(per), rk = (MY.rank[boardOf(per)] || {}).txt;
     const seg = `<div class="mySeg">${Object.keys(LAB).map(k => `<button data-myper="${k}" class="${k === per ? 'on' : ''}">${LAB[k]}</button>`).join('')}</div>`;
     let h = `<div class="ka-empty">${LAB[per]}の記録はまだありません</div>`;
     if (b && b.spins > 0) {
       const cnt = (c) => `${f0(c)}回 (${c ? '1/' + (b.spins / c).toFixed(1) : '-'})`;
-      const n = hitsOf(b), r = b.used >= 250 ? b.spins / (b.used / 250) : 0, rc = r >= bd ? 'pos' : 'neg', pn = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
+      const n = hitsOf(b), pn = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
       h = `<div class="myTop"><div><i>${LAB[per]}の収支（等価換算）</i><b class="num ${pn(b.profit)}">${KA.yen(b.profit)}</b><i>投資 ${f0(b.invest)}円</i></div>${rk ? `<div class="r"><i>ランキング</i><em>${rk}</em></div>` : ''}</div>
 ${chartOf(per, b)}<div class="dgrid" style="margin-top:6px">${[
         tile('総回転', f0(b.spins) + '回'), tile('初当たり（合計）', cnt(n)),
@@ -167,7 +167,6 @@ ${chartOf(per, b)}<div class="dgrid" style="margin-top:6px">${[
         tile('最高出玉', f0(b.maxTotal) + '個', 'c-gold'), tile('上乗せ回数', f0(b.loops) + '回'),
         tile('最大連チャン', b.mc ? b.mc + '連' : '—', 'c-vio'), tile('平均連チャン', b.rushes ? ((b.rushHits + b.rushes) / b.rushes).toFixed(1) + '連' : '—'),
         tile('最大ハマり', b.maxHama ? f0(b.maxHama) + '回転' : '-'), tile('平均ハマり', b.hits ? f0(b.spins / b.hits) + '回転' : '-'),
-        tile('実測回転率', r ? r.toFixed(1) + '回/1k' : '-', r ? rc : ''), tile('ボーダー差', r ? `${r >= bd ? '+' : '−'}${Math.abs(r - bd).toFixed(1)}` : '-', r ? rc : ''),
         tile('瞬間最高', KA.yen(b.pk || 0), 'pos'), tile('瞬間最低', KA.yen(b.tr || 0), 'neg'),
         `<div class="dwide">${luckTile(b)}</div>`].join('')}</div>`;
     }
