@@ -13,7 +13,9 @@ const Fx = (() => {
   const $ = (id) => document.getElementById(id);
   const sleep = (ms) => new Promise(r => setTimeout(r, ms));
   const layer = () => $('fxl');
-  const IMG = (n) => `img/${n}.webp`;
+  // 液晶（たて長）に合わせて縁をなめらかに伸ばした絵（_w）がある名前。文字と顔の大きさの比は元のまま
+  const WIDE = new Set('c_boku_card c_hitowo c_miushinawanai c_tooru c_amon_dame c_minna c_soredeii c_mamoru_g c_mamoru_p c_uwa_title c_7500 c_plus1500 c_judgement c_kurona_cut c_yamori_cut c_ayato_cut c_shachi c_hankaku_t c_ranbu c_omedeto'.split(' '));
+  const IMG = (n) => `img/${n}${WIDE.has(n) ? '_w' : ''}.webp`;
   // 画像を先に読んでおく（初めて出す時に白くならないように）。一度に全部は読まず、使う順に少しずつ
   //   0＝開いてすぐ／1＝通常時の予告・リーチ／2＝当たり・ジャッジメント／3＝RUSH。当たったら boost() で残りを急いで読む
   const PRE = [
@@ -37,16 +39,13 @@ const Fx = (() => {
   let bgNow = null, normal = 'bg_bar';
   function setNormal(n) { const was = bgNow === normal; normal = n; if (was) bg(null); }
   // 上の方に顔や文字がある絵は、役物を避けて少し多めに下げる（%）
-  const LOWER = { c_kuishu: 9, c_bokuha: 7, c_soredeii: 8, c_amon_dame: 8, c_minna: 6, c_uwa_title: 7, c_yamori_cut: 6, c_ayato_cut: 5, c_bonus_end: 5, c_kurona_cut: 4 };
-  const SHRINK = { c_boku_card: 84, c_hitowo: 84, c_miushinawanai: 84, c_tooru: 84, c_amon_dame: 86, c_minna: 80, c_soredeii: 80 };
+  const LOWER = { c_kuishu: 9, c_bokuha: 7, c_yamori_cut: 6, c_ayato_cut: 5, c_bonus_end: 5, c_kurona_cut: 4 };
   function bg(name) {
     name = name || normal;              // null＝通常時の背景（ステージ）
     if (name === bgNow) return;
     bgNow = name;
     const a = $('bgA'), b = $('bgB');
-    // 文字が上や端で見切れる絵は、少し小さくして下に寄せる（周りは同じ絵を暗くして埋める）
-    if (name && SHRINK[name]) { const k = SHRINK[name]; b.style.backgroundImage = `url(${IMG(name)}), linear-gradient(rgba(0,0,0,.62),rgba(0,0,0,.62)), url(${IMG(name)})`; b.style.backgroundSize = `${k}% auto, cover, cover`; b.style.backgroundPosition = '50% 100%, center, center'; b.style.backgroundRepeat = 'no-repeat'; }
-    else { b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = /^c_clx_/.test(name || '') ? '100% 100%' : ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = ''; }   // クライマックスは目の重ねと同じ伸ばし方にする（ずれないように）
+    b.style.backgroundImage = name ? `url(${IMG(name)})` : ''; b.style.backgroundSize = /^c_clx_/.test(name || '') ? '100% 100%' : ''; b.style.backgroundPosition = ''; b.style.backgroundRepeat = '';   // クライマックスは目の重ねと同じ伸ばし方にする（ずれないように）
     b.classList.toggle('def', !name); b.style.filter = (name === normal && /^bg_(bar|kaigi|cafe)/.test(name)) ? 'brightness(.8)' : name === 'bg_fire' ? 'brightness(.6)' : '';      // 炎は暗めにして、金の数字を浮かせる
     b.style.opacity = 1;
     setTimeout(() => { a.style.backgroundImage = b.style.backgroundImage; a.classList.toggle('def', !name); a.style.filter = b.style.filter; a.style.backgroundSize = b.style.backgroundSize; a.style.backgroundPosition = b.style.backgroundPosition; a.style.backgroundRepeat = b.style.backgroundRepeat; b.style.opacity = 0; }, 260);
