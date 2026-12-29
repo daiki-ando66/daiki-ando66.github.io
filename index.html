@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.8">
+<meta name="app-version" content="hall1.9">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -325,9 +325,9 @@ async function loadRace() { const h = await KA.raceTop(5); if (h === RACE) retur
 KA.onCapPick = () => challenge();
 KA.onCapRank = () => { TAB = 'rank'; paintTabs(); rankPage('cap'); window.scrollTo(0, 0); };
 // ---- hall1.7：設定（右上の歯車）。名前・テストモード ----
-//   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる。開店したら DEV から消して kingando.js の台の一覧へ
+//   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる。台の左上には、グールと同じ「‹ 🏠」（押すと / へ）を必ず付ける。開店したら DEV から消して kingando.js の台の一覧へ
 const DEV = [
-  { title: 'ファントム・バレット', note: '試作 p0.4', path: '/saopb/' },
+  { title: 'ファントム・バレット', note: '試作', path: '/saopb/' },
 ];
 function settings() {
   const el = document.createElement('div'); document.body.appendChild(el);
