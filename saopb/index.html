@@ -2,71 +2,76 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>saopb 試作</title>
 <style>
 :root{color-scheme:dark;--bg:#17130f;--panel:#241d17;--line:#4a3c30;--ink:#fff4e6;--mute:#c9b49c;--or:#f07f1d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:calc(170px + env(safe-area-inset-bottom));-webkit-user-select:none;user-select:none;overflow-x:clip}
+/* 画面の高さ＝ヘッダー＋液晶＋操作。ヘッダーと操作は中身の高さだけ、残りは全部液晶に回す。幅はスマホで100%、PC幅では --w で中央寄せ */
+body{--w:100%;margin:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;align-items:center;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none}
+@media(min-width:600px){body{--w:min(100%,max(480px,60vh))}}
 button{font:inherit;font-weight:700;color:var(--ink);background:#33291f;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;touch-action:manipulation}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}button.on{background:var(--or);color:#1b0f03;border-color:var(--or)}
-header{display:flex;align-items:center;gap:4px;max-width:480px;margin:auto;padding:2px 10px}header b{flex:1;font-size:clamp(11px,3.6vw,14px);line-height:1.25;white-space:nowrap}header button{font-size:13px;padding:8px}header small{display:block;color:var(--mute);font-weight:400;font-size:12px}
-main{max-width:480px;margin:auto;padding:0 10px}
-#lcd{position:relative;aspect-ratio:10/11;overflow:hidden;border:6px solid #6b5a49;border-radius:16px;background:#000}
-#lcd.hot{border-color:#ff3b3b}#lcd.rush{border-color:var(--or)}
+header{flex:none;width:var(--w);display:flex;align-items:center;gap:4px;padding:calc(2px + env(safe-area-inset-top)) 6px 2px 10px}header b{flex:1;font-size:clamp(11px,3.6vw,14px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header button{flex:none;min-height:36px;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:8px}header small{flex:none;font-size:11px;font-weight:700}
+main{flex:1;min-height:0;width:var(--w);position:relative}
+/* 液晶。中の大きさは cqw・cqh（液晶の幅・高さに対する%）で決める。色の縁は絵の上に重ねるので、液晶は縮まない */
+#lcd{position:absolute;inset:0;overflow:hidden;background:#000;container-type:size}#lcd::after{content:"";position:absolute;inset:0;pointer-events:none}
+#lcd.rush::after{box-shadow:inset 0 0 0 2px var(--or)}#lcd.hot::after{box-shadow:inset 0 0 0 4px #ff3b3b}
 #bg,.fx.full{position:absolute;inset:0}.art{width:100%;height:100%;object-fit:cover}
-.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:13% 12px 0;text-align:center;background:#3a2f26;border:2px dashed #a58c72}
+.ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:7cqh 8px 0;text-align:center;background:#3a2f26;outline:1px dashed #a58c72;outline-offset:-1px}
 .ph small{color:#d9c3a9;font-size:13px}.ph b{font-size:20px;line-height:1.35}
 .ph.cut{background:#4d2f17}.ph.logo{background:#5c3a12}
-#bg .ph{padding-top:7%}#bg .ph b{font-size:15px}
-/* 高さ29%：いちばん横長の図柄5（縦横ほぼ同じ）が枠の幅で縮まず、全部の図柄が同じ高さになる大きさ */
-#reels{position:absolute;left:2%;right:2%;top:34.5%;height:29%;display:grid;grid-template-columns:repeat(3,1fr);gap:1%}
+#bg .ph{padding-top:4cqh}#bg .ph b{font-size:15px}
+/* いちばん横長の図柄5（縦横ほぼ同じ）が枠の幅で縮まず、全部の図柄が同じ高さになる大きさ */
+#reels{--h:min(32.5cqw,38cqh);position:absolute;left:0;right:0;top:calc(40cqh - var(--h)/2);height:var(--h);display:grid;grid-template-columns:repeat(3,1fr);gap:.5cqw}
 #reels div{display:grid;place-items:center}#reels img{height:100%;max-width:100%;object-fit:contain;display:block}#reels .roll img{opacity:.55;transform:scaleY(1.15)}#reels.win{animation:win .35s 4}
 @keyframes win{50%{transform:scale(1.12)}}
 .rush #reels,.rush #hold,.rush #cntBox{display:none}
-#hold{position:absolute;left:50%;bottom:5%;width:13%;transform:translateX(-50%)}#hold img{width:100%;display:block}
-#cntBox{position:absolute;right:3%;bottom:4%;background:#000a;padding:2px 10px;border-radius:8px;font-size:13px}#cntBox b{font-size:19px}#cntBox.purple{background:#7a2bd0}
+/* 保留台：絵の中央の窓（横34.5%・縦57%）に宝石を置く */
+#hold{position:absolute;left:1cqw;bottom:1cqh;width:min(64cqw,56cqh);aspect-ratio:1094/737}#hold img{position:absolute;left:34.5%;top:57%;width:17%;transform:translate(-50%,-50%);display:block}#hold .tray{left:0;top:0;width:100%;transform:none}
+#cntBox{position:absolute;right:2cqw;bottom:2cqh;background:#000a;padding:0 8px;border-radius:8px;font-size:13px;white-space:nowrap}#cntBox b{font-size:min(7cqw,30px)}#cntBox.purple{background:#7a2bd0}
 #lamp{position:absolute;left:0;right:0;top:0;height:9px}#lamp.on{background:var(--c)}#lamp.rb{background:linear-gradient(90deg,#f33,#fa3,#fe4,#3d7,#3cf,#74f,#f4c)}
-#rBox{display:none}[data-phase=RUSH] .rush #rBox{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto;gap:0 10px;padding:8px 12px;background:#000b}
-#rMode{font-weight:700;font-size:17px}#rBox img{height:26px;vertical-align:middle}#rTotal{text-align:right}#rTotal img{height:34px}#rChain{text-align:right}#rBox div{line-height:1.5}
-.fx.pay{position:absolute;left:0;right:0;top:46%;text-align:center}.fx.pay img{height:74px}.fx.pay.up{top:38%;animation:upin .3s}.fx.pay.up img{height:92px}.upT{display:block;font-size:30px;color:#fff;-webkit-text-stroke:6px #c22;paint-order:stroke}@keyframes upin{0%{transform:scale(1.9);opacity:0}}#rBox.zone #rMode{color:#ffd257}
-.lbtn{position:absolute;left:50%;top:56%;width:42%;transform:translateX(-50%);animation:beat .6s infinite}.lbtn img{width:100%}@keyframes beat{50%{transform:translateX(-50%) scale(1.08)}}
-.banner{position:absolute;left:0;right:0;top:38%;background:var(--or);color:#1b0f03;text-align:center;font-size:25px;padding:12px}
-.result{position:absolute;left:0;right:0;top:40%;text-align:center}.result img{height:64px}.result small,.result em{display:block;font-style:normal;font-size:20px;font-weight:700}
+/* LT中の帯：液晶の下に2段で重ねる（上＝モード・コイン・連、下＝残り弾・獲得） */
+#rBox{display:none}[data-phase=RUSH] .rush #rBox{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template:"m c n" auto "l l t" auto/auto 1fr auto;align-items:center;gap:0 8px;padding:10px 10px 4px;background:linear-gradient(#0000,#0009 30%);text-shadow:0 0 4px #000,0 0 2px #000}
+#rMode{grid-area:m;font-weight:700;font-size:15px;white-space:nowrap}#rBox>div:nth-child(3){grid-area:l;white-space:nowrap;font-size:13px}#rBox img{height:24px;vertical-align:middle}#rTotal{grid-area:t;text-align:right;white-space:nowrap}#rTotal img{height:min(8.5cqw,36px)}#rChain{grid-area:n;text-align:right;font-weight:700}#rBox div{line-height:1.4}
+.fx.pay{position:absolute;left:0;right:0;top:42cqh;text-align:center;white-space:nowrap}.fx.pay img{height:min(24cqw,16cqh)}.fx.pay.up{top:32cqh;animation:upin .3s}.fx.pay.up img{height:min(25cqw,18cqh)}.upT{display:block;font-size:min(9cqw,40px);color:#fff;-webkit-text-stroke:6px #c22;paint-order:stroke}@keyframes upin{0%{transform:scale(1.9);opacity:0}}#rBox.zone #rMode{color:#ffd257}
+.lbtn{position:absolute;left:0;right:0;top:64cqh;text-align:center;line-height:0;transform:translateY(-50%);animation:beat .6s infinite}.lbtn img{height:min(42cqw,27cqh);max-width:88cqw;object-fit:contain}.lbtn.ui_btn_ex img{height:min(66cqw,42cqh)}.lbtn.ui_mash_btn img{height:min(39cqw,27cqh)}@keyframes beat{50%{transform:translateY(-50%) scale(1.08)}}
+.banner{position:absolute;left:0;right:0;top:36cqh;background:var(--or);color:#1b0f03;text-align:center;font-size:min(6.6cqw,34px);padding:12px 4px;white-space:nowrap}
+.result{position:absolute;left:0;right:0;top:40cqh;text-align:center;white-space:nowrap}.result img{height:min(22cqw,16cqh)}.result small,.result em{display:block;font-style:normal;font-size:min(6cqw,30px);font-weight:700}
 #next{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:var(--or);color:#1b0f03;white-space:nowrap}
 #flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .35s}@keyframes fl{0%{opacity:.75}}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:4px 0}.stats div{background:var(--panel);border-radius:10px;padding:2px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.stats i{font-style:normal;color:var(--mute);font-size:13px}.stats b,.n{font-variant-numeric:tabular-nums;text-align:right}.stats small{margin-left:6px;font-size:12px;color:var(--mute);font-weight:400}
 .pos{color:#7fe08a}.neg{color:#ff8f85}
 section{background:var(--panel);border-radius:12px;padding:10px 12px;margin:8px 0}h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between}#graph{width:100%;height:110px;display:block}
 ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:5em 1fr auto 4em;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}li.none{display:block;color:var(--mute)}
-#dock{position:fixed;left:0;right:0;bottom:0;background:#0f0c09;border-top:1px solid var(--line);padding:8px 10px calc(8px + env(safe-area-inset-bottom))}#dock>div{max-width:460px;margin:auto;display:grid;grid-template-columns:1fr 1fr 92px;gap:6px}
-#handle{grid-column:1/3;background:#c9e23c;color:#1c2200;border:0;font-size:17px;min-height:56px;line-height:1.3;touch-action:none}#handle small{display:block;font-size:12px}#handle.shot{background:var(--or);color:#1b0f03}
-#push{grid-column:3;grid-row:1/3;padding:2px;background:none;border:0;opacity:.45}#push.on{opacity:1}#push img{width:100%;display:block}#aRush{grid-column:1/3}
-.modal{position:fixed;inset:0;background:#000b;display:none;z-index:5;overflow:auto;padding:14px 10px}.modal.on{display:block}.modal>div{max-width:460px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+#dock{flex:none;width:var(--w);background:#0f0c09;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}#dock>div{display:flex;align-items:center;gap:5px}#dock button{height:54px;line-height:1.25;padding:2px 4px}#aSb,#aHit,#aRush{flex:none;width:58px;font-size:13px}#aRush{width:72px}
+#handle{flex:1;background:#c9e23c;color:#1c2200;border:0;font-size:17px;touch-action:none}#handle small{display:block;font-size:11px;white-space:nowrap}@media(max-width:359px){#handle small{display:none}}#handle.shot{background:var(--or);color:#1b0f03}
+#push{flex:none;width:62px;background:none;border:0;opacity:.45}#push.on{opacity:1}#push img{width:100%;display:block}#dock #push{padding:0}
+.modal{position:fixed;inset:0;background:#000b;display:none;z-index:5;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}.modal.on{display:block}.modal>div{max-width:460px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .modal h3{margin:0 0 8px;font-size:18px}.modal h4{margin:14px 0 6px;font-size:14px}.modal p{margin:6px 0;font-size:14px;color:var(--mute)}.seg,.tg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1}.tg button{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400;white-space:nowrap}th.g{color:var(--or);font-weight:700}td small{display:block;color:var(--mute);font-size:13px}td:last-child{white-space:nowrap}#specT td{white-space:normal}
 .close{width:100%;margin-top:14px}input[type=range]{width:100%;accent-color:var(--or)}
 #six{position:absolute;left:0;top:22%;width:14px;height:26%;border-radius:0 8px 8px 0;opacity:0}#six.on{opacity:1;box-shadow:0 0 18px #fff}
 #note{position:absolute;right:8px;top:16px;max-width:75%;background:#000c;border:2px solid #fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;display:none}#note.on{display:block}
-#rBox #coins{grid-column:1/3;height:16px;line-height:0;display:flex;gap:4px}#coins i{width:14px;height:14px;border-radius:50%;border:1px solid #fff}
+#coins{grid-area:c;height:12px;line-height:0;display:flex;justify-content:flex-end;gap:3px;overflow:hidden}#coins i{flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #fff}
 .banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
 li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
 /* 部品の画像 */
-.ph.on{background:none;border:0;text-shadow:0 0 6px #000,0 0 3px #000}
+.ph.on{background:none;outline:0;text-shadow:0 0 6px #000,0 0 3px #000}
 .plate{position:relative;display:inline-block;height:100%;line-height:0}.plate>img{height:100%!important;width:auto;display:block}.plate>span{position:absolute;transform:translate(-50%,-50%);display:flex}.plate>span img{height:100%!important;width:auto}
-#rLeft .plate{height:52px;vertical-align:middle}.fx.rem{position:absolute;left:0;right:0;top:38%;height:16%;text-align:center}
-#hold .tray{position:absolute;left:50%;top:50%;width:190%;max-width:none;transform:translate(-50%,-30%)}#hold img:last-child{position:relative}
-#rMode .tag{height:32px;display:block}#rBox .ammo{display:inline-flex;gap:3px;margin-left:6px;vertical-align:middle}#rBox .ammo img{height:26px;max-width:30px;object-fit:contain}#rBox .ammo .off{opacity:.2}
+#rLeft .plate{height:46px;vertical-align:middle}.fx.rem{position:absolute;left:0;right:0;top:30cqh;height:min(44cqw,30cqh);text-align:center}
+#rMode .tag{height:28px;display:block}#rBox .ammo{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}#rBox .ammo img{height:26px;max-width:28px;object-fit:contain}#rBox .ammo .off{opacity:.2}
 .meter{position:absolute;left:14%;width:72%;top:34%;line-height:0}.meter>img{width:100%;display:block}.meter>.g{position:absolute}
-.fx.tx{position:absolute;left:4%;right:4%;top:22%;height:44%;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row img{max-width:25%}.tx.col img{max-height:50%}
-#toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
-#tTag{display:none;color:#ff8f85}.testing #tTag{display:inline}
+/* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
+.fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
+#tTag{display:none;color:#ff8f85;margin-left:4px}.testing #tTag{display:inline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<header><b>ファントム・バレット<small><span id="ver"></span> 試作 <span id="tTag">テスト中</span></small></b><button data-open="mArt">必要な絵</button><button data-open="mHow">遊び方</button><button data-open="mSet">設定</button></header>
+<header><b>ファントム・バレット</b><small id="tTag">テスト中</small><button data-open="mData">データ</button><button data-open="mHow">遊び方</button><button data-open="mSet">設定</button></header>
 <main>
   <div id="lcd">
     <div id="bg"></div>
@@ -76,6 +81,9 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
     <div id="rBox"><div id="rMode"></div><div id="rChain"></div><div><span id="rLeftT"></span> <span id="rLeft"></span></div><div id="rTotal"></div><div id="coins"></div></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
   </div>
+</main>
+<div id="dock"><div><button id="handle"></button><button id="aSb">先バレ<br>オート</button><button id="aHit">当り<br>オート</button><button id="aRush" hidden></button><button id="push" aria-label="PUSH"><img src="img/btn_push.webp" alt=""></button></div></div>
+<div class="modal" id="mData"><div><h3>データ</h3>
   <div class="stats">
     <div><i>現在</i><b><span id="dCur"></span><small id="dTot"></small></b></div><div><i>収支</i><b id="dBal"></b></div>
     <div><i>総投資</i><b id="dInv"></b></div><div><i>持ち玉</i><b id="dBalls"></b></div>
@@ -84,8 +92,7 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   </div>
   <section><h2>差玉グラフ <span id="gTop"></span></h2><canvas id="graph"></canvas></section>
   <section><h2>大当たり履歴</h2><ul id="hist"></ul></section>
-</main>
-<div id="dock"><div><button id="handle"></button><button id="push" aria-label="PUSH"><img src="img/btn_push.webp" alt=""></button><button id="aSb">先バレオート</button><button id="aHit">当りオート</button><button id="aRush" hidden></button></div></div>
+  <button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mHow"><div><h3>遊び方</h3><p>ハンドルをタップすると1回転、長押しで連続です。PUSHが出たら右下のボタンか液晶を押します。LT中は弾丸を1発ずつ撃ちます。</p><table id="specT"></table><h4>設定とモードの示唆（右は出た回数）</h4><table id="hintT"></table><h4>演出の信頼度（解析サイトの値）</h4><table id="relT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mArt"><div><h3>必要な絵</h3><p>仮の枠の番号と同じです。届いた絵から順に入れ替えます。</p><table id="artT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mSet"><div><h3>設定</h3>
@@ -95,8 +102,9 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
   <h4>テスト</h4><p>テスト中の当たりは、終わると持ち玉と履歴から消えます。</p><button id="tOn"></button>
   <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
+  <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作</p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.11"></script><script src="art.js?v=p0.11"></script><script src="studio.js?v=p0.11"></script><script src="sound.js?v=p0.11"></script><script src="fx.js?v=p0.11"></script><script src="game.js?v=p0.11"></script>
+<script src="spec.js?v=p0.12"></script><script src="art.js?v=p0.12"></script><script src="studio.js?v=p0.12"></script><script src="sound.js?v=p0.12"></script><script src="fx.js?v=p0.12"></script><script src="game.js?v=p0.12"></script>
 </body>
 </html>

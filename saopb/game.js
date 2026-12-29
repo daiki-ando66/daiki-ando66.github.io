@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.11）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.12）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.11';
+const APP_VERSION = 'p0.12';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -33,7 +33,7 @@ const isIdle = () => phase === 'NORMAL' && !spinning;
 const speed = () => testMode ? testSpeed : 1;
 function wait(ms) { return new Promise(res => { const done = () => { clearTimeout(t); if (skipNow === done) skipNow = null; res(); }; const t = setTimeout(done, ms / speed()); skipNow = done; }); }
 function waitPush(img = 'push') {                                  // img＝液晶に出すボタンの絵（無ければいつもの PUSH）
-  $('push').classList.add('on'); const b = fx(`<img src="${FX.img(img, 'img/btn_push.webp')}" alt="PUSH">`, 'lbtn'), ov = over('x_push'); S('pushWait');
+  $('push').classList.add('on'); const b = fx(`<img src="${FX.img(img, 'img/btn_push.webp')}" alt="PUSH">`, 'lbtn ' + img), ov = over('x_push'); S('pushWait');
   return new Promise(res => {
     let t = null; const done = () => { clearTimeout(t); pushDone = null; $('push').classList.remove('on'); b.remove(); if (ov) ov.remove(); res(); };
     pushDone = done; const ms = autoPush || (rushAuto && phase === 'RUSH' ? 1000 : 0); if (ms) t = setTimeout(done, ms / speed());
@@ -227,8 +227,8 @@ function draw() {
   drawCtl(!!shotDone); drawGraph();
 }
 function drawCtl(shot) {
-  const r = phase === 'RUSH', h = $('handle'); h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップで1回転、長押しで連続</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot);
-  $('aSb').hidden = $('aHit').hidden = r; $('aRush').hidden = !r; $('aRush').textContent = rushAuto ? 'LTオート停止' : 'LTオート'; $('aRush').classList.toggle('on', rushAuto);
+  const r = phase === 'RUSH', h = $('handle'); h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップ1回転・長押し連続</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot);
+  $('aSb').hidden = $('aHit').hidden = r; $('aRush').hidden = !r; $('aRush').innerHTML = rushAuto ? 'オート<br>停止' : 'LT<br>オート'; $('aRush').classList.toggle('on', rushAuto);
   $('aSb').classList.toggle('on', autoMode === 'SB'); $('aHit').classList.toggle('on', autoMode === 'HIT');
   $('aSb').disabled = $('aHit').disabled = phase !== 'NORMAL';
 }
@@ -318,7 +318,7 @@ function bind() {
   $('push').onclick = () => { if (pushDone) pushDone(); else if (ura) ura(); }; $('lcd').onclick = () => { if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
   document.onkeydown = (e) => { if (e.code !== 'Space' || e.repeat || document.querySelector('.modal.on')) return; e.preventDefault(); if (pushDone) pushDone(); else if (shotDone) shotDone(); else press(); };
   document.onkeyup = (e) => { if (e.code === 'Space') up(); };
-  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { drawSet(); drawHow(); drawArt(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('on')); $(b.dataset.open).classList.add('on'); });
+  document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { drawSet(); drawHow(); drawArt(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('on')); $(b.dataset.open).classList.add('on'); if (b.dataset.open === 'mData') drawGraph(); });      // グラフは開いてからでないと幅が分からない
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('on'));
   document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { autoPush = +b.dataset.auto; save(); drawSet(); }); document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { testSpeed = +b.dataset.sp; drawSet(); });
   document.querySelectorAll('[data-setting]').forEach(b => b.onclick = () => { if (!isIdle()) return toast('当たりが終わってから変えてください'); setMachine(b.dataset.setting); });
