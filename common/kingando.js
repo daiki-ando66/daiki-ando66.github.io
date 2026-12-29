@@ -9,6 +9,7 @@
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
+//   ka2.7：回転率をランキングの詳細に出さない。2027/1/1から、台の中心を少し下げ（rate.from）、1,000円ごとの揺れを広げる（KA.rateWobble）
 //   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
 //   ka2.4：ランキングは RUSH出玉を左に。開いた時もRUSH出玉から
 //   ka2.5：グール999の詳細で、初当たりを図柄揃いとCHARGEに分けて出す
@@ -19,7 +20,7 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.6' };
+  const KA = window.KA = { VER: 'ka2.7' };
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -28,12 +29,12 @@
   //   台の順番は、収支の線の記録（台の番号）に使っているので入れ替えない
   const LIST = [
     { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
-      units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+      units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, from: { day: '20270101', center: 14.2 }, min: 12.0, max: 24.0 } },
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
-      units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+      units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, from: { day: '20270101', center: 14.7 }, min: 12.0, max: 24.0 } },
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
     { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
-      units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, min: 23.0, max: 45.0, scale: 1.9 } },
+      units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, from: { day: '20270101', center: 27.0 }, min: 23.0, max: 45.0, scale: 1.9 } },
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
   KA.SOON = LIST.filter(m => m.soon);
@@ -180,7 +181,7 @@
       const ev = isEventDay(tmo, tda), after = st.prevEv && !ev;
       const isl = rng(hash(`isl:${mid}:${key}`))() < 0.15;
       const hk = m.units[Math.floor(rng(hash(`hk:${mid}:${key}`))() * m.units.length)];
-      const res = {};
+      const res = {}, center = m.rate.from && key >= m.rate.from.day ? m.rate.from.center : m.rate.center;     // ka2.7：from.day から中心を変える（前の日の値は変わらない）
       m.units.forEach(no => {
         const r = rng(hash(`${no}:${key}`));
         let base = st.base[no] || 0;
@@ -194,7 +195,7 @@
         if (no % 10 === tda % 10) extra += 0.8;
         if (isl) extra += 1.0;
         if (no === hk) extra += 2.0;
-        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, m.rate.center + (x + extra) * (m.rate.scale || 1)));
+        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, center + (x + extra) * (m.rate.scale || 1)));
       });
       st.prevEv = ev; st.out[key] = res;
     }
@@ -203,6 +204,14 @@
   KA.rateBase = function (no, dayKey) {
     no = +(no || KA.unit); const m = machineOfUnit(no); if (!m) return null;
     return machineRates(m.id, dayKey || jst().d)[no];
+  };
+  // ka2.7：1,000円（250玉）ごとの回り方。元の値を中心に、実機の入賞のばらつきと同じくらい（16回転で約±4）揺らす。
+  //   上下を同じ幅で切るので、平均は元の値のまま。始まる日より前は null（台は今までの揺れを使う）
+  const WOBBLE_FROM = '20270101';
+  KA.rateWobble = function (base, dayKey) {
+    if (!(base > 0) || (dayKey || jst().d) < WOBBLE_FROM) return null;
+    let g; do { g = gauss(Math.random); } while (Math.abs(g) > 2.2);
+    return base + g * 1.1 * Math.sqrt(base);
   };
 
   // =====================================================================
@@ -695,7 +704,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${chartSlot(r)}</div>`;
     return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile(gh ? '初当たり（合計）' : '初当たり', cnt(h))}${gh ? dtile('図柄揃い', zc ? cnt(zc[0]) : D) + dtile('喰種CHARGE', zc ? cnt(zc[1]) : D) : ''}
 ${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得出玉', num(r.disp).toLocaleString() + '発')}
 ${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(n6Lab(mid), num(r.n6000) + '回')}
-${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}${dtile('実測回転率', num(r.rot) ? num(r.rot).toFixed(1) + '回/1k' : D)}
+${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}
 ${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', avg ? Math.round(sp / avg).toLocaleString() + '回転' : D)}
 ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${chartSlot(r)}</div>`;
   }
