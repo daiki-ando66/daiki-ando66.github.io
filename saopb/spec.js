@@ -1,5 +1,5 @@
 // =========================================================================
-// spec.js（p0.5）: e ソードアート・オンライン ファントム・バレットの抽選だけを集めたファイル（画面には触らない）
+// spec.js（p0.6）: e ソードアート・オンライン ファントム・バレットの抽選だけを集めたファイル（画面には触らない）
 //   ・当たりを先に決め、そのあと「どう見せるか」を別に抽選する
 //   ・数値の出典：ちょんぼりすた・なな徹・1geki・パチセブン・DMMぱちタウン（2026-12-27 調査。導入 12/21 なので暫定値を含む）
 //   ・r＝信頼度（解析の値）。w＝当たりのうちその演出が出る割合（解析に無いので推定）
@@ -58,15 +58,16 @@ const SaoSpec = (() => {
   // 推定の表は、公表されているリザルトの割合（RES.YOSEN）を土台にし、合わない設定では必ず0にする。c＝{ mode, changed, phantom }
   function hintW(kind, set, c) {
     const [a, b, h, H, g2, g4, g6] = RES.YOSEN[set], hi = set >= 4, mix = (base, l) => { const t = l.reduce((x, y) => x + y, 0); return [100 - base].flatMap(r => l.map(v => v / t * r)); };
+    const Q = 0.2;                                             // おみくじとコインは出る回数が多いので、濃厚だけ2割に絞る（1日で答えが分かりすぎないように）
     switch (kind) {
       case 'result': return RES[c.mode][set];
       case 'six33': { const r = set > 1 ? 3 : 0, g = c.changed ? 25 : 0; return [100 - r - g, g, r]; }
-      case 'trophy': { const l = [set >= 2 ? 2 : 0, hi ? 1 : 0, hi ? .5 : 0, set >= 5 ? .7 : 0, set === 6 ? .7 : 0]; return [100 - l.reduce((x, y) => x + y, 0), ...l]; }
+      case 'trophy': { const l = [set >= 2 ? 1 : 0, hi ? .4 : 0, hi ? .2 : 0, set >= 5 ? .3 : 0, set === 6 ? .3 : 0]; return [100 - l.reduce((x, y) => x + y, 0), ...l]; }
       case 'first': { const l = [b * .4, a * .4, set === 4 ? 0 : 6, g2 * .8, g4, g6 * 1.5]; return [100 - l.reduce((x, y) => x + y, 0), ...l]; }
-      case 'coin': return [90, ...mix(90, [a, b, h, H, g2, g4 + g6])];
+      case 'coin': return [90, ...mix(90, [a, b, h, H, g2 * Q, (g4 + g6) * Q])];
       case 'ura': return [50, ...mix(50, [a, b, h, H + g2 + g4, g6])];
       case 'title': return set === 6 ? [88, 12] : hi ? [92, 8] : [97, 3];
-      case 'omi': { const p = c.phantom ? [20, 8] : [10, 0]; return [...mix(p[0] + p[1], [a, b, h, H / 2, H / 2, g2, g4, g6]), ...p]; }
+      case 'omi': { const p = c.phantom ? [20, 8] : [10, 0]; return [...mix(p[0] + p[1], [a, b, h, H / 2, H / 2, g2 * Q, g4 * Q, g6 * Q]), ...p]; }
       case 'win': { const l = c.phantom ? [20, 6, hi ? 4 : 2] : [40 / 3, 0, 0]; return [100 - l[0] - l[1] - l[2], ...l]; }   // 刺青は、出た時のPHANTOM滞在が50%になる割合
     }
   }
