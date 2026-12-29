@@ -51,6 +51,15 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
 #rBox #coins{grid-column:1/3;height:16px;line-height:0;display:flex;gap:4px}#coins i{width:14px;height:14px;border-radius:50%;border:1px solid #fff}
 .banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
 li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
+/* 部品の画像 */
+.ph.on{background:none;border:0;text-shadow:0 0 6px #000,0 0 3px #000}
+.plate{position:relative;display:inline-block;height:100%;line-height:0}.plate>img{height:100%!important;width:auto;display:block}.plate>span{position:absolute;transform:translate(-50%,-50%);display:flex}.plate>span img{height:100%!important;width:auto}
+#rLeft .plate{height:52px;vertical-align:middle}.fx.rem{position:absolute;left:0;right:0;top:38%;height:16%;text-align:center}
+#hold .tray{position:absolute;left:50%;top:50%;width:190%;max-width:none;transform:translate(-50%,-30%)}#hold img:last-child{position:relative}
+.i-tag #rMode{justify-self:start;background:url(img/ui_stage_tag.webp) center/100% 100% no-repeat;padding:4px 22px;color:#fff;text-shadow:0 0 4px #000,0 0 2px #000}
+#coins i.ic{width:16px;height:16px;border:0;border-radius:50%;box-shadow:0 0 0 2px var(--c)}#coins i.ic img{width:100%;height:100%;object-fit:contain;display:block}#coins i.ten{width:auto;border-radius:0;box-shadow:none}#coins i.ten img{width:auto}
+.meter{position:absolute;left:14%;width:72%;top:34%;line-height:0}.meter>img{width:100%;display:block}.meter>.g{position:absolute}
+.fx.tx{position:absolute;left:4%;right:4%;top:22%;height:44%;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row img{max-width:25%}.tx.col img{max-height:50%}
 #toast{position:fixed;left:50%;bottom:170px;transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
 #tTag{display:none;color:#ff8f85}.testing #tTag{display:inline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
@@ -88,6 +97,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.8"></script><script src="art.js?v=p0.8"></script><script src="studio.js?v=p0.8"></script><script src="sound.js?v=p0.8"></script><script src="fx.js?v=p0.8"></script><script src="game.js?v=p0.8"></script>
+<script src="spec.js?v=p0.9"></script><script src="art.js?v=p0.9"></script><script src="studio.js?v=p0.9"></script><script src="sound.js?v=p0.9"></script><script src="fx.js?v=p0.9"></script><script src="game.js?v=p0.9"></script>
 </body>
 </html>
