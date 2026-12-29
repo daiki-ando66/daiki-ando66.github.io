@@ -105,8 +105,13 @@ button{font-family:inherit;cursor:pointer}
 .fr .v.big{color:#c8102e}.fr .v.h{color:#8a5a5a;font-weight:700;font-family:inherit;font-size:12px}
 .fempty{font-size:12px;color:#8a5a5a;padding:10px 0 6px;border-top:1px solid #f1e4e4}
 .fmore{display:block;width:100%;background:none;border:0;border-top:1px solid #f1e4e4;color:#c8102e;font-weight:700;font-size:13px;padding:8px 0 2px}
-/* hall1.6：名前を変える */
-.myname{display:flex;align-items:center;gap:8px;margin:10px 12px 0;font-size:13px;color:#f3dcdc}.myname span{opacity:.75;font-size:12px}.myname b{font-weight:900;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.myname button{margin-left:auto;background:#fff;color:#c8102e;border:0;border-radius:999px;font-size:12px;font-weight:700;padding:6px 14px}
+/* hall1.7：右上の設定（名前・テストモード） */
+.gear{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:44px;height:44px;border-radius:50%;border:1px solid #ffffff59;background:#1a0306b3;color:#fff;display:flex;align-items:center;justify-content:center}
+.set h4{font-size:20px;font-weight:900;margin-bottom:4px}.set section{border-top:1px solid #eadede;padding:14px 0}.set h4+section{border-top:0}
+.set .h{font-size:13px;color:#6a4a4a;margin-bottom:6px}.set .ln{display:flex;align-items:center;gap:10px}.set .ln b{flex:1;min-width:0;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.set .ln input{flex:1;min-width:0;height:46px;padding:0 12px;border:1px solid #c9b3b3;border-radius:10px;font-size:16px}
+.set .sb{min-height:44px;border:1px solid #c8102e;background:#fff;color:#c8102e;border-radius:10px;font-weight:900;font-size:14px;padding:0 16px}
+.set .tl{display:block;width:100%;text-align:left;border:1px solid #c9b3b3;background:#fff;color:#2a0a0a;border-radius:10px;padding:11px 14px;margin-top:8px}.set .tl b{display:block;font-size:16px}.set .tl span{display:block;font-size:13px;color:#6a4a4a;margin-top:2px}
 /* hall1.1：はじめての名前の登録 */
 .welcome{position:fixed;inset:0;z-index:90;background:#1a0306 url(assets/interior.webp) center 30%/cover;display:flex;align-items:center;justify-content:center;padding:20px}
 .welcome:before{content:"";position:absolute;inset:0;background:#1a0306cc}
@@ -195,12 +200,12 @@ function home() {
     return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
   }).join('')}</div></div>`).join('');
   const soon = (KA.SOON || []).map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b><small>準備中</small></div><div class="row">${m.units.map(no => `<div class="unit soon"><img src="${m.img.slice(1)}" alt="" loading="lazy"><div class="plate">準備中</div><div class="no">${no}</div></div>`).join('')}</div></div>`).join('');
-  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><div class="led"><span>${esc(ledText())}</span></div></div>
+  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><button class="gear" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button><div class="led"><span>${esc(ledText())}</span></div></div>
 <div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 <div id="cap" style="margin:8px 12px 0"></div>
 <div id="race" class="${RACE ? '' : 'hidden'}">${raceHtml()}</div>
 ${adv}
-${nm ? `<div class="myname"><span>名前</span><b>${esc(nm)}</b><button id="nameEdit">変える</button></div>` : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
+${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
 ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
 ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
   bindFeed(); KA.mountCap($('#cap')); $('#race').onclick = () => KA.onCapRank();
@@ -214,7 +219,7 @@ ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="heig
     if (!r.ok) { KA.toast(r.msg); render(); return; }
     counter({ title: '精算', main: `+${r.yen.toLocaleString()}円`, sub: `${r.balls.toLocaleString()}発 → ${r.yen.toLocaleString()}円`, body: `<h3>精算しました</h3><div class="ka-big ka-pos">${r.yen.toLocaleString()}円</div><table class="ka-tbl"><tr><td>精算した玉</td><td class="r">${r.balls.toLocaleString()}発</td></tr><tr><td>今日の収支</td><td class="r">${yen(KA.wallet.profit())}</td></tr></table><div class="ka-note">精算しても、今日の収支はそのまま続きます。</div>` });
   };
-  const ne = $('#nameEdit'); if (ne) ne.onclick = () => welcome(true);
+  $('#gear').onclick = settings;
   const ni = $('#nameIn'); if (ni) $('#nameOk').onclick = () => { const v = ni.value.trim(); if (!v) { KA.toast('名前を入れてください'); return; } KA.setName(v); syncRezeroName(v); KA.pushLife(true); render(); };
 }
 function syncRezeroName(v) {     // リゼロの記録にも同じ名前を入れておく（ランキングの名前をそろえる）
@@ -292,6 +297,29 @@ function raceHtml() { return `<h3>みんなのレース <small>バーは打っ�
 async function loadRace() { const h = await KA.raceTop(5); if (h === RACE) return; RACE = h; const el = $('#race'); if (el) { el.innerHTML = raceHtml(); el.classList.toggle('hidden', !RACE); } }
 KA.onCapPick = () => challenge();
 KA.onCapRank = () => { TAB = 'rank'; paintTabs(); rankPage('cap'); window.scrollTo(0, 0); };
+// ---- hall1.7：設定（右上の歯車）。名前・テストモード ----
+//   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる。開店したら DEV から消して kingando.js の台の一覧へ
+const DEV = [
+  { title: 'ファントム・バレット', note: '試作 p0.4', path: '/saopb/' },
+];
+function settings() {
+  const el = document.createElement('div'); document.body.appendChild(el);
+  const close = () => el.remove(), open = () => { try { return sessionStorage.getItem('ka:test') === '1'; } catch (e) { return false; } };
+  const draw = () => {
+    const nm = KA.player.name;
+    const test = KA.trying ? `<div class="h">今はお試し中です。記録は本物とは別です。</div><button class="sb" data-s="end" style="width:100%">お試しをやめる</button>`
+      : !open() ? '<div class="ln"><input id="sPw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button class="sb" data-s="pw">開く</button></div>'
+      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1日5万発勝負</b><span>1月1日の状態で試す（記録は本物とは別）</span></button>${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
+    el.innerHTML = `<div class="dim"></div><div class="sheet set" style="max-height:85vh;overflow-y:auto"><button class="close" aria-label="閉じる">×</button><h4>設定</h4><section><div class="h">名前（ホールと全部の台で共通）</div><div class="ln"><b>${esc(nm || '未登録')}</b><button class="sb" data-s="name">${nm ? '変える' : '決める'}</button></div></section><section><h4 style="font-size:16px;margin-bottom:8px">テストモード</h4>${test}</section></div>`;
+    el.querySelector('.dim').onclick = close; el.querySelector('.close').onclick = close;
+    const on = (k, f) => { const b = el.querySelector(`[data-s=${k}]`); if (b) b.onclick = f; };
+    on('name', () => { close(); welcome(true); }); on('end', () => KA.tryEnd());
+    const pw = el.querySelector('#sPw'), go = () => { if (pw.value === '0218') { try { sessionStorage.setItem('ka:test', '1'); } catch (e) {} draw(); } else { pw.value = ''; KA.toast('パスワードが違います'); } };
+    on('pw', go); if (pw) pw.onkeydown = (e) => { if (e.key === 'Enter') go(); };
+    el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.href = b.dataset.go; });
+  };
+  draw();
+}
 function detail(no) {
   const m = KA.machineOfUnit(no), t = U[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 }, y = UY[no] || { h: 0, r: 0, s: 0 };
   const d = document.createElement('div');
