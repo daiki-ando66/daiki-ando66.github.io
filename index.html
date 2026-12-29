@@ -320,6 +320,7 @@ function settings() {
   };
   draw();
 }
+if (!KA.trying && new URLSearchParams(location.search).get('try') === '1') { try { history.replaceState(null, '', '/'); } catch (e) {} setTimeout(settings, 0); }     // 鍵を開けずにお試しのリンクを開いた時は、設定（パスワード）を出す
 function detail(no) {
   const m = KA.machineOfUnit(no), t = U[no] || { h: 0, r: 0, s: 0, m: 0, n: 0 }, y = UY[no] || { h: 0, r: 0, s: 0 };
   const d = document.createElement('div');

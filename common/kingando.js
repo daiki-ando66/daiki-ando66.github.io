@@ -21,12 +21,12 @@
   'use strict';
   if (window.KA) return;
   // =====================================================================
-  // 0. お試し（/?try=1 で始まり、同じタブの間だけ続く）：1月1日の勝負を先に試す
+  // 0. お試し（設定 → テストモードのパスワードのあと、/?try=1 で始まる。同じタブの間だけ続く）：1月1日の勝負を先に試す
   //   記録（localStorage・indexedDB）は別の名前にし、Firebase へは一切つながず、この端末の中だけの見本で動かす
   // =====================================================================
   const TRY = (() => {
     let on = false, start = false;
-    try { start = new URLSearchParams(location.search).get('try') === '1'; if (start) sessionStorage.setItem('ka:try', '1'); on = sessionStorage.getItem('ka:try') === '1'; } catch (e) { return false; }
+    try { start = new URLSearchParams(location.search).get('try') === '1' && sessionStorage.getItem('ka:test') === '1'; if (start) sessionStorage.setItem('ka:try', '1'); on = sessionStorage.getItem('ka:try') === '1'; } catch (e) { return false; }
     if (!on) return false;
     const real = window.localStorage, P = 'try:', ks = () => Object.keys(real).filter(k => k.indexOf(P) === 0), wipe = () => ks().forEach(k => real.removeItem(k));
     const box = { getItem: k => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, v), removeItem: k => real.removeItem(P + k), clear: wipe, key: i => { const k = ks()[i]; return k ? k.slice(P.length) : null; }, get length() { return ks().length; } };
