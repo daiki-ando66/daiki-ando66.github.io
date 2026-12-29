@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-<meta name="app-version" content="g3.8">
+<meta name="app-version" content="g3.9">
 <meta name="theme-color" content="#0b0610">
 <title>グール999（シミュレーター）</title>
 <meta name="claude:search" content="パチンコ台「グール999」のシミュレーター。長押しハンドルで打ち、液晶の演出や金木の役物の落下を見ながら、ジャッジメントやRUSHを遊べる。黄緑の筐体の枠と赤黒の液晶の、縦長のパチンコ画面。">
@@ -163,7 +163,7 @@
   @keyframes lbP { from { filter:brightness(1); } to { filter:brightness(1.35); } }
   /* 暗転（一瞬） */
   .fx.blk { inset:0; background:#000; z-index:40; }
-  .fx.veil { inset:0; background:radial-gradient(ellipse at 50% 60%,#1a0626,#000 75%); z-index:40; animation:veil 1.2s ease-in-out both; pointer-events:none; } @keyframes veil { 0%, 12% { opacity:1; } 100% { opacity:0; } }
+  .fx.veil { inset:0; background:url(img/bg_genko.webp) center/cover; z-index:40; animation:veil .9s ease-in-out both; pointer-events:none; } @keyframes veil { 0%, 12% { opacity:1; } 100% { opacity:0; } }
   /* 鎖を重ねる */
   .fx.chain { inset:0; background:url(img/fx_chain.webp) center/cover; animation:chainIn .3s ease-out both; }
   .fx.chainBrk { inset:0; overflow:hidden; pointer-events:none; } .fx.chainBrk i { position:absolute; inset:0; background:url(img/fx_chain.webp) center/cover; animation:chainOut 1.05s linear both; }
@@ -358,6 +358,8 @@
   @keyframes pushPulse { 50% { transform:scale(1.08); filter:brightness(1.35) drop-shadow(0 0 16px #33e1ff); } }
   #btnWrap.vcon { filter:none; animation:vconC 1s linear infinite; }
   @keyframes vconC { 0% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(0deg); } 100% { filter:drop-shadow(0 0 14px #ff4f6e) hue-rotate(360deg); } }
+  html, body { overscroll-behavior-y:none; }      /* 下に引いてもページを更新させない（演出の途中で消えないように） */
+  body.leverOn .cabOut { touch-action:none; cursor:grab; }      /* レバーの場面：筐体のどこからでも下に引ける */
   #lever { --dy:0px; position:relative; width:44px; height:82px; touch-action:none; cursor:grab; filter:grayscale(.75) brightness(.45); transition:filter .2s; }
   #lever img { width:100%; height:100%; object-fit:contain; display:block; pointer-events:none; transform:translateY(var(--dy)) scaleY(calc(1 - var(--dy) / 400)); transform-origin:50% 100%; transition:transform .18s cubic-bezier(.3,1.6,.5,1); }
   #lever.hold img { transition:none; }
@@ -644,14 +646,14 @@
 
 <script src="/common/kingando.js?v=18"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
-<script src="spec.js?v=g3.8"></script>
-<script src="studio.js?v=g3.8"></script>
-<script src="sound.js?v=g3.8"></script>
-<script src="gsound.js?v=g3.8"></script>
-<script src="fx.js?v=g3.8"></script>
-<script src="yaku.js?v=g3.8"></script>
-<script src="records.js?v=g3.8"></script>
-<script src="game.js?v=g3.8"></script>
-<script src="hall-link.js?v=g3.8"></script>
+<script src="spec.js?v=g3.9"></script>
+<script src="studio.js?v=g3.9"></script>
+<script src="sound.js?v=g3.9"></script>
+<script src="gsound.js?v=g3.9"></script>
+<script src="fx.js?v=g3.9"></script>
+<script src="yaku.js?v=g3.9"></script>
+<script src="records.js?v=g3.9"></script>
+<script src="game.js?v=g3.9"></script>
+<script src="hall-link.js?v=g3.9"></script>
 </body>
 </html>
