@@ -62,7 +62,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.8' };
+  const KA = window.KA = { VER: 'ka2.9' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -184,9 +184,11 @@
   function capSave() { const ks = Object.keys(CD).sort(); ks.slice(0, Math.max(0, ks.length - 70)).forEach(k => delete CD[k]); capDirty = false; lsSet('dayan:cap', CD); }
   const capOn = (day) => day >= CAP_FROM;
   function capLive(w) { const d = capAll()[w.day]; if (d && !d.f && d.u > 0) { const p = KA.wallet.profit(w) - num(d.b); if (p !== d.p) { d.p = p; capDirty = true; } } if (capDirty) capSave(); if (rtDirty) { rtDirty = false; lsSet('dayan:rot', RT); } capBar(); }
+  let cbQ = false;
+  const capBarSoon = () => { if (cbQ) return; cbQ = true; requestAnimationFrame(() => { cbQ = false; capBar(); }); };      // まとめて何回転しても、描くのは1コマに1回
   KA.daySpend = function (cost, balls, investTotal) {
     if (isTest() || !KA.unit || !mine() || !(cost > 0)) return;
-    const x = rotUnit(); x.n++; x.b += cost; rtDirty = true;
+    const x = rotUnit(); x.n++; x.b += cost; rtDirty = true; capBarSoon();
     if (!capOn(W.day)) return;
     const a = capAll(); let d = a[W.day];
     if (d && d.f) return;
@@ -215,13 +217,33 @@
     const i = rows.findIndex(r => r._id === KA.player.pid); return i < 0 ? null : { i: i + 1, n: rows.length };
   }
   // 台の画面の細い帯（数字のパネルの上。3台とも #statDash がある）
-  let capBarSig = '';
+  //   1回転ごとに、残り玉・ゲージ・回転率を本当の値まで滑らかに動かす（変わっている間だけ動き、止まれば何もしない）
+  const CB = { on: false, el: null, mode: '', left: 0, r: null, fl: 0, fr: null, tl: 0, tr: null, t0: 0, ms: 0 };
+  const cbTxt = (el, t) => { if (el && el.textContent !== t) el.textContent = t; };
   function capBar() {
     if (!KA.unit || isTest()) return;
     let el = document.getElementById('kaCapBar');
     if (!el) { const s = document.getElementById('statSlot') || document.getElementById('statDash'); if (!s) return; injectCSS(); el = document.createElement('div'); el.id = 'kaCapBar'; s.parentNode.insertBefore(el, s); }
-    const c = KA.cap(), r = KA.unitRate(), sig = `${c.on}:${c.left}:${c.fin}:${c.profit}:${r}`; if (sig === capBarSig) return; capBarSig = sig;
-    el.innerHTML = `${!c.on ? '' : c.fin ? `<span>勝負終了 ${yen(c.profit)}</span>` : `<span>残り ${c.left.toLocaleString()}発</span><i><u style="width:${(c.left / CAP * 100).toFixed(1)}%"></u></i>`}<b>回転率 ${r ? r.toFixed(1) : '−'}</b>`;
+    const c = KA.cap(), r = KA.unitRate(), mode = !c.on ? 'off' : c.fin ? 'fin' + c.profit : 'live';
+    if (el !== CB.el || mode !== CB.mode) {      // 形が変わる時だけ作り直し、その時はすぐ今の値にする
+      CB.el = el; CB.mode = mode; CB.left = CB.tl = c.left; CB.r = CB.tr = r; CB.ms = 0;
+      el.innerHTML = (mode === 'live' ? '<span></span><i><u></u></i>' : mode === 'off' ? '' : `<span>勝負終了 ${yen(c.profit)}</span>`) + '<b></b>';
+      capBarPaint();
+    } else if (c.left !== CB.tl || r !== CB.tr) {
+      CB.fl = CB.left; CB.fr = CB.r == null ? r : CB.r; CB.tl = c.left; CB.tr = r; CB.t0 = performance.now(); CB.ms = Math.min(1200, Math.max(250, Math.abs(CB.tl - CB.left) * .6));
+      if (!CB.on) { CB.on = true; requestAnimationFrame(capBarStep); }
+    }
+  }
+  function capBarStep(now) {
+    const k = CB.ms ? Math.min(1, Math.max(0, (now - CB.t0) / CB.ms)) : 1;
+    CB.left = CB.fl + (CB.tl - CB.fl) * k; CB.r = CB.tr == null ? null : CB.fr + (CB.tr - CB.fr) * k;
+    if (k >= 1 || !CB.ms) { CB.left = CB.tl; CB.r = CB.tr; }
+    CB.on = k < 1; capBarPaint(); if (CB.on) requestAnimationFrame(capBarStep);
+  }
+  function capBarPaint() {
+    const el = CB.el, u = el.querySelector('u');
+    if (u) { cbTxt(el.querySelector('span'), `残り ${Math.round(CB.left).toLocaleString()}発`); u.style.width = (CB.left / CAP * 100).toFixed(2) + '%'; }
+    cbTxt(el.querySelector('b'), `回転率 ${CB.r ? CB.r.toFixed(1) : '−'}`);
   }
   // 座っている台の、今日の実測回転率（1,000円＝250発あたり。自分が打った分だけ。1,000円分打つまでは出さない）
   //   dayan:rot = { day, u: { 台番号: { n:回転, b:使った玉 } } }
