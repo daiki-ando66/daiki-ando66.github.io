@@ -8,8 +8,9 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.10';
+const APP_VERSION = 'g3.11';
 const CHANGELOG = [
+  { v: 'g3.11', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
   { v: 'g3.10', d: '2026-12-30', items: ['回転率の表示をなくしました。どの台が回るかは、打って探してください'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -285,6 +286,7 @@ function pay(disp) {
   graphPoint(true);
 }
 function spend(cost) {
+  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 5万発勝負（玉を減らす前に）
   costAcc += cost; cost = Math.floor(costAcc); costAcc -= cost;
   while (G.balls < cost) { G.invest += 500; G.balls += 125; R.add('invest', 500); }
   G.balls -= cost; G.used += cost; R.add('used', cost);
