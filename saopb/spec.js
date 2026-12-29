@@ -1,5 +1,5 @@
 // =========================================================================
-// spec.js（p0.2）: e ソードアート・オンライン ファントム・バレットの抽選だけを集めたファイル（画面には触らない）
+// spec.js（p0.6）: e ソードアート・オンライン ファントム・バレットの抽選だけを集めたファイル（画面には触らない）
 //   ・当たりを先に決め、そのあと「どう見せるか」を別に抽選する
 //   ・数値の出典：ちょんぼりすた・なな徹・1geki・パチセブン・DMMぱちタウン（2026-12-27 調査。導入 12/21 なので暫定値を含む）
 //   ・r＝信頼度（解析の値）。w＝当たりのうちその演出が出る割合（解析に無いので推定）
@@ -10,12 +10,14 @@
 const SaoSpec = (() => {
   // 設定ごとの値。big＝1500個（EPILOGUE BONUS）、mid＝450個、lt＝300個でLT突入。残りは300個でLT非突入
   const SETTINGS = {
-    1: { p: 1 / 229.9, big: 0.010, mid: 0.090, lt: 0.400, out: 97.5 },
-    2: { p: 1 / 225.2, big: 0.015, mid: 0.100, lt: 0.393, out: 100.1 },
-    4: { p: 1 / 219.1, big: 0.020, mid: 0.120, lt: 0.382, out: 107.2 },
-    5: { p: 1 / 208.0, big: 0.030, mid: 0.150, lt: 0.364, out: 114.9 },
-    6: { p: 1 / 189.8, big: 0.050, mid: 0.185, lt: 0.340, out: 133.3 }
+    1: { p: 1 / 229.9, big: 0.010, mid: 0.090, lt: 0.400, out: 97.5, border: 18.4 },
+    2: { p: 1 / 225.2, big: 0.015, mid: 0.100, lt: 0.393, out: 100.1, border: 17.6 },
+    4: { p: 1 / 219.1, big: 0.020, mid: 0.120, lt: 0.382, out: 107.2, border: 16.5 },
+    5: { p: 1 / 208.0, big: 0.030, mid: 0.150, lt: 0.364, out: 114.9, border: 14.8 },
+    6: { p: 1 / 189.8, big: 0.050, mid: 0.185, lt: 0.340, out: 133.3, border: 12.5 }
   };
+  // FINALS の1・2発目は「約1/1.9」と書かれるが、1/1.9 だと継続は81.3%。公表の80.2%になる 1/1.951 を使う（ボーダーも全設定で解析と合う）
+  const F12 = 1 - Math.sqrt((1 - 0.802) / (1 - 1 / 6));
   const SPEC = {
     PAY: { BIG: 1500, MID: 450, SMALL: 300 },
     NET: 14 / 15,                       // 払い出し1500・450・300 → 実獲得1400・420・280
@@ -28,11 +30,47 @@ const SaoSpec = (() => {
     MODES: {
       YOSEN:  { hit: [1 / 2.5, 1 / 2.5, 1 / 6], tbl: [[0.30, 1500, 'KIRITO'], [0.30, 1500, 'YOSEN'], [0.40, 300, 'YOSEN']] },
       KIRITO: { hit: null, tbl: [[0.60, 1500, 'KIRITO'], [0.01, 300, 'KIRITO'], [0.39, 300, 'FINALS']] },
-      FINALS: { hit: [1 / 1.9, 1 / 1.9, 1 / 6], tbl: [[0.30, 1500, 'DEATH'], [0.30, 1500, 'FINALS'], [0.40, 300, 'FINALS']] },
+      FINALS: { hit: [F12, F12, 1 / 6], tbl: [[0.30, 1500, 'DEATH'], [0.30, 1500, 'FINALS'], [0.40, 300, 'FINALS']] },
       DEATH:  { hit: null, tbl: [[0.10, 1500, 'END'], [0.50, 1500, 'DEATH'], [0.01, 300, 'DEATH'], [0.39, 300, 'FINALS']] },
       END:    { hit: null, tbl: [[0.60, 1500, 'END'], [0.01, 300, 'END'], [0.39, 300, 'DEATH']] }
     }
   };
+
+  // ---- 設定示唆・モード示唆。src：'解析'＝設定ごとの出現率が公表されている、'推定'＝意味だけが公表で、割合はこちらで決めた ----
+  //   k＝意味（five＝設定5寄り、even＝偶数寄り、hi＝高設定寄り・弱、HI＝高設定寄り・強、g2＝2以上、g4＝4以上、g5＝5以上、six＝6、n4＝4ではない）
+  const MEAN = { base: '基本', five: '設定5の示唆（弱）', even: '偶数設定の示唆（弱）', hi: '高設定の示唆（弱）', HI: '高設定の示唆（強）', g2: '設定2以上 濃厚', g4: '設定4以上 濃厚', g5: '設定5以上 濃厚', six: '設定6 濃厚', n4: '設定4ではない 濃厚', ph: 'PHANTOMモードの示唆', PH: 'PHANTOMモード 濃厚', PHI: 'PHANTOMモード 濃厚＋高設定の示唆', ch: '設定変更 濃厚' };
+  // 並び：シノン＆キリト①・②・シノン・詩乃・休息・明日奈・夏祭り（%）
+  const RES = {
+    YOSEN:  { 1: [40, 40, 15, 5, 0, 0, 0], 2: [30, 45, 15, 5, 5, 0, 0], 4: [25, 37, 20, 10, 5, 3, 0], 5: [37, 25, 20, 10, 5, 3, 0], 6: [24, 36, 20, 10, 5, 3, 2] },
+    FINALS: { 1: [40, 40, 15, 5, 0, 0, 0], 2: [29, 44, 15, 5, 7, 0, 0], 4: [23, 35, 20, 10, 7, 5, 0], 5: [35, 23, 20, 10, 7, 5, 0], 6: [22, 33, 20, 10, 7, 5, 3] }
+  };
+  const HINT = {
+    result: { name: 'LT終了のリザルト', src: '解析', list: [['シノン＆キリト①', 'five'], ['シノン＆キリト②', 'even'], ['シノン', 'hi'], ['詩乃', 'HI'], ['休息', 'g2'], ['明日奈', 'g4'], ['夏祭り', 'six']] },
+    six33:  { name: '朝イチ33回転目のCHECK-SIXランプ', src: '解析', list: [['白', 'base', '#e8edf2'], ['緑', 'ch', '#39d98a'], ['赤', 'g2', '#ff3b3b']] },
+    trophy: { name: 'トロフィー（リザルトとLTなしの当たりのあと）', src: '推定', list: [['なし', 'base'], ['銅', 'g2', '#c9804a'], ['銀', 'g4', '#cfd6dd'], ['金', 'g4', '#ffd257'], ['ゼブラ', 'g5', '#ffffff'], ['レインボー', 'six', 'rb']] },
+    first:  { name: '初回BONUSの履歴キャラ', src: '推定', list: [['なし', 'base'], ['シノン', 'even'], ['キリト', 'five'], ['デス・ガン', 'n4'], ['和人', 'g2'], ['詩乃', 'g4'], ['明日奈', 'six']] },
+    coin:   { name: 'LT中のコイン（500個ごと）', src: '推定', list: [['白', 'base', '#e8edf2'], ['青', 'five', '#4aa3ff'], ['緑', 'even', '#39d98a'], ['紫', 'hi', '#b46bff'], ['赤', 'HI', '#ff3b3b'], ['黒', 'g2', '#000000'], ['金', 'g4', '#ffd257']] },
+    ura:    { name: '裏ボタンのCHECK-SIXランプ', src: '推定', list: [['青', 'base', '#4aa3ff'], ['黄', 'five', '#ffe14a'], ['緑', 'even', '#39d98a'], ['紫', 'hi', '#b46bff'], ['赤', 'HI', '#ff3b3b'], ['虹', 'six', 'rb']] },
+    title:  { name: 'BoB予選のタイトル', src: '推定', list: [['通常', 'base'], ['赤', 'HI', '#ff3b3b']] },
+    omi:    { name: 'おみくじ（約2,500発ごと）', src: '推定', list: [['キリト', 'five'], ['シノン', 'even'], ['和人', 'hi'], ['詩乃', 'HI'], ['明日奈', 'HI'], ['和人＆明日奈', 'g2'], ['キリトの仲間', 'g4'], ['ユイ＆アスナ', 'six'], ['シノン＆キリト', 'ph'], ['デス・ガン', 'PH']] },
+    win:    { name: '小ウィンドウ（LTなしの当たりのあと）', src: '推定', list: [['詩乃の机', 'base'], ['デス・ガンの刺青', 'ph'], ['SBCグロッケン', 'PH'], ['アインクラッド', 'PHI']] }
+  };
+  // 推定の表は、公表されているリザルトの割合（RES.YOSEN）を土台にし、合わない設定では必ず0にする。c＝{ mode, changed, phantom }
+  function hintW(kind, set, c) {
+    const [a, b, h, H, g2, g4, g6] = RES.YOSEN[set], hi = set >= 4, mix = (base, l) => { const t = l.reduce((x, y) => x + y, 0); return [100 - base].flatMap(r => l.map(v => v / t * r)); };
+    const Q = 0.2;                                             // おみくじとコインは出る回数が多いので、濃厚だけ2割に絞る（1日で答えが分かりすぎないように）
+    switch (kind) {
+      case 'result': return RES[c.mode][set];
+      case 'six33': { const r = set > 1 ? 3 : 0, g = c.changed ? 25 : 0; return [100 - r - g, g, r]; }
+      case 'trophy': { const l = [set >= 2 ? 1 : 0, hi ? .4 : 0, hi ? .2 : 0, set >= 5 ? .3 : 0, set === 6 ? .3 : 0]; return [100 - l.reduce((x, y) => x + y, 0), ...l]; }
+      case 'first': { const l = [b * .4, a * .4, set === 4 ? 0 : 6, g2 * .8, g4, g6 * 1.5]; return [100 - l.reduce((x, y) => x + y, 0), ...l]; }
+      case 'coin': return [90, ...mix(90, [a, b, h, H, g2 * Q, (g4 + g6) * Q])];
+      case 'ura': return [50, ...mix(50, [a, b, h, H + g2 + g4, g6])];
+      case 'title': return set === 6 ? [88, 12] : hi ? [92, 8] : [97, 3];
+      case 'omi': { const p = c.phantom ? [20, 8] : [10, 0]; return [...mix(p[0] + p[1], [a, b, h, H / 2, H / 2, g2 * Q, g4 * Q, g6 * Q]), ...p]; }
+      case 'win': { const l = c.phantom ? [20, 6, hi ? 4 : 2] : [40 / 3, 0, 0]; return [100 - l[0] - l[1] - l[2], ...l]; }   // 刺青は、出た時のPHANTOM滞在が50%になる割合
+    }
+  }
 
   // ---- 演出の表（only:'lt'＝LTに入る当たりだけで出る） ----
   const HOLD = [
@@ -122,6 +160,7 @@ const SaoSpec = (() => {
       }
       return s;
     }
+    const hint = (kind, rnd, c) => { const w = hintW(kind, +setting, c || {}); let r = rnd() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) { r -= w[i]; if (r < 0) return i; } return 0; };
     const drawPhantom = (rnd, afterLT) => rnd() < (afterLT ? SPEC.PHANTOM_END : SPEC.PHANTOM_NG);
     // 右打ち中の1発。n＝何発目か（0〜2）。戻り値 { hit, pay, next }
     function drawBullet(rnd, mode, n, force) {
@@ -140,8 +179,8 @@ const SaoSpec = (() => {
     const ph = ltRate * SPEC.PHANTOM_END + (1 - ltRate) * SPEC.PHANTOM_NG;
     const perHit = S.big * (1500 + V.KIRITO) + S.mid * (450 + (1 - ph) * V.YOSEN + ph * V.FINALS) + S.lt * (300 + V.YOSEN) + (1 - ltRate) * 300;
     const THEORY = { P: S.p, LT: ltRate, KEEP_YOSEN: keep('YOSEN'), KEEP_FINALS: keep('FINALS'), VALUE: V, PHANTOM: ph, PER_HIT: perHit, BORDER: SPEC.BALLS_PER_1K / (S.p * perHit * SPEC.NET) };
-    return { setting: +setting, S, miss, THEORY, drawNormal, drawPhantom, drawBullet };
+    return { setting: +setting, S, miss, THEORY, drawNormal, drawPhantom, drawBullet, hint };
   }
-  return { SPEC, SETTINGS, HOLD, LAMP, YOKOKU, REACH, ALL, make };
+  return { SPEC, SETTINGS, HINT, MEAN, hintW, HOLD, LAMP, YOKOKU, REACH, ALL, make };
 })();
 if (typeof module !== 'undefined') module.exports = SaoSpec;

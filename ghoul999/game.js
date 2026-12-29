@@ -8,8 +8,10 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.12';
+const APP_VERSION = 'g3.13';
 const CHANGELOG = [
+  { v: 'g3.11', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
+  { v: 'g3.10', d: '2026-12-30', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
 const SPEC = GSpec.SPEC, TH = GSpec.THEORY, ALL = GSpec.ALL;
@@ -38,9 +40,10 @@ function gauss() { let u = rnd(); if (u < 1e-12) u = 1e-12; return Math.sqrt(-2 
 function newDayRate() {
   rateBase = SPEC.BORDER + 1;
   try { const hb = window.KA && KA.unit ? KA.rateBase() : null; if (hb != null && Number.isFinite(+hb)) rateBase = Math.min(RATE_MAX, Math.max(RATE_MIN, +hb)); } catch (e) {}
-  rateNow = rateBase;
+  rateNow = rateBase; const w = hallWobble(); if (w != null) rateNow = w;     // 最初の1,000円から揺らす（元の値がそのまま見えないように）
 }
-function wobble() { rateNow = Math.min(RATE_MAX, Math.max(RATE_MIN, rateBase + gauss() * 1.2)); }
+function hallWobble() { try { return window.KA && KA.unit && KA.rateWobble ? KA.rateWobble(rateBase) : null; } catch (e) { return null; } }     // g3.10：2027/1/1から、揺れは共通部品で決める
+function wobble() { const w = hallWobble(); rateNow = w != null ? w : Math.min(RATE_MAX, Math.max(RATE_MIN, rateBase + gauss() * 1.2)); }
 
 // ---- 時間（速度・早送り・ボタン待ち） ----
 let testSpeed = 1;                              // 早送りはテストモードの時だけ
@@ -283,6 +286,7 @@ function pay(disp) {
   graphPoint(true);
 }
 function spend(cost) {
+  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 5万発勝負（玉を減らす前に）
   costAcc += cost; cost = Math.floor(costAcc); costAcc -= cost;
   while (G.balls < cost) { G.invest += 500; G.balls += 125; R.add('invest', 500); }
   G.balls -= cost; G.used += cost; R.add('used', cost);
@@ -1336,8 +1340,8 @@ function paneData() {
 ${dcard('図柄揃い', cnt(b.z), 'c-gold')}${dcard('喰種CHARGE', cnt(b.n - b.z))}
 ${dcard('RUSH突入（突入率）', `${fmt(b.rushes)}回 (${b.n ? pct(b.rushes / b.n) : '-'})`, 'c-pink')}${dcard('先バレ勝率（手の落下）', `${fmt(b.sbw)}/${fmt(b.sb)} (${b.sb ? pct(b.sbw / b.sb) : '-'})`, 'c-gold')}
 ${dcard('最大連チャン', b.mc ? fmt(b.mc) + '連' : '-', 'c-vio')}${dcard('最大一撃（払出）', fmt(b.top || 0) + '個', 'c-gold')}
-${dcard('今のハマり', fmt(G.cur) + '回転')}${dcard('実測回転率', b.used >= SPEC.BALLS_PER_1K ? (b.spins / (b.used / SPEC.BALLS_PER_1K)).toFixed(1) + '回/1k' : '-', 'c-cyan')}
-${dcard('総投資', fmt(b.invest) + '円', 'neg')}${dcard('差玉', (diff > 0 ? '+' : '') + fmt(diff) + '発', sign(diff))}
+${dcard('今のハマり', fmt(G.cur) + '回転')}${dcard('総投資', fmt(b.invest) + '円', 'neg')}
+<div class="dwide">${dcard('差玉', (diff > 0 ? '+' : '') + fmt(diff) + '発', sign(diff))}</div>
 <div class="dwide">${dcard('収支（換金）', yen(b.profit) + '円', 'big ' + sign(b.profit))}</div></div>
 <p class="dim">初当たりは図柄揃いと喰種CHARGEの合計です。先バレ勝率は、手が落ちて図柄揃いになった割合です（理論値50%）。</p>
 <details class="dlog"><summary>📜 実戦履歴ログ（タップで開く）</summary><div class="dlogB">${H.length ? `<table class="t"><tr><th>時刻</th><th>回転</th><th>種別</th><th>結果・出玉</th></tr>${H.map(h => `<tr><td>${hm(h.at)}</td><td>${fmt(h.spin)}</td><td>${{ rush: 'RUSH', up: 'CHARGE→RUSH', b3000: 'BONUS', charge: 'CHARGE' }[h.kind] || ''}</td><td>${h.chains ? +h.chains + '連 ' : ''}<b>${fmt(h.total)}個</b></td></tr>`).join('')}</table>` : '<p class="dim">まだ大当たりがありません</p>'}</div></details>`;

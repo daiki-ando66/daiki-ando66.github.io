@@ -184,7 +184,7 @@ const Hall = (() => {
   }
   function init() {
     if (!on) return preview();
-    KA.init({ machine: MID, isTest: () => testMode, isIdle, onDayEnd,
+    KA.init({ machine: MID, isTest: () => testMode, isIdle, onDayEnd, onCap: () => stopAuto(),
       onSave: () => { if (testMode || R.dead()) return; KA.wallet.sync(G.balls, G.invest); R.flush(true); summary(); pushBal(true); },
       onLost: () => { hold = true; try { stopAuto(); } catch (e) {} } });
     attach(); ready = true;

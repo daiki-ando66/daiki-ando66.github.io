@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.4）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.6）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.4';
+const APP_VERSION = 'p0.6';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -17,12 +17,15 @@ const NAME = { YOSEN: 'BoB予選', KIRITO: 'VSキリト', FINALS: 'BoB FINALS', 
 const STAGE = { YOSEN: 'st_yosen', KIRITO: 'st_kirito', FINALS: 'st_finals', DEATH: 'st_death', END: 'st_end' };
 const KIND = { EPILOGUE: 'EPILOGUE BONUS', PHANTOM: 'PHANTOM BONUS', BOB: 'BoB BONUS', JUDGE: 'BoB JUDGE' };
 
-const zero = () => ({ balls: 0, invest: 0, spins: 0, cur: 0, hits: 0, lts: 0, phantom: false, best: 0, chain: 0, hist: [], pts: [0] });
+// power＝電源ONからの回転数、changed＝設定変更（ラムクリア）で始まったか、first＝初回BONUSの履歴キャラを引いたか、omi＝おみくじまでの打ち込み玉、hints＝出た示唆の数
+// ラムクリアのあとは必ずPHANTOMモードから始まる
+const zero = () => ({ phantom: true, power: 0, changed: true, first: false, omi: 0, hints: {}, day: '', balls: 0, invest: 0, spins: 0, cur: 0, hits: 0, lts: 0, best: 0, chain: 0, hist: [], pts: [0] });
 let G = zero(), M = SaoSpec.make(1);
 let phase = 'NORMAL', spinning = false, testMode = false, testSpeed = 1;      // phase：NORMAL / BONUS / RUSH / RESULT
 let autoMode = null, rushAuto = false, autoPush = 0;                          // autoMode：HOLD（長押し）／SB（先バレ）／HIT（当たり）
 let forceSpin = null, forceShot = [], lastD = [7, 5, 3], costAcc = 0, purple = false, snap = null;
 let skipNow = null, pushDone = null, shotDone = null, skippable = false;
+let secret = false, ura = null, forceHint = null;                              // secret＝設定をおまかせにして隠す、ura＝裏ボタンが効く間だけ中身が入る
 let openLT = null;                                                            // 当たりの途中の控え。途中で閉じても、次に開いた時に履歴へ残す
 const isIdle = () => phase === 'NORMAL' && !spinning;
 
@@ -74,11 +77,21 @@ const WEAK = ['h_run', 'l_white', 'l_blue', 'r_normal'];
 const isShow = (s) => s.yokoku.length > 0 || [s.hold, s.lamp, s.reach].some(id => id && !WEAK.includes(id));
 function take() {                                                // 1回転ぶんの抽選と玉の計算（画面には触らない）
   const f = forceSpin; forceSpin = null; const s = f ? f() : M.drawNormal(rnd, G.phantom);
-  spend(); G.spins++; G.cur++; lastD = s.digits;
+  spend(); G.spins++; G.cur++; G.power++; G.omi += SP.BALLS_PER_1K / SP.RATE; lastD = s.digits;
   if (G.phantom && !purple && rnd() < 1 / 60) purple = true;       // カウンターが紫＝PHANTOMモード濃厚（出る割合は推定）
+  if (G.power === 33) { const i = M.hint('six33', rnd, { changed: G.changed }); six(HINT.six33.list[i][2]); told('six33', i); }
+  if (G.omi >= 2500) { G.omi -= 2500; const i = M.hint('omi', rnd, { phantom: G.phantom }); told('omi', i); note('おみくじ：' + HINT.omi.list[i][0]); }
   if (G.spins % 10 === 0) point();
   return s;
 }
+// ---- 設定示唆（割合は spec.js の HINT。絵が無い間は文字と色で出す） ----
+const HINT = SaoSpec.HINT, paint = (c) => c === 'rb' ? 'linear-gradient(90deg,#f33,#fe4,#3d7,#3cf,#b4f)' : c;
+function told(kind, i) { const k = kind + '.' + i; G.hints[k] = (G.hints[k] || 0) + 1; }
+function note(t, c) { const e = $('note'); e.textContent = t; e.style.borderColor = c && c !== 'rb' ? c : '#fff'; e.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => e.classList.remove('on'), 2600); }
+function six(c) { const e = $('six'); e.style.background = paint(c); e.classList.add('on'); clearTimeout(six.t); six.t = setTimeout(() => e.classList.remove('on'), 2600); }
+function openUra() { ura = () => { ura = null; const i = M.hint('ura', rnd); told('ura', i); six(HINT.ura.list[i][2]); S('chance'); }; }   // 1回の間に1度だけ
+function trophy() { const i = forceHint && forceHint.trophy != null ? forceHint.trophy : M.hint('trophy', rnd); if (!i) return; const [n, , c] = HINT.trophy.list[i]; told('trophy', i); const d = fx(`<b>${n}トロフィー</b>`, 'trophy'); d.firstChild.style.background = paint(c); if (n === 'ゼブラ') d.firstChild.style.background = 'repeating-linear-gradient(115deg,#fff 0 12px,#999 12px 20px)'; S('chance'); }
+function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return; told('first', i); return HINT.first.list[i][0]; }
 function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => setReel(i, d)); }
 async function present(s) {
   spinning = true; draw(); await playSpin(s); clearFx(); lamp(null); hold(null); draw();
@@ -99,8 +112,8 @@ async function playSpin(s) {
   setReel(0, s.digits[0]); S('tick'); await wait(quick ? 120 : 300);
   setReel(2, s.digits[2]); S('tick'); await wait(quick ? 120 : 300);
   if (s.reach && s.reach !== 'r_normal') {
-    S('reach'); await wait(700); scene(s.reach); flash(); S('heart'); await wait(1900);
-    $('lcd').classList.add('hot'); await waitPush(); $('lcd').classList.remove('hot'); skippable = false; clearFx();
+    S('reach'); await wait(700); if (s.reach === 'r_check6') openUra(); scene(s.reach); flash(); S('heart'); await wait(1900);
+    $('lcd').classList.add('hot'); await waitPush(); $('lcd').classList.remove('hot'); skippable = false; clearFx(); ura = null;
   } else if (s.reach) { S('reach'); await wait(1400); }
   skippable = false; clearInterval(rollT); setReel(1, s.digits[1]);
   if (s.hit) { flash(); S('hit', !!s.next); $('reels').classList.add('win'); await wait(1500); $('reels').classList.remove('win'); }
@@ -117,17 +130,23 @@ async function bonus(s) {
   } else {
     scene(kind === 'EPILOGUE' ? 'b_epi' : kind === 'PHANTOM' ? 'b_phantom' : 'b_bob'); flash(); S('jingle'); await wait(900); await payout(s.pay, 0); await wait(500);
   }
-  clearFx();
-  if (s.next) await rush(s.next, s.pay, at, kind);
-  else { G.hist.unshift({ at, kind, total: s.pay, chain: 0 }); G.phantom = M.drawPhantom(rnd, false); openLT = null; save(); }
+  clearFx(); const who = firstChar();
+  if (s.next) await rush(s.next, s.pay, at, kind, who);
+  else {
+    G.hist.unshift({ at, kind, total: s.pay, chain: 0, who }); G.phantom = M.drawPhantom(rnd, false);
+    const w = M.hint('win', rnd, { phantom: G.phantom }); told('win', w); note('小ウィンドウ：' + HINT.win.list[w][0]); trophy(); await wait(1500); clearFx();
+    openLT = null; save(); }
 }
 
 // ---- LT（右打ち） ----
-async function rush(mode, total, at, kind) {
+async function rush(mode, total, at, kind, who) {
   phase = 'RUSH'; G.lts++; let chain = 1, add = 0;                       // add＝今の上乗せ特化で乗せた合計
   const isZone = () => !SP.MODES[mode].hit;
-  openLT.chain = 1; save(); const hud = (n) => { $('rMode').textContent = NAME[mode]; $('rLeft').innerHTML = isZone() ? numHTML('+' + add) : numHTML(3 - n); $('rLeftT').textContent = isZone() ? '上乗せ合計' : '残り'; $('rBox').classList.toggle('zone', isZone()); $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連'; };
-  S('rushStart'); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw(); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入');
+  $('coins').innerHTML = ''; let coins = Math.floor(total / 500);
+  openLT.chain = 1; openLT.who = who; save(); const hud = (n) => { $('rMode').textContent = NAME[mode]; $('rLeft').innerHTML = isZone() ? numHTML('+' + add) : numHTML(3 - n); $('rLeftT').textContent = isZone() ? '上乗せ合計' : '残り'; $('rBox').classList.toggle('zone', isZone()); $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連'; };
+  S('rushStart'); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw();
+  const red = mode === 'YOSEN' ? M.hint('title', rnd) : 0; if (mode === 'YOSEN') { told('title', red); openUra(); }
+  await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : ''); ura = null;
   for (;;) {
     const n = SP.MODES[mode].hit ? 3 : 1; let b = null, k = 0;
     for (; k < n; k++) {
@@ -138,18 +157,21 @@ async function rush(mode, total, at, kind) {
     hud(Math.min(k + 1, 3));
     if (!b.hit) break;
     chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(big ? 900 : 500);
-    await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; if (zone) add += b.pay; clearFx(); hud(0);
+    await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; if (zone) add += b.pay;
+    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', `<i style="background:${HINT.coin.list[i][2]}"></i>`); if (c.children.length > 14) c.firstChild.remove(); }
+    clearFx(); hud(0);
     if (zone && b.next === 'FINALS') await banner(`上乗せ終了 合計 +${fmt(add)}`);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
     if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } stage(STAGE[mode]); hud(0); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入'); }
   }
-  phase = 'RESULT'; draw(); scene('e_result'); S('result');
+  phase = 'RESULT'; draw();
+  const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
   fx(`<small>TOTAL</small><span>${numHTML(total)}</span><em>${chain}連</em>`, 'result');
-  G.hist.unshift({ at, kind, total, chain }); G.best = Math.max(G.best, total); G.chain = Math.max(G.chain, chain); G.phantom = M.drawPhantom(rnd, true); openLT = null; save(); draw();
+  G.hist.unshift({ at, kind, total, chain, who }); G.best = Math.max(G.best, total); G.chain = Math.max(G.chain, chain); G.phantom = M.drawPhantom(rnd, true); openLT = null; save(); draw();
   rushAuto = false; await new Promise(res => { $('next').hidden = false; $('next').onclick = () => { $('next').hidden = true; res(); }; });
   clearFx(); $('lcd').classList.remove('rush'); stage('st_normal');
 }
-async function banner(t) { const d = fx(`<b>${t}</b>`, 'banner'); await wait(1300); d.remove(); }
+async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1300); d.remove(); }
 const REVIVE = 0.2;                       // 3発目の当たりを、外れたと見せてから復活で見せる割合（見せ方だけ）
 async function playShot(b, mode, k) {
   scene('s_aim'); S('pushWait'); await wait(700);
@@ -157,7 +179,7 @@ async function playShot(b, mode, k) {
   if (zone || (b.hit ? rnd() < .5 : rnd() < .25)) await waitPush();
   S('shot'); flash(); await wait(150);
   if (!b.hit) { scene('s_miss'); S('pushNg'); await wait(700); clearFx(); return; }
-  if (!zone && k === 2 && rnd() < REVIVE) { scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); await wait(1200); }
+  if (!zone && k === 2 && rnd() < REVIVE) { scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); openUra(); await wait(1200); ura = null; }
   scene('s_hit'); flash(); S('pushOk'); await wait(700); clearFx();
 }
 
@@ -185,7 +207,7 @@ function draw() {
   $('dCur').textContent = fmt(G.cur); $('dTot').textContent = `総 ${fmt(G.spins)}`; $('dBalls').textContent = fmt(G.balls) + '発'; $('dInv').textContent = fmt(G.invest) + '円';
   const y = profit() * SP.YEN_PER_BALL; $('dBal').textContent = sign(y) + '円'; $('dBal').className = y > 0 ? 'pos' : y < 0 ? 'neg' : '';
   $('dHit').textContent = `${G.hits}回`; $('dLt').textContent = `${G.lts}回`; $('dBest').textContent = fmt(G.best) + '個'; $('dChain').textContent = G.chain ? G.chain + '連' : '—';
-  $('hist').innerHTML = G.hist.length ? G.hist.slice(0, 30).map(h => `<li><span>${fmt(h.at)}回転</span><b>${KIND[h.kind]}</b><span>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}</span><b class="n">${fmt(h.total)}</b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>';
+  $('hist').innerHTML = G.hist.length ? G.hist.slice(0, 30).map(h => `<li><span>${fmt(h.at)}回転</span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}</b><span>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}</span><b class="n">${fmt(h.total)}</b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>';
   drawCtl(!!shotDone); drawGraph();
 }
 function drawCtl(shot) {
@@ -204,11 +226,15 @@ function drawGraph() {
 
 // ---- 保存（このブラウザの中だけ。テスト中は一切書かない） ----
 const KEY = 'saopb:save';
-function save() { if (testMode) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, G, set: M.setting, autoPush, open: openLT })); } catch (e) {} }
+function save() { if (testMode) return; try { localStorage.setItem(KEY, JSON.stringify({ v: 1, G, set: M.setting, secret, autoPush, open: openLT })); } catch (e) {} }
+const today = () => new Date().toLocaleDateString('sv');
+// 電源ON。同じ設定なら据え置き（モードは引き継ぐ）、違う設定ならラムクリア（PHANTOMモードから）
+function boot(set, clear) { const ch = !!clear || set !== M.setting; if (ch) { M = SaoSpec.make(set); G.phantom = true; purple = false; } G.power = 0; G.changed = ch; G.first = false; G.day = today(); }
 function load() {
   let d = null; try { d = JSON.parse(localStorage.getItem(KEY)); } catch (e) {}
   if (!d || d.v !== 1 || !d.G) return;
-  G = Object.assign(zero(), d.G); if (SaoSpec.SETTINGS[d.set]) M = SaoSpec.make(d.set); autoPush = +d.autoPush || 0;
+  G = Object.assign(zero(), d.G); if (SaoSpec.SETTINGS[d.set]) M = SaoSpec.make(d.set); autoPush = +d.autoPush || 0; secret = !!d.secret;
+  if (G.day !== today()) boot(M.setting);
   const o = d.open; if (!o || !o.total) return;
   G.hist.unshift(Object.assign(o, { cut: 1 })); if (o.chain) { G.best = Math.max(G.best, o.total); G.chain = Math.max(G.chain, o.chain); }
   G.phantom = false; save();
@@ -217,7 +243,7 @@ let wipeT = 0;
 function wipe() {
   if (testMode || !isIdle()) return toast('テストを終えて、回転が止まってから押してください');
   if (Date.now() - wipeT > 4000) { wipeT = Date.now(); return toast('もう一度押すと、記録を全部消します'); }
-  wipeT = 0; stopAuto(); G = zero(); purple = false; costAcc = 0; save(); draw(); toast('記録を消しました');
+  wipeT = 0; stopAuto(); G = zero(); G.day = today(); purple = false; costAcc = 0; save(); draw(); toast('記録を消しました');
 }
 
 // ---- 設定・テスト ----
@@ -225,7 +251,7 @@ function toast(t) { const e = $('toast'); e.textContent = t; e.classList.add('on
 function setTest(on) {
   if (!isIdle()) return toast('当たりが終わってから切り替えてください');
   if (on === testMode) return; stopAuto();
-  if (on) { save(); snap = JSON.stringify({ G, set: M.setting }); G.pts = [Math.round(profit())]; } else { const o = JSON.parse(snap); G = o.G; M = SaoSpec.make(o.set); forceSpin = null; forceShot = []; testSpeed = 1; purple = false; }
+  if (on) { save(); snap = JSON.stringify({ G, set: M.setting, secret }); G.pts = [Math.round(profit())]; } else { const o = JSON.parse(snap); G = o.G; secret = o.secret; forceHint = null; ura = null; M = SaoSpec.make(o.set); forceSpin = null; forceShot = []; testSpeed = 1; purple = false; }
   testMode = on; drawSet(); draw();
 }
 const tries = (fn, ok) => { for (let i = 0; i < 1e6; i++) { const s = fn(); if (ok(s)) return s; } return fn(); };
@@ -236,20 +262,30 @@ const TEST = [
   ['LTの流れ（当たりから続けて出す）', [
     ['3発とも外れて終わる', () => plan('YOSEN', ['miss', 'miss', 'miss'])], ['3発目で当たる', () => plan('YOSEN', ['miss', 'miss', 2])], ['VSキリトから FINALS へ', () => plan('YOSEN', [0, 0, 2])],
     ['VSデス・ガンへ', () => plan('FINALS', [0, 1])], ['ジ・エンドへ', () => plan('FINALS', [0, 0, 0])]]],
+  ['設定示唆', HINT.result.list.map(([n], i) => ['リザルト：' + n, () => { plan('YOSEN', ['miss', 'miss', 'miss']); forceHint = { result: i, trophy: 0 }; }])
+    .concat(HINT.trophy.list.slice(1).map(([n], i) => ['トロフィー：' + n, () => { plan('YOSEN', ['miss', 'miss', 'miss']); forceHint = { trophy: i + 1 }; }]))
+    .concat([['33回転目のランプ', () => { G.power = 32; }], ['おみくじ', () => { G.omi = 2500; }]])],
   ['リーチ（当たりとハズレは半々）', SaoSpec.REACH.filter(e => e.sp && !e.only).map(e => [e.name, () => reachTest(e.id)]).concat([['紅の記憶', () => reachTest('r_crimson')], ['BoBエントリーリーチ', () => reachTest('r_entry')]])],
   ['予告', SaoSpec.YOKOKU.map(e => [e.name, () => { forceSpin = () => { const s = M.drawNormal(rnd, false, rnd() < .5 ? 'hit' : 'miss'); if (!s.yokoku.includes(e.id)) s.yokoku.push(e.id); return s; }; }])]
 ];
 function plan(to, shots) { forceSpin = () => tries(() => M.drawNormal(rnd, to === 'FINALS', to === 'FINALS' ? 'mid' : 'lt'), s => s.kind !== 'JUDGE'); forceShot = shots.slice(); }
 function reachTest(id) { const only = ALL[id].only, w = ALL[id].r >= 1 || rnd() < .5; forceSpin = () => { const s = M.drawNormal(rnd, false, w ? (only ? 'lt' : 'hit') : 'miss'); if (s.reach === 'r_trauma') return s; s.reach = id; if (!w) { const a = s.digits[0]; s.digits = [a, a % 8 + 1, a]; } return s; }; }
+// おまかせの割合は仮（1が40%、2が25%、4が20%、5が10%、6が5%）
+function setMachine(v) {
+  if (autoMode) stopAuto(); secret = v === 'x';
+  if (secret) { let r = rnd() * 100; v = [[1, 40], [2, 25], [4, 20], [5, 10], [6, 5]].find(x => (r -= x[1]) < 0)[0]; }
+  boot(+v, true); G.hints = {}; save(); drawSet(); draw(); toast(secret ? '設定を隠して始めます' : `設定${v}で始めます`);
+}
 function drawSet() {
   document.querySelectorAll('[data-auto]').forEach(b => b.classList.toggle('on', +b.dataset.auto === autoPush)); document.querySelectorAll('[data-sp]').forEach(b => b.classList.toggle('on', +b.dataset.sp === testSpeed));
-  document.querySelectorAll('[data-setting]').forEach(b => b.classList.toggle('on', +b.dataset.setting === M.setting));
+  document.querySelectorAll('[data-setting]').forEach(b => b.classList.toggle('on', secret ? b.dataset.setting === 'x' : +b.dataset.setting === M.setting)); $('ans').hidden = !secret;
   $('tOn').textContent = testMode ? 'テストモードを終わる' : 'テストモードにする'; $('tBody').hidden = !testMode; $('mute').textContent = LySound.muted ? '音を出す' : '音を消す'; $('vol').value = LySound.volume;
-  const T = M.THEORY, S1 = M.S; $('setInfo').textContent = `当たり 1/${(1 / T.P).toFixed(1)}、LTに入る割合 ${(T.LT * 100).toFixed(1)}%、ボーダー 約${T.BORDER.toFixed(1)}回転（計算）`;
+  const T = M.THEORY, S1 = M.S; $('setInfo').textContent = secret ? '設定は隠しています。示唆と当たり方から当ててください。' : `当たり 1/${(1 / T.P).toFixed(1)}、LTに入る割合 ${(T.LT * 100).toFixed(1)}%、ボーダー 約${T.BORDER.toFixed(1)}回転（計算）`;
 }
 function drawHow() {
   const T = M.THEORY, row = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, p = (v) => (v * 100).toFixed(1) + '%';
-  $('specT').innerHTML = row('当たり', `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('上乗せ特化', '継続61%（1500個で継続60%、300個で継続1%）。終わる時も300個') + row('上乗せの場所', 'FINALS の手前の VSキリト、FINALS の途中の VSデス・ガン、その上のジ・エンド') + row('PHANTOMモード', 'LTなしの当たりのあと40%、LTのあと12.5%');
+  $('specT').innerHTML = row('当たり', secret ? '設定をおまかせ中（1/229.9〜1/189.8）' : `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', secret ? '50.0%〜57.5%' : p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('上乗せ特化', '継続61%（1500個で継続60%、300個で継続1%）。終わる時も300個') + row('上乗せの場所', 'FINALS の手前の VSキリト、FINALS の途中の VSデス・ガン、その上のジ・エンド') + row('PHANTOMモード', '設定変更のあとは必ず。LTなしの当たりのあと40%、LTのあと12.5%');
+  $('hintT').innerHTML = Object.entries(HINT).map(([k, h]) => `<tr><th colspan="3" class="g">${h.name}<small>出現率は${h.src === '解析' ? '解析の値' : '推定'}</small></th></tr>` + h.list.map(([n, m], i) => n === 'なし' ? '' : `<tr><td>${n}</td><td>${SaoSpec.MEAN[m]}</td><td class="n">${G.hints[k + '.' + i] || 0}回</td></tr>`).join('')).join('');
   $('relT').innerHTML = [['保留', SaoSpec.HOLD], ['BoBランプ', SaoSpec.LAMP], ['予告', SaoSpec.YOKOKU], ['リーチ', SaoSpec.REACH.filter(e => !e.est)]].map(([t, l]) => `<tr><th colspan="2" class="g">${t}</th></tr>` + l.map(e => `<tr><td>${e.name}</td><td class="n">${e.r >= 1 ? '濃厚' : p(e.r)}</td></tr>`).join('')).join('');
 }
 function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file ? '入った' : 'まだ'}</td></tr>`).join(''); }
@@ -263,17 +299,18 @@ function bind() {
   h.oncontextmenu = (e) => e.preventDefault();
   $('aSb').onclick = () => autoMode ? stopAuto() : startAuto('SB'); $('aHit').onclick = () => autoMode ? stopAuto() : startAuto('HIT');
   $('aRush').onclick = () => { rushAuto = !rushAuto; draw(); if (rushAuto) { if (shotDone) shotDone(); else if (pushDone) pushDone(); } };
-  $('push').onclick = () => { if (pushDone) pushDone(); }; $('lcd').onclick = () => { if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
+  $('push').onclick = () => { if (pushDone) pushDone(); else if (ura) ura(); }; $('lcd').onclick = () => { if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
   document.onkeydown = (e) => { if (e.code !== 'Space' || e.repeat || document.querySelector('.modal.on')) return; e.preventDefault(); if (pushDone) pushDone(); else if (shotDone) shotDone(); else press(); };
   document.onkeyup = (e) => { if (e.code === 'Space') up(); };
   document.querySelectorAll('[data-open]').forEach(b => b.onclick = () => { drawSet(); drawHow(); drawArt(); document.querySelectorAll('.modal').forEach(m => m.classList.remove('on')); $(b.dataset.open).classList.add('on'); });
   document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => b.closest('.modal').classList.remove('on'));
   document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { autoPush = +b.dataset.auto; save(); drawSet(); }); document.querySelectorAll('[data-sp]').forEach(b => b.onclick = () => { testSpeed = +b.dataset.sp; drawSet(); });
-  document.querySelectorAll('[data-setting]').forEach(b => b.onclick = () => { if (!isIdle()) return toast('当たりが終わってから変えてください'); M = SaoSpec.make(b.dataset.setting); save(); drawSet(); });
+  document.querySelectorAll('[data-setting]').forEach(b => b.onclick = () => { if (!isIdle()) return toast('当たりが終わってから変えてください'); setMachine(b.dataset.setting); });
+  $('ans').onclick = () => { secret = false; save(); drawSet(); toast(`答え：設定${M.setting}`); };
   $('tOn').onclick = () => setTest(!testMode); $('mute').onclick = () => { LySound.toggleMute(); drawSet(); }; $('vol').oninput = () => LySound.setVolume($('vol').value);
   $('tList').innerHTML = TEST.map(([n, l], i) => `<h4>${n}</h4><div class="tg">${l.map((x, j) => `<button data-t="${i}.${j}">${x[0]}</button>`).join('')}</div>`).join('');
   $('tList').onclick = (e) => { const k = e.target.dataset.t; if (!k) return; if (!isIdle()) return toast('回転が終わってから押してください'); const [i, j] = k.split('.'); forceShot = []; TEST[i][1][j][1](); $('mSet').classList.remove('on'); oneSpin(); };
   $('wipe').onclick = wipe; addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); save(); } });
   addEventListener('resize', drawGraph);
 }
-$('ver').textContent = APP_VERSION; load(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); bind(); draw();
+$('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); bind(); draw();

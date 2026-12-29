@@ -9,6 +9,7 @@
 //   ・みんなのデータ（/hall/units）・生涯収支（/life）・ランキング画面・🏠ホールボタン・再読み込みの注意
 //   ・テストモード中は、財布・まとめ・Firebase に一切書かない
 //   ka2.0：みんなの履歴（/hall/feed/日付/id）。台で当たるたびに1件送る。RUSHはRUSHが終わった時に1件、RUSHにならなかった当たりは通常時に戻った時に1件
+//   ka2.7：回転率をランキングの詳細に出さない。2027/1/1から、台の中心を少し下げ（rate.from）、1,000円ごとの揺れを広げる（KA.rateWobble）
 //   ka2.3：グール999のランキング「その他」に「ハマり」（/ghoul999/bal の maxHama。ルールの変更なし）
 //   ka2.4：ランキングは RUSH出玉を左に。開いた時もRUSH出玉から
 //   ka2.5：グール999の詳細で、初当たりを図柄揃いとCHARGEに分けて出す
@@ -19,7 +20,50 @@
 (function () {
   'use strict';
   if (window.KA) return;
-  const KA = window.KA = { VER: 'ka2.6' };
+  // =====================================================================
+  // 0. お試し（設定 → テストモードのパスワードのあと、/?try=1 で始まる。同じタブの間だけ続く）：1月1日の勝負を先に試す
+  //   記録（localStorage・indexedDB）は別の名前にし、Firebase へは一切つながず、この端末の中だけの見本で動かす
+  // =====================================================================
+  const TRY = (() => {
+    let on = false, start = false;
+    try { start = new URLSearchParams(location.search).get('try') === '1' && sessionStorage.getItem('ka:test') === '1'; if (start) sessionStorage.setItem('ka:try', '1'); on = sessionStorage.getItem('ka:try') === '1'; } catch (e) { return false; }
+    if (!on) return false;
+    const real = window.localStorage, P = 'try:', ks = () => Object.keys(real).filter(k => k.indexOf(P) === 0), wipe = () => ks().forEach(k => real.removeItem(k));
+    const box = { getItem: k => real.getItem(P + k), setItem: (k, v) => real.setItem(P + k, v), removeItem: k => real.removeItem(P + k), clear: wipe, key: i => { const k = ks()[i]; return k ? k.slice(P.length) : null; }, get length() { return ks().length; } };
+    const idb = window.indexedDB, D0 = window.Date, realFetch = window.fetch.bind(window);
+    // つながりを切れない時は、お試しにしない（本物の記録を守る）
+    try {
+      Object.defineProperty(window, 'localStorage', { value: box, configurable: true });
+      Object.defineProperty(window, 'indexedDB', { value: { open: (n, v) => idb.open(P + n, v), deleteDatabase: n => idb.deleteDatabase(P + n) }, configurable: true });
+      if (window.localStorage !== box) throw 0;
+    } catch (e) { try { sessionStorage.removeItem('ka:try'); } catch (e2) {} location.replace('/'); return false; }
+    if (start) {
+      wipe(); try { ['ghoul999'].forEach(n => idb.deleteDatabase(P + n)); } catch (e) {}
+      box.setItem('~off', String(Math.max(0, D0.UTC(2027, 0, 1, 1) - D0.now())));       // 1月1日 10時（日本時間）から。過ぎていたら今の時刻
+      try { history.replaceState(null, '', location.pathname); } catch (e) {}
+    }
+    const off = +box.getItem('~off') || 0;
+    window.Date = class extends D0 { constructor(...a) { if (a.length) super(...a); else super(D0.now() + off); } static now() { return D0.now() + off; } };
+    let db; try { db = JSON.parse(box.getItem('~db') || 'null'); } catch (e) {}
+    const parts = (p) => p.split('/').filter(Boolean).map(decodeURIComponent), put = (p, v) => { const k = parts(p); let o = db; k.slice(0, -1).forEach(x => { o = o[x] = o[x] && typeof o[x] === 'object' ? o[x] : {}; }); if (v === null) delete o[k[k.length - 1]]; else o[k[k.length - 1]] = v; };
+    if (!db) {
+      db = {}; const t = new D0(D0.now() + off + 9 * 3600e3).toISOString().slice(0, 10).replace(/-/g, '');
+      [['見本A', 84000, 50000, 1], ['見本B', 12400, 31200, 0], ['見本C', -46800, 22500, 0], ['見本D', -152000, 50000, 1]].forEach(([name, profit, spins, rushes], i) => { const e = { name, profit, spins: 1000, rushes: 0, ts: D0.now(), m: { cap5: { profit, spins, rushes } } }; put(`life/day/${t}/tryplayer${i}`, e); put(`life/month/${t.slice(0, 6)}/tryplayer${i}`, Object.assign({}, e, { m: { cap5: { profit, spins, rushes: 1 } } })); });
+    }
+    window.fetch = (u, o) => {
+      const url = String(u && u.url || u); if (!/firebasedatabase\.app/.test(url)) return realFetch(u, o);
+      const p = new URL(url).pathname.replace(/\.json$/, ''), m = ((o && o.method) || 'GET').toUpperCase();
+      try {
+        if (m === 'PATCH') { const b = JSON.parse(o.body); Object.keys(b).forEach(k => put(p + '/' + k, b[k])); } else if (m === 'PUT') put(p, JSON.parse(o.body)); else if (m === 'DELETE') put(p, null);
+        if (m !== 'GET') box.setItem('~db', JSON.stringify(db));
+      } catch (e) {}
+      const v = m === 'GET' ? parts(p).reduce((x, k) => x == null ? undefined : x[k], db) : null;
+      return Promise.resolve(new Response(JSON.stringify(v === undefined ? null : v), { status: 200, headers: { 'Content-Type': 'application/json' } }));
+    };
+    return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
+  })();
+  const KA = window.KA = { VER: 'ka2.8' };
+  KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
 
@@ -28,12 +72,12 @@
   //   台の順番は、収支の線の記録（台の番号）に使っているので入れ替えない
   const LIST = [
     { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
-      units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+      units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, from: { day: '20270101', center: 14.2 }, min: 12.0, max: 24.0 } },
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
-      units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, min: 12.0, max: 24.0 } },
+      units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, from: { day: '20270101', center: 14.7 }, min: 12.0, max: 24.0 } },
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
     { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
-      units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, min: 23.0, max: 45.0, scale: 1.9 } },
+      units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, from: { day: '20270101', center: 27.0 }, min: 23.0, max: 45.0, scale: 1.9 } },
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
   KA.SOON = LIST.filter(m => m.soon);
@@ -110,7 +154,7 @@
       if (invRef == null || inv < invRef) invRef = inv;
       if (inv > invRef) { W.cash += inv - invRef; invRef = inv; }
       if (W.seat && W.seat.tab === TAB) W.seat.at = Date.now();
-      writeWallet(); lineTick();
+      writeWallet(); lineTick(); capLive(W);
     },
     resetRef(inv) { invRef = inv || 0; },
     // ホールから：精算（持ち玉を換金。その日はそのまま続く）
@@ -126,6 +170,124 @@
   function seatBusy() { const w = readWallet(); return !!(w.seat && w.seat.tab !== TAB && Date.now() - (w.seat.at || 0) < 8000); }
   KA.seatBusy = seatBusy;
 
+  // =====================================================================
+  // 2.5 5万発勝負（ka2.8）：1日に通常時で打てる玉を、全員5万発（20万円分）にそろえた成績
+  //   ・その日の最初の1発から数える（全台合計）。現金で買った玉も持ち玉も同じ1発。RUSH・大当たりの玉は数えない
+  //   ・打ち切ったら、その時の収支で成績が決まる。そのあとも普通に打てる（成績には入らない）
+  //   ・台から：玉を減らす直前に KA.daySpend(使う玉, 今の持ち玉, 投資の合計) を呼ぶ
+  //   ・dayan:cap = { 日付: { u:打った玉, b:数え始めの収支, p:成績(円), f:1＝打ち切り 2＝自分で確定 3＝日付が変わった } }
+  //   ・送り先は /life/day・/life/month の m.cap5（profit＝成績、spins＝打った玉、rushes＝日別は決まったら1・月間は日数）。Firebaseのルールはそのまま
+  // =====================================================================
+  const CAP = 50000, CAP_FROM = '20270101', CAP_ID = 'cap5';
+  let CD = null, capDirty = false;
+  const capAll = () => { if (!CD || !mine()) CD = lsGet('dayan:cap', null) || {}; return CD; };      // 座っている間は、この画面の値が正しい
+  function capSave() { const ks = Object.keys(CD).sort(); ks.slice(0, Math.max(0, ks.length - 70)).forEach(k => delete CD[k]); capDirty = false; lsSet('dayan:cap', CD); }
+  const capOn = (day) => day >= CAP_FROM;
+  function capLive(w) { const d = capAll()[w.day]; if (d && !d.f && d.u > 0) { const p = KA.wallet.profit(w) - num(d.b); if (p !== d.p) { d.p = p; capDirty = true; } } if (capDirty) capSave(); if (rtDirty) { rtDirty = false; lsSet('dayan:rot', RT); } capBar(); }
+  KA.daySpend = function (cost, balls, investTotal) {
+    if (isTest() || !KA.unit || !mine() || !(cost > 0)) return;
+    const x = rotUnit(); x.n++; x.b += cost; rtDirty = true;
+    if (!capOn(W.day)) return;
+    const a = capAll(); let d = a[W.day];
+    if (d && d.f) return;
+    if (!d) { KA.wallet.sync(balls, investTotal); d = a[W.day] = { u: 0, b: KA.wallet.profit(W), p: 0 }; }
+    d.no = KA.unit;
+    if (d.u + cost > CAP) {                      // この1回転は打てない＝ここまでの収支で決まり（当たりの出玉は受け取り済み）
+      KA.wallet.sync(balls, investTotal); capLive(W); d.f = 1; capSave();
+      setTimeout(() => { try { opts.onCap && opts.onCap(); opts.onSave && opts.onSave(); } catch (e) {} KA.pushLife(true); capResult(d); }, 0);
+      return;
+    }
+    const l0 = CAP - d.u; d.u += cost; capDirty = true; const l1 = CAP - d.u;
+    [10000, 5000, 1000].forEach(x => { if (l0 > x && l1 <= x) KA.toast(`5万発勝負：残り ${x.toLocaleString()}発`, 3000); });
+  };
+  // 成績の発表（打ち切り・自分で確定）。順位は送ったあとに読み直して出す
+  function capResult(d) {
+    const t = setInterval(() => { if (!isIdle()) return; clearInterval(t);
+      overlay(`<h3>${d.f === 1 ? '5万発を打ち切りました' : '今日の成績を確定しました'}</h3><div style="font-size:12px;color:#8a5a5a">今日の5万発勝負の成績</div><div class="ka-big ${d.p < 0 ? 'ka-neg' : 'ka-pos'}">${yen(d.p)}</div><div class="ka-crank">順位を確認中…</div><div class="ka-note">今日の勝負はここまで。このあとは今まで通り、好きなだけ打てます（成績には入りません）。</div><button class="ka-btn" data-a="go">このまま打つ</button><button class="ka-btn ka-alt" data-a="rk">ランキングを見る</button>`, (ov, close) => {
+        ov.querySelector('[data-a=go]').onclick = close;
+        ov.querySelector('[data-a=rk]').onclick = () => { close(); if (typeof KA.onCapRank === 'function') return KA.onCapRank(); try { sessionStorage.setItem('dayan:goCap', '1'); } catch (e) {} if (!KA.leave()) { try { sessionStorage.removeItem('dayan:goCap'); } catch (e) {} } };
+        setTimeout(async () => { const el = ov.querySelector('.ka-crank'), r = await capRank(); if (el) el.textContent = r ? `今のところ ${r.n}人中 ${r.i}位` : ''; }, 1500);
+      });
+    }, 400);
+  }
+  async function capRank() {
+    KA.clearBoards(); const rows = (await getBoard(`/life/day/${jst().d}`, 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).sort((x, y) => num(y.m[CAP_ID].profit) - num(x.m[CAP_ID].profit));
+    const i = rows.findIndex(r => r._id === KA.player.pid); return i < 0 ? null : { i: i + 1, n: rows.length };
+  }
+  // 台の画面の細い帯（数字のパネルの上。3台とも #statDash がある）
+  let capBarSig = '';
+  function capBar() {
+    if (!KA.unit || isTest()) return;
+    let el = document.getElementById('kaCapBar');
+    if (!el) { const s = document.getElementById('statSlot') || document.getElementById('statDash'); if (!s) return; injectCSS(); el = document.createElement('div'); el.id = 'kaCapBar'; s.parentNode.insertBefore(el, s); }
+    const c = KA.cap(), r = KA.unitRate(), sig = `${c.on}:${c.left}:${c.fin}:${c.profit}:${r}`; if (sig === capBarSig) return; capBarSig = sig;
+    el.innerHTML = `${!c.on ? '' : c.fin ? `<span>勝負終了 ${yen(c.profit)}</span>` : `<span>残り ${c.left.toLocaleString()}発</span><i><u style="width:${(c.left / CAP * 100).toFixed(1)}%"></u></i>`}<b>回転率 ${r ? r.toFixed(1) : '−'}</b>`;
+  }
+  // 座っている台の、今日の実測回転率（1,000円＝250発あたり。自分が打った分だけ。1,000円分打つまでは出さない）
+  //   dayan:rot = { day, u: { 台番号: { n:回転, b:使った玉 } } }
+  let RT = null, rtDirty = false;
+  function rotUnit() { if (!RT) RT = lsGet('dayan:rot', null) || { day: '', u: {} }; if (RT.day !== W.day) RT = { day: W.day, u: {} }; return RT.u[KA.unit] || (RT.u[KA.unit] = { n: 0, b: 0 }); }
+  KA.unitRate = () => { if (!KA.unit) return null; const x = rotUnit(); return x.b >= 250 ? x.n / x.b * 250 : null; };
+  KA.cap = function () {                         // 今日の状態（ホール・台の画面用）
+    const w = mine() ? W : readWallet(), day = jst().d, d = w.day === day ? capAll()[day] : null;
+    if (!d) return { on: capOn(day), left: CAP, used: 0, profit: 0, fin: 0, no: 0 };
+    return { on: capOn(day), left: Math.max(0, Math.ceil(CAP - d.u)), used: Math.round(d.u), profit: d.f || !(d.u > 0) ? num(d.p) : KA.wallet.profit(w) - num(d.b), fin: num(d.f), no: num(d.no) };
+  };
+  KA.capFinish = function () {
+    if (isTest()) return false;
+    if (!mine() && seatBusy()) { KA.toast('台に座っている画面があるので確定できません'); return false; }
+    if (!isIdle()) { KA.toast('当たりが終わってから確定できます'); return false; }
+    if (mine()) { try { opts.onSave && opts.onSave(); } catch (e) {} } else W = readWallet();
+    capLive(W); const d = capAll()[W.day]; if (!d || d.f || !(d.u > 0) || W.day !== jst().d) return false;
+    d.f = 2; capSave(); capBar(); KA.pushLife(true); capResult(d); return true;
+  };
+  // 日付が変わった時：その日の成績を決めて、最後の値を送る
+  function capClose(day, profit) {
+    const d = capAll()[day]; if (!d || !(d.u > 0)) return;
+    if (!d.f) { d.p = profit - num(d.b); d.f = 3; capSave(); }
+    if (okPid(KA.player.pid)) net(`/life/day/${day}/${KA.player.pid}/m/${CAP_ID}.json`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(capEntry(day)) }).catch(() => {});
+  }
+  function capEntry(key) {                       // key：8けた＝その日、6けた＝その月の合計
+    const a = capAll(), ds = Object.keys(a).filter(k => k.indexOf(key) === 0 && a[k].u > 0); if (!ds.length) return null;
+    const sum = (f) => Math.round(ds.reduce((s, k) => s + num(a[k][f]), 0));
+    return { profit: sum('p'), spins: Math.min(CAP * ds.length, sum('u')), rushes: key.length === 8 ? (a[key].f ? 1 : 0) : ds.length };
+  }
+  const raceBar = (c) => `<div class="ka-race"><i style="width:${Math.min(100, num(c.spins) / CAP * 100).toFixed(1)}%"></i></div>`;
+  // 今日のレースの上位（ホールのトップ用）。誰もいなければ空
+  KA.raceTop = async function (n) {
+    if (!capOn(jst().d)) return '';
+    const rows = (await getBoard(`/life/day/${jst().d}`, 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit));
+    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span>${esc(x.r.name || '名無し')}</span>${raceBar(x.c)}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
+  };
+  // 残りと成績の札。root の中に描く（ホールのトップ・台のホールタブ）
+  KA.mountCap = function (root) {
+    injectCSS(); if (!root) return;
+    const c = KA.cap(), hall = !opts.machine && typeof KA.onCapPick === 'function';
+    if (!c.on) { root.innerHTML = '<div class="ka-cap"><div class="t"><b>5万発勝負</b><span>1月1日 0時スタート</span></div><p>1日に打てるのは全員5万発（20万円分）。どの台で使うかの勝負です。</p></div>'; return; }
+    const st = c.fin === 1 ? '打ち切り' : c.fin ? '確定済み' : `残り ${c.left.toLocaleString()}発`;
+    root.innerHTML = `<div class="ka-cap"><div class="t"><b>5万発勝負</b><span>${st}</span></div><div class="g"><i style="width:${(c.fin === 1 ? 0 : c.left / CAP * 100).toFixed(1)}%"></i></div><div class="t"><span>今日の成績</span><b class="${c.profit < 0 ? 'ka-neg' : c.profit > 0 ? 'ka-pos' : ''}">${yen(c.profit)}</b></div>${c.fin ? '<p>成績は決まりました。このあとも普通に打てます。</p>' : (hall ? `<button class="go" data-c="go">${c.used && c.no ? `${c.no}番で続きを打つ` : '勝負台を選ぶ'}</button>` : '') + (c.used ? '<button data-c="fin">ここでやめて成績を確定</button>' : hall ? '' : '<p>打ち始めると、自動で参加になります。</p>')}</div>`;
+    const go = root.querySelector('[data-c=go]'); if (go) go.onclick = () => { if (!(c.used && c.no)) return KA.onCapPick(); if (seatBusy()) return KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); KA.sit(c.no); };
+    const b = root.querySelector('[data-c=fin]'); if (!b) return; let arm = 0;
+    b.onclick = () => {
+      if (!arm) { arm = Date.now(); b.textContent = 'もう一度押すと確定（取り消せません）'; setTimeout(() => { arm = 0; if (b.isConnected) b.textContent = 'ここでやめて成績を確定'; }, 3500); return; }
+      if (Date.now() - arm < 350) return;
+      KA.capFinish();
+      KA.mountCap(root);
+    };
+  };
+
+  // お試し中の札。押すと、残りを減らす・やめる
+  if (TRY) {
+    const mount = () => {
+      injectCSS(); const b = document.createElement('button'); b.id = 'kaTry'; b.textContent = 'お試し中'; if (!KA.MACHINES.some(m => location.pathname.indexOf(m.path) === 0)) b.className = 'hall'; document.body.appendChild(b);
+      b.onclick = () => overlay('<h3>お試し中</h3><div style="font-size:13px;line-height:1.7">1月1日の画面を先に試せます。ここでの記録は、本物の記録やランキングには入りません。「見本」の人は仮のデータです。</div><button class="ka-btn" data-a="cut">残りを1,000発にする</button><button class="ka-btn ka-alt" data-a="end">お試しをやめる</button><button class="ka-btn ka-alt" data-a="no">閉じる</button>', (ov, close) => {
+        ov.querySelector('[data-a=no]').onclick = close; ov.querySelector('[data-a=end]').onclick = () => TRY.end();
+        ov.querySelector('[data-a=cut]').onclick = () => { close(); const d = mine() && capAll()[W.day]; if (!d || d.f) return KA.toast(d ? '今日の勝負は終わっています' : '台に座って、1回転打ってから押してください'); d.u = Math.max(d.u, CAP - 1000); capSave(); capBar(); KA.toast('残りを1,000発にしました'); };
+      });
+    };
+    if (document.body) setTimeout(mount, 0); else document.addEventListener('DOMContentLoaded', mount);
+  }
+
   // ---- 日付が変わったときの自動精算 ----
   function settleDay() {
     W = readWallet();
@@ -133,6 +295,8 @@
     if (W.day === today) return null;
     const day = W.day, rep = { day, cash: W.cash, paid: W.paid + Math.floor(W.balls) * YEN_PER_BALL, at: Date.now(), m: {}, seen: false };
     rep.profit = rep.paid - rep.cash;
+    capClose(day, rep.profit);
+    const cd = capAll()[day]; if (cd && cd.u > 0) rep.cap = Math.round(cd.p);
     KA.MACHINES.forEach(m => {
       const s = summaryOf(m.id), b = s && s.days && s.days[day];
       if (b && (b.spins || b.profit || b.invest)) rep.m[m.id] = { profit: num(b.profit), spins: num(b.spins), rushes: num(b.rushes), units: (W.played && W.played[m.id]) || [] };
@@ -180,7 +344,7 @@
       const ev = isEventDay(tmo, tda), after = st.prevEv && !ev;
       const isl = rng(hash(`isl:${mid}:${key}`))() < 0.15;
       const hk = m.units[Math.floor(rng(hash(`hk:${mid}:${key}`))() * m.units.length)];
-      const res = {};
+      const res = {}, center = m.rate.from && key >= m.rate.from.day ? m.rate.from.center : m.rate.center;     // ka2.7：from.day から中心を変える（前の日の値は変わらない）
       m.units.forEach(no => {
         const r = rng(hash(`${no}:${key}`));
         let base = st.base[no] || 0;
@@ -194,7 +358,7 @@
         if (no % 10 === tda % 10) extra += 0.8;
         if (isl) extra += 1.0;
         if (no === hk) extra += 2.0;
-        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, m.rate.center + (x + extra) * (m.rate.scale || 1)));
+        res[no] = Math.min(m.rate.max, Math.max(m.rate.min, center + (x + extra) * (m.rate.scale || 1)));
       });
       st.prevEv = ev; st.out[key] = res;
     }
@@ -203,6 +367,14 @@
   KA.rateBase = function (no, dayKey) {
     no = +(no || KA.unit); const m = machineOfUnit(no); if (!m) return null;
     return machineRates(m.id, dayKey || jst().d)[no];
+  };
+  // ka2.7：1,000円（250玉）ごとの回り方。元の値を中心に、実機の入賞のばらつきと同じくらい（16回転で約±4）揺らす。
+  //   上下を同じ幅で切るので、平均は元の値のまま。始まる日より前は null（台は今までの揺れを使う）
+  const WOBBLE_FROM = '20270101';
+  KA.rateWobble = function (base, dayKey) {
+    if (!(base > 0) || (dayKey || jst().d) < WOBBLE_FROM) return null;
+    let g; do { g = gauss(Math.random); } while (Math.abs(g) > 2.2);
+    return base + g * 1.1 * Math.sqrt(base);
   };
 
   // =====================================================================
@@ -368,9 +540,10 @@
       Object.keys(t.m).forEach(id => { const b = t.m[id]; mm[id] = { profit: Math.round(b.profit), spins: Math.round(b.spins), rushes: Math.round(b.rushes), mx: Math.min(20000000, Math.max(0, Math.round(b.maxTotal))) }; mx = Math.max(mx, mm[id].mx); });
       return { name: (KA.player.name || '名無し').slice(0, 12), profit: Math.round(t.profit), spins: Math.round(t.spins), rushes: Math.round(t.rushes), m: mm, mx, trend: trend14(), ts: Date.now() };
     };
-    const d = ent('d'), mo = ent('m'), a = ent('a');
+    const d = ent('d'), mo = ent('m'), a = ent('a'), cd = capEntry(k.d), cm = capEntry(k.m);
+    if (cd) d.m[CAP_ID] = cd; if (cm) mo.m[CAP_ID] = cm;      // 5万発勝負
     const lp = localLine(k.d); if (lp && lp.length >= 2) d.line = lineStr(lp);
-    const sig = JSON.stringify([d.profit, d.spins, d.line ? d.line.length : 0, mo.profit, a.profit, a.spins, d.name]);
+    const sig = JSON.stringify([d.profit, d.spins, d.line ? d.line.length : 0, mo.profit, a.profit, a.spins, d.name, cd, cm]);
     if (!force && sig === lifeSig) return;
     lifeSig = sig; lifePushedAt = Date.now();
     const pid = KA.player.pid;
@@ -419,6 +592,8 @@
 .ka-ov h3{font-size:16px;margin:0 0 4px}
 .ka-btn{display:block;width:100%;margin-top:12px;background:#c8102e;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:15px;padding:12px;font-family:inherit}
 .ka-btn.ka-alt{background:#eee;color:#333}
+.ka-cap{background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}.ka-cap .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ka-cap .t b{font-size:15px;font-weight:900}.ka-cap .g{height:8px;border-radius:4px;background:#eadede;margin:6px 0;overflow:hidden}.ka-cap .g i{display:block;height:100%;background:#c8102e}.ka-cap p{margin:4px 0 0;font-size:12px;color:#6a4a4a}.ka-cap button{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #c8102e;border-radius:10px;background:none;color:#c8102e;font-weight:900;font-size:13px;font-family:inherit}.ka-cap button.go{background:#c8102e;color:#fff;font-size:15px}#kaTry{position:fixed;right:0;top:42%;z-index:2147482000;border:0;border-radius:10px 0 0 10px;background:#ffb81c;color:#3a1a00;font-weight:900;font-size:12px;padding:12px 8px;min-height:44px;white-space:nowrap;font-family:inherit}#kaTry.hall{z-index:55;top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}.ka-race{height:6px;border-radius:3px;background:#8886;overflow:hidden;margin-top:5px}.ka-race i{display:block;height:100%;background:#ffb81c}.ka-wrap .ka-top button{font-size:15px;padding:11px 0}.ka-crank{font-size:14px;font-weight:900;min-height:22px}
+#kaCapBar{display:flex;align-items:center;gap:8px;margin:4px 8px 6px;padding:4px 10px;border-radius:8px;background:#0009;border:1px solid #ffffff2e;color:#fff;font-size:12px;line-height:1.5;white-space:nowrap}#kaCapBar i{flex:1;height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden}#kaCapBar u{display:block;height:100%;background:#ffb81c}#kaCapBar span,#kaCapBar b{font-variant-numeric:tabular-nums}#kaCapBar b{margin-left:auto}
 .ka-toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483001;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:900;background:#000e;border:1px solid #ffb81c;color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center;transition:opacity .3s}
 .ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
 .ka-chart{display:block;width:100%;height:auto;margin-top:8px}
@@ -487,7 +662,7 @@
     const sp = Object.values(rep.m || {}).reduce((a, x) => a + num(x.spins), 0), rs = Object.values(rep.m || {}).reduce((a, x) => a + num(x.rushes), 0);
     return `<h3>前日の収支報告</h3><div style="font-size:12px;color:#8a5a5a">${lab}・日付が変わったので自動で精算しました</div>
 <div class="ka-big ${rep.profit < 0 ? 'ka-neg' : 'ka-pos'}" style="margin-top:6px">${yen(rep.profit)}</div>
-<table class="ka-tbl">${rows}<tr><td>現金で買った額</td><td class="r">${Math.round(rep.cash).toLocaleString()}円</td></tr><tr><td>回転数</td><td class="r">${sp.toLocaleString()}回転</td></tr><tr><td>RUSH</td><td class="r">${rs}回</td></tr></table>
+<table class="ka-tbl">${rows}${rep.cap != null ? `<tr><td>5万発勝負の成績</td><td class="r ${rep.cap < 0 ? 'ka-neg' : ''}">${yen(rep.cap)}</td></tr>` : ''}<tr><td>現金で買った額</td><td class="r">${Math.round(rep.cash).toLocaleString()}円</td></tr><tr><td>回転数</td><td class="r">${sp.toLocaleString()}回転</td></tr><tr><td>RUSH</td><td class="r">${rs}回</td></tr></table>
 <div class="ka-note">持ち玉は翌日に持ち越されません。今日も 0発 からのスタートです。</div>`;
   }
   KA.reportHtml = reportHtml;
@@ -684,7 +859,7 @@
   function chartSlot(r) { const dl = RK.per === 'd' || RK.per === 'y'; return `<div class="ka-pchart" data-pid="${esc(r._id || '')}">${emptyChart(dl ? dayTitle(RK.per) : chartKeys(RK.per).title, '読み込み中…')}</div>`; }
   function detailLife(r) {
     const rows = KA.MACHINES.map(m => { const b = (r.m || {})[m.id]; if (!b) return ''; return `<tr><td><span class="ka-dot" style="background:${m.color}"></span> ${esc(m.short)}</td><td class="r ${num(b.profit) < 0 ? 'ka-neg' : num(b.profit) > 0 ? 'ka-pos' : ''}">${yen(num(b.profit))}</td><td class="r ka-dim">${num(b.spins).toLocaleString()}回転</td><td class="r ka-dim">${b.rushes != null ? 'RUSH ' + num(b.rushes) : ''}</td></tr>`; }).join('');
-    return `<div class="ka-det"><div class="ka-dts">${dtile('回転数', num(r.spins).toLocaleString() + '回転')}${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('最高RUSH出玉', num(r.mx) ? num(r.mx).toLocaleString() + '発' : '−')}${dtile('遊んだ台', Object.keys(r.m || {}).length + '機種')}</div>
+    return `<div class="ka-det"><div class="ka-dts">${dtile('回転数', num(r.spins).toLocaleString() + '回転')}${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('最高RUSH出玉', num(r.mx) ? num(r.mx).toLocaleString() + '発' : '−')}${dtile('遊んだ台', Object.keys(r.m || {}).filter(M).length + '機種')}</div>
 ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${chartSlot(r)}</div>`;
   }
   function detailBal(r, mid) {
@@ -695,7 +870,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${chartSlot(r)}</div>`;
     return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile(gh ? '初当たり（合計）' : '初当たり', cnt(h))}${gh ? dtile('図柄揃い', zc ? cnt(zc[0]) : D) + dtile('喰種CHARGE', zc ? cnt(zc[1]) : D) : ''}
 ${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得出玉', num(r.disp).toLocaleString() + '発')}
 ${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(n6Lab(mid), num(r.n6000) + '回')}
-${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}${dtile('実測回転率', num(r.rot) ? num(r.rot).toFixed(1) + '回/1k' : D)}
+${dtile('最大連チャン', num(r.mc) ? num(r.mc) + '連' : D)}
 ${dtile('最大ハマり', num(r.maxHama) ? num(r.maxHama).toLocaleString() + '回転' : D)}${dtile('平均ハマり', avg ? Math.round(sp / avg).toLocaleString() + '回転' : D)}
 ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回') : ''}</div>${chartSlot(r)}</div>`;
   }
@@ -704,20 +879,23 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
     ro = ro || {};
     const fixed = ro.machine || null; if (fixed) RK.mach = fixed; else if (RK._fixed) RK.mach = 'all';
     RK._fixed = !!fixed;
-    const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid, mid = RK.mach;
-    if (!root.querySelector('.ka-wrap')) RK.met = 'rush';                  // 開いた時は、いつもRUSH出玉から
-    if (mid === 'all' && RK.met === 'other') RK.met = 'rush';
+    const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid;
+    if (!root.querySelector('.ka-wrap')) { RK.met = !fixed && (ro.met || capOn(k.d)) ? 'cap' : 'rush'; if (RK.met === 'cap') RK.per = 'd'; }      // ホールは「みんなのレース」が主役。今までのランキングは「記録」                  // 開いた時は、いつもRUSH出玉から
+    if (RK.met === 'cap') RK.mach = 'all';
+    const mid = RK.mach, race = RK.met === 'cap';
+    if (mid === 'all' ? RK.met === 'other' : RK.met === 'cap') RK.met = 'rush';
     const others = mid === 'all' ? [] : OTHERS(mid);
     if (RK.met === 'other' && !others.some(o => o[0] === RK.oth)) RK.oth = 'spins';
     const oth = RK.met === 'other' ? RK.oth : '';
     let perBtn = [['d', '今日'], ['y', '昨日'], ['m', '今月'], ['pm', '先月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
+    if (RK.met === 'cap') perBtn = perBtn.slice(0, 4);
     if (oth === 'hama') perBtn = [['a', '歴代']];
     if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
     const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const pills = (arr, key) => `<div class="ka-pills">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
     const metBtn = mid === 'all' ? [['rush', 'RUSH出玉'], ['bal', '収支']] : [['rush', 'RUSH出玉'], ['bal', '収支'], ['other', 'その他']];
-    root.innerHTML = `<div class="ka-wrap">${fixed ? '' : seg(machBtn, 'mach')}${seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
+    root.innerHTML = `<div class="ka-wrap">${fixed ? '' : `<div class="ka-seg ka-top"><button data-rk="met" data-v="cap" class="${race ? 'on' : ''}">みんなのレース</button><button data-rk="met" data-v="rush" class="${race ? '' : 'on'}">記録</button></div>`}${race ? '' : (fixed ? '' : seg(machBtn, 'mach')) + seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
     root.querySelectorAll('[data-rk]').forEach(b => b.onclick = () => { const key = b.dataset.rk; RK[key] = key === 'worst' ? b.dataset.v === 'true' : b.dataset.v; RK.open = ''; KA.renderRanking(root, ro); });
     const body = root.querySelector('.ka-body');
     const dk = RK.per === 'd' ? k.d : RK.per === 'y' ? y : null;
@@ -732,6 +910,11 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
         if (mid === 'all') { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回`; detail = (x) => detailLife(x.r); }
         else { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回${num(x.r.maxDisp) ? '・最高 ' + num(x.r.maxDisp).toLocaleString() + '発' : ''}`; detail = (x) => detailBal(x.r, mid); }
         if (asc) rows.sort((a, b) => a.v - b.v); else rows.sort((a, b) => b.v - a.v);
+      } else if (RK.met === 'cap') {
+        const day = RK.per === 'd' || RK.per === 'y';
+        rows = (await getBoard(perPath('/life'), 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ name: r.name, v: num(r.m[CAP_ID].profit), id: r._id, r, c: r.m[CAP_ID] }));
+        isMe = (x) => x.id === myPid; unit = 'yen'; rows.sort((a, b) => b.v - a.v);
+        sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : u >= CAP - 30 ? '打ち切り' : RK.per === 'y' || num(x.c.rushes) ? `${u.toLocaleString()}発で終了` : `挑戦中・残り${l.toLocaleString()}発`; };
       } else if (RK.met === 'rush') {
         const list = mid === 'all' ? KA.MACHINES : [M(mid)];
         for (const m of list) {
@@ -748,15 +931,16 @@ ${mid === 'rezero' && num(r.wed) ? dtile('ウェディング', num(r.wed) + '回
       }
     } catch (e) { rows = []; }
     const fmt = (v) => unit === 'yen' ? yen(v) : unit === 'ball' ? `${Math.round(v).toLocaleString()}発` : unit === 'spin' ? `${Math.round(v).toLocaleString()}回転` : unit === 'ren' ? `${v}連` : `${v}回`;
-    if (!rows.length) { body.innerHTML = `<div class="ka-empty">まだ記録がありません</div>`; return; }
+    const capNote = RK.met === 'cap' ? `<div class="ka-rkmeta">1日に通常時で打てる玉を、全員5万発（20万円分）にそろえた収支です。現金で買った玉も持ち玉も数えます。RUSH中・大当たり中の玉は数えません。</div>` : '';
+    if (!rows.length) { body.innerHTML = `${capNote}<div class="ka-empty">${RK.met === 'cap' && !capOn(k.d) ? '1月1日 0時スタート' : 'まだ記録がありません'}</div>`; return; }
     const top = rows.slice(0, 50), my = rows.findIndex(isMe);
     const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
     const vcls = (v) => unit === 'yen' ? (v < 0 ? 'ka-neg' : v > 0 ? 'ka-pos' : '') : '';
     const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, pm: `${+prevMonthKey().slice(0, 4)}/${+prevMonthKey().slice(4)}`, a: RK.met === 'rush' || oth === 'hama' ? '歴代' : '通算' }[RK.per];
     const meta = `${oth === 'maxHama' ? '図柄揃いまでの回転数（今ハマっている分も入ります。CHARGEでは0に戻りません）<br>' : ''}${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の詳細が見られます</span>' : ''}`;
     const row = (x, i) => { const key = x.id || ''; const op = detail && key && RK.open === key;
-      return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
-    body.innerHTML = `<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
+      return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}${race && dk ? raceBar(x.c) : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
+    body.innerHTML = `${capNote}<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
     body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { RK.open = RK.open === el.dataset.open ? '' : el.dataset.open; KA.renderRanking(root, ro); });
     body.querySelectorAll('.ka-pchart').forEach(el => { const x = rows.find(q => q.id === el.dataset.pid); if (!x) return;
       if (RK.per === 'd' || RK.per === 'y') fillDayLine(el, x.id, mid, dk, dayTitle(RK.per), x.r.line, x.r.m);
@@ -795,8 +979,9 @@ ${chart}
   const HP = { tab: 'life' };
   KA.mountHallPane = function (root) {
     injectCSS(); if (!root) return;
-    root.innerHTML = `<div class="ka-wrap${KA.unit && opts.machine ? ' ka-th-' + opts.machine : ''}"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">ホールのランキング</button></div><div class="ka-hp"></div></div>`;
+    root.innerHTML = `<div class="ka-capbox"></div><div class="ka-wrap${KA.unit && opts.machine ? ' ka-th-' + opts.machine : ''}"><div class="ka-seg"><button data-hp="life" class="${HP.tab === 'life' ? 'on' : ''}">生涯収支</button><button data-hp="rank" class="${HP.tab === 'rank' ? 'on' : ''}">ホールのランキング</button></div><div class="ka-hp"></div></div>`;
     root.querySelectorAll('[data-hp]').forEach(b => b.onclick = () => { HP.tab = b.dataset.hp; KA.mountHallPane(root); });
+    KA.mountCap(root.querySelector('.ka-capbox'));
     const el = root.querySelector('.ka-hp');
     if (HP.tab === 'life') { KA.renderLife(el); KA.pushLife(false); } else KA.renderRanking(el);
   };
