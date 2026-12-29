@@ -886,10 +886,12 @@ async function bonusCharge(s) {
   R.stat('play', 'c_up', s.up); if (s.up) HIST_UP = true; else addHist('charge', 300, 0);
   if (s.up) {
     Fx.clear(); await yakuDrop('all', { col: '#fff', rb: 1, glass: 1 }); gs('rainbow'); await wait(1500);
-    if (Yaku.state !== 'up') await Yaku.rise(700); await wait(350); await rushGet(); clean(false);
-    Fx.bg('bg_fire'); Fx.slam('logo_7500', { w: 132, y: 52, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
+    if (Yaku.state !== 'up') await Yaku.rise(700); await wait(350); await rushGet();
+    // 約11万回転に1回なので、取れたものをはっきり見せる：「7500」の絵を画面いっぱいに → 虹の背景で 300 から 7500 まで数える
+    cabRb(true); Fx.bg('c_7500'); kira(); Fx.flash('#fff', 360, 1); Fx.shake(3); gs('slam'); S('fanfare'); await wait(2400); Fx.clear();
+    clean(false); Fx.bg('bg_rainbow'); Fx.flash('#fff', 300, .8); Fx.higan(2); Fx.petals(true); Fx.slam('logo_7500', { w: 150, y: 54, power: 2 }); S('ud'); $('bonusMax').textContent = '7500';
     for (let i = 0; i < 5; i++) { pay(i < 4 ? 1500 : 1200); }
-    await bonusCounter(300, 7500, 2400); Fx.clear(); Fx.higan(false);
+    await bonusCounter(300, 7500, 2400); await wait(1500); Fx.clear(); Fx.higan(false); Fx.petals(false); cabRb(false);
     G.rushes++; R.add('rushes', 1);
     await rush(SPEC.PAY.BONUS7500, 1);
   } else { if (!chargeSkip) await wait(600); Fx.clear(); Fx.bg(null); lcdMode(null); bigFx(false); afterBonus(); }
