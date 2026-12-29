@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.12）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.13）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -67,15 +67,14 @@ const BULLET = 'ui_ic_1';                                 // LT の残り弾数�
 // ---- 部品の画像（img/ に置いた静的な WebP）。1行＝1組。組の全部が読めた時だけ使い、欠けていれば今までの表示のまま ----
 const seq = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
 //   まだ読まない絵（使う時にここへ足す）：sym_9（使わない）、nc_pct（連打・期待度の%）、ui_ic_10（弾を10発ためる演出）、ui_ic_1_h・ui_ic_1_v（弾の横・縦向き）、
-//   bg_sp2（ショータイム。該当リーチなし）、['ui_meter_base', 'ui_meter_empty', 'ui_meter_full']（おみくじメーター）
+//   bg_sp2（ショータイム。該当リーチなし）、ui_meter_full（枠とゲージ量が空の絵と合わない）
 const PARTS = [
   seq('sym_', 1, 8), seq('nr_', 0, 9), seq('nc_', 0, 9),
-  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['bg_sp1'],
+  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['ui_meter_empty'], ['ui_meter_base'], ['bg_sp1'],
   ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'], ['tx_end_t', 'tx_end_b', 'tx_end_all']
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };
-const METER = { x: 10.7, y: 40.4, w: 78.6, h: 28.5 };      // ゲージ領域（ui_meter_base に対する%）。おみくじメーター用で、今は未使用
 // 分割文字：part を順に出してから all にまとめる（row＝横並び、col＝上下、ms＝まとめた後の長さ）
 //   fin＝「決めろ！」決着ボタン・最後の弾の直前、go＝「撃ち抜け」押し込み・射撃の瞬間、end＝「GG」リザルトの冒頭
 const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row', ms: 700 }, end: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };
