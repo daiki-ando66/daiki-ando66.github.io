@@ -183,9 +183,11 @@
   const capAll = () => { if (!CD || !mine()) CD = lsGet('dayan:cap', null) || {}; return CD; };      // 座っている間は、この画面の値が正しい
   function capSave() { const ks = Object.keys(CD).sort(); ks.slice(0, Math.max(0, ks.length - 70)).forEach(k => delete CD[k]); capDirty = false; lsSet('dayan:cap', CD); }
   const capOn = (day) => day >= CAP_FROM;
-  function capLive(w) { const d = capAll()[w.day]; if (d && !d.f && d.u > 0) { const p = KA.wallet.profit(w) - num(d.b); if (p !== d.p) { d.p = p; capDirty = true; } } if (capDirty) capSave(); capBar(); }
+  function capLive(w) { const d = capAll()[w.day]; if (d && !d.f && d.u > 0) { const p = KA.wallet.profit(w) - num(d.b); if (p !== d.p) { d.p = p; capDirty = true; } } if (capDirty) capSave(); if (rtDirty) { rtDirty = false; lsSet('dayan:rot', RT); } capBar(); }
   KA.daySpend = function (cost, balls, investTotal) {
-    if (isTest() || !KA.unit || !mine() || !capOn(W.day) || !(cost > 0)) return;
+    if (isTest() || !KA.unit || !mine() || !(cost > 0)) return;
+    const x = rotUnit(); x.n++; x.b += cost; rtDirty = true;
+    if (!capOn(W.day)) return;
     const a = capAll(); let d = a[W.day];
     if (d && d.f) return;
     if (!d) { KA.wallet.sync(balls, investTotal); d = a[W.day] = { u: 0, b: KA.wallet.profit(W), p: 0 }; }
@@ -215,11 +217,17 @@
   // 台の画面の細い帯（数字のパネルの上。3台とも #statDash がある）
   let capBarSig = '';
   function capBar() {
+    if (!KA.unit || isTest()) return;
     let el = document.getElementById('kaCapBar');
-    if (!el) { const s = document.getElementById('statSlot') || document.getElementById('statDash'); if (!s || !KA.unit || !capOn(jst().d)) return; injectCSS(); el = document.createElement('div'); el.id = 'kaCapBar'; s.parentNode.insertBefore(el, s); }
-    const c = KA.cap(), sig = `${c.left}:${c.fin}:${c.profit}`; if (sig === capBarSig) return; capBarSig = sig;
-    el.innerHTML = c.fin ? `<b>5万発勝負 終了</b><span>今日の成績 ${yen(c.profit)}</span>` : `<b>5万発勝負</b><i><u style="width:${(c.left / CAP * 100).toFixed(1)}%"></u></i><span>残り ${c.left.toLocaleString()}発</span>`;
+    if (!el) { const s = document.getElementById('statSlot') || document.getElementById('statDash'); if (!s) return; injectCSS(); el = document.createElement('div'); el.id = 'kaCapBar'; s.parentNode.insertBefore(el, s); }
+    const c = KA.cap(), r = KA.unitRate(), sig = `${c.on}:${c.left}:${c.fin}:${c.profit}:${r}`; if (sig === capBarSig) return; capBarSig = sig;
+    el.innerHTML = `${!c.on ? '' : c.fin ? `<span>勝負終了 ${yen(c.profit)}</span>` : `<span>残り ${c.left.toLocaleString()}発</span><i><u style="width:${(c.left / CAP * 100).toFixed(1)}%"></u></i>`}<b>回転率 ${r ? r.toFixed(1) : '−'}</b>`;
   }
+  // 座っている台の、今日の実測回転率（1,000円＝250発あたり。自分が打った分だけ。1,000円分打つまでは出さない）
+  //   dayan:rot = { day, u: { 台番号: { n:回転, b:使った玉 } } }
+  let RT = null, rtDirty = false;
+  function rotUnit() { if (!RT) RT = lsGet('dayan:rot', null) || { day: '', u: {} }; if (RT.day !== W.day) RT = { day: W.day, u: {} }; return RT.u[KA.unit] || (RT.u[KA.unit] = { n: 0, b: 0 }); }
+  KA.unitRate = () => { if (!KA.unit) return null; const x = rotUnit(); return x.b >= 250 ? x.n / x.b * 250 : null; };
   KA.cap = function () {                         // 今日の状態（ホール・台の画面用）
     const w = mine() ? W : readWallet(), day = jst().d, d = w.day === day ? capAll()[day] : null;
     if (!d) return { on: capOn(day), left: CAP, used: 0, profit: 0, fin: 0, no: 0 };
@@ -585,7 +593,7 @@
 .ka-btn{display:block;width:100%;margin-top:12px;background:#c8102e;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:15px;padding:12px;font-family:inherit}
 .ka-btn.ka-alt{background:#eee;color:#333}
 .ka-cap{background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;margin-bottom:8px;font-size:13px}.ka-cap .t{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.ka-cap .t b{font-size:15px;font-weight:900}.ka-cap .g{height:8px;border-radius:4px;background:#eadede;margin:6px 0;overflow:hidden}.ka-cap .g i{display:block;height:100%;background:#c8102e}.ka-cap p{margin:4px 0 0;font-size:12px;color:#6a4a4a}.ka-cap button{display:block;width:100%;min-height:44px;margin-top:8px;border:1px solid #c8102e;border-radius:10px;background:none;color:#c8102e;font-weight:900;font-size:13px;font-family:inherit}.ka-cap button.go{background:#c8102e;color:#fff;font-size:15px}#kaTry{position:fixed;right:0;top:42%;z-index:2147482000;border:0;border-radius:10px 0 0 10px;background:#ffb81c;color:#3a1a00;font-weight:900;font-size:12px;padding:12px 8px;min-height:44px;white-space:nowrap;font-family:inherit}#kaTry.hall{z-index:55;top:auto;bottom:calc(70px + env(safe-area-inset-bottom))}.ka-race{height:6px;border-radius:3px;background:#8886;overflow:hidden;margin-top:5px}.ka-race i{display:block;height:100%;background:#ffb81c}.ka-wrap .ka-top button{font-size:15px;padding:11px 0}.ka-crank{font-size:14px;font-weight:900;min-height:22px}
-#kaCapBar{display:flex;align-items:center;gap:8px;margin:4px 8px 6px;padding:4px 10px;border-radius:8px;background:#0009;border:1px solid #ffffff2e;color:#fff;font-size:12px;line-height:1.5;white-space:nowrap}#kaCapBar i{flex:1;height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden}#kaCapBar u{display:block;height:100%;background:#ffb81c}#kaCapBar span{margin-left:auto;font-variant-numeric:tabular-nums}
+#kaCapBar{display:flex;align-items:center;gap:8px;margin:4px 8px 6px;padding:4px 10px;border-radius:8px;background:#0009;border:1px solid #ffffff2e;color:#fff;font-size:12px;line-height:1.5;white-space:nowrap}#kaCapBar i{flex:1;height:6px;border-radius:3px;background:#ffffff2e;overflow:hidden}#kaCapBar u{display:block;height:100%;background:#ffb81c}#kaCapBar span,#kaCapBar b{font-variant-numeric:tabular-nums}#kaCapBar b{margin-left:auto}
 .ka-toast{position:fixed;left:50%;bottom:18%;transform:translateX(-50%);z-index:2147483001;padding:8px 14px;border-radius:999px;font-size:12px;font-weight:900;background:#000e;border:1px solid #ffb81c;color:#fff3c4;pointer-events:none;max-width:92vw;text-align:center;transition:opacity .3s}
 .ka-warn{position:fixed;top:4px;left:4px;z-index:2147482000;font-size:10px;font-weight:800;background:#000c;color:#ffd166;border:1px solid #ffd16688;border-radius:6px;padding:2px 6px;pointer-events:none;font-family:sans-serif}
 .ka-chart{display:block;width:100%;height:auto;margin-top:8px}
