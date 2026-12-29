@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.7）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.8）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.7';
+const APP_VERSION = 'p0.8';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -48,7 +48,7 @@ function waitShot() {
 const numHTML = (t) => String(t).replace(/,/g, '').split('').map(c => `<img src="${FX.img('num_' + c, `img/ng_${c === '+' ? 'plus' : c}.webp`)}" alt="${c}">`).join('');
 function fx(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html; $('fxl').appendChild(d); return d; }
 const clearFx = () => { $('fxl').innerHTML = ''; };
-// 演出エディタで作ったものがあればそれを、無ければ仮の枠を出す（fx.js）
+// 専用の演出があればそれを、無ければ仮の枠を出す（fx.js）
 const scene = (id) => { clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
 let stageId = 'st_normal';
 const stage = (id) => { stageId = id; $('bg').innerHTML = FX.has(id) ? '' : Art.html(id); if (FX.has(id)) FX.play(id, $('bg')); };
@@ -319,10 +319,3 @@ function bind() {
   addEventListener('resize', drawGraph);
 }
 $('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); bind(); draw();
-// 自分の素材と演出（このブラウザの中だけ）を読んでから、画面を描き直す
-FX.ready.then(() => {
-  FX.preload(); if (FX.has(stageId)) stage(stageId); $('push').firstElementChild.src = FX.img('push', 'img/btn_push.webp'); if (!spinning && !autoMode) { settle(); hold(null); }
-  const id = new URLSearchParams(location.search).get('try'); if (!id || !ALL[id]) return;            // エディタの「この演出を台で試す」
-  history.replaceState(null, '', './'); setTest(true); const t = TEST.flatMap(x => x[1]).find(x => x[0] === ALL[id].name); if (!t) return; t[1](); toast('ハンドルを1回押すと、この演出が出ます');
-});
-addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });                          // エディタから戻った時に、新しい演出を読み直す
