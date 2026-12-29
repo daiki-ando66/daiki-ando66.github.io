@@ -325,7 +325,7 @@ async function loadRace() { const h = await KA.raceTop(5); if (h === RACE) retur
 KA.onCapPick = () => challenge();
 KA.onCapRank = () => { TAB = 'rank'; paintTabs(); rankPage('cap'); window.scrollTo(0, 0); };
 // ---- hall1.7：設定（右上の歯車）。名前・テストモード ----
-//   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる（dev.html が「ホールに戻る」の帯を付けて開く）。開店したら DEV から消して kingando.js の台の一覧へ
+//   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる。台の左上には、グールと同じ「‹ 🏠」（押すと / へ）を必ず付ける。開店したら DEV から消して kingando.js の台の一覧へ
 const DEV = [
   { title: 'ファントム・バレット', note: '試作', path: '/saopb/' },
 ];
@@ -336,7 +336,7 @@ function settings() {
     const nm = KA.player.name;
     const test = KA.trying ? `<div class="h">今はお試し中です。記録は本物とは別です。</div><button class="sb" data-s="end" style="width:100%">お試しをやめる</button>`
       : !open() ? '<div class="ln"><input id="sPw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button class="sb" data-s="pw">開く</button></div>'
-      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1日5万発勝負</b><span>1月1日の状態で試す（記録は本物とは別）</span></button>${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="/dev.html?p=${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
+      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1日5万発勝負</b><span>1月1日の状態で試す（記録は本物とは別）</span></button>${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
     el.innerHTML = `<div class="dim"></div><div class="sheet set" style="max-height:85vh;overflow-y:auto"><button class="close" aria-label="閉じる">×</button><h4>設定</h4><section><div class="h">名前（ホールと全部の台で共通）</div><div class="ln"><b>${esc(nm || '未登録')}</b><button class="sb" data-s="name">${nm ? '変える' : '決める'}</button></div></section><section><h4 style="font-size:16px;margin-bottom:8px">テストモード</h4>${test}</section></div>`;
     el.querySelector('.dim').onclick = close; el.querySelector('.close').onclick = close;
     const on = (k, f) => { const b = el.querySelector(`[data-s=${k}]`); if (b) b.onclick = f; };
