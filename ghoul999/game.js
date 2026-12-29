@@ -10,6 +10,7 @@
 'use strict';
 const APP_VERSION = 'g3.13';
 const CHANGELOG = [
+  { v: 'g3.12', d: '2026-12-30', items: ['RUSHのモードを、レバーや左下の札で選べなくなっていたのを直しました'] },
   { v: 'g3.11', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
   { v: 'g3.10', d: '2026-12-30', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
@@ -1503,6 +1504,14 @@ function bindPull() {
   const up = () => { if (y0 == null) return; y0 = null; move(0); if (leverWaiter) { pulledAt = performance.now(); gs('lever', 'w'); leverWaiter(); } };
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+// RUSH のモードを次へ（札のタップ・レバー共通）
+function nextMode() {
+  const ks = Object.keys(RMODES); R.data.set.rmode = ks[(ks.indexOf(rmode()) + 1) % ks.length]; R.flush(); drawRushBox();
+  const im = $('rushMode'); im.classList.remove('chg'); void im.offsetWidth; im.classList.add('chg');
+  toast('RUSH のモード：' + RMODES[rmode()] + '（次の回転から）');
+}
+// レバーでモードを選べる時：RUSH で札が見えている間だけ（1回転を押す前か、オート中）。演出で引く時・レバブル中は変えない
+const canLeverMode = () => phase === 'RUSH' && (!!rushGo || rushAuto) && !leverWaiter && !pushWaiter && !jrActive && !$('lcd').classList.contains('clean') && !/blur/.test($('lever').className);
 function bindLever() {   // レバー：下に引っぱって離すと引ける（光っている時だけ決まる）。軽く引くだけ・タップでも決まる
   const lv = $('lever'); let y0 = null, dy = 0, t0 = 0;
   const set = (v) => { dy = v; lv.style.setProperty('--dy', v + 'px'); };
