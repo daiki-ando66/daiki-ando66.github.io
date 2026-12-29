@@ -8,7 +8,7 @@
 //     何も起きない回転は一瞬（リコリコと同じ）。先バレ（予告・リーチ・色つきの保留・手の落下）と当たりだけじっくり見せる。手は玉が入った瞬間に落ちる
 // =========================================================================
 'use strict';
-const APP_VERSION = 'g3.9';
+const APP_VERSION = 'g3.10';
 const CHANGELOG = [
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -1141,10 +1141,11 @@ async function spinRush(s) {
   }
   // 赫眼あおり：目が光りかけて、成功ならテンパイへ
   if (plan.aori && !told) {
-    gs('tension', true); $('cab').classList.add('lampRed'); Fx.add('', 'aoriV'); Fx.flash('#ff0000', 200, .4); focus(true); await wait(900);
-    gs('tension', false); $('cab').classList.remove('lampRed');
-    if (plan.aori === 'ok') { if (s.hit) Yaku.eye(800); gs(s.hit ? 'eye' : 'cutin'); Fx.flash('#ff0000', 400, .8); Fx.shake(2); await wait(900); }      // RUSH で役物の目が光るのは当たりだけ
-    else { Fx.flash('#000', 300, .6); Fx.bg(rushBg); await wait(250); }
+    gs('tension', true); Fx.add('', 'aoriV');      // 筐体は赤くしない（RUSH で筐体が赤く光るのは当たりだけ）
+    Fx.flash('#ff0000', 200, .4); focus(true); await wait(900);
+    gs('tension', false);
+    if (plan.aori === 'ok') { if (s.hit) { Yaku.eye(800); $('cab').classList.add('lampRed'); } gs(s.hit ? 'eye' : 'cutin'); Fx.flash('#ff0000', 400, .8); Fx.shake(2); await wait(900); $('cab').classList.remove('lampRed'); }      // RUSH で役物の目と筐体の赤が光るのは当たりだけ
+    else await wait(150);
     Fx.clear(); R.stat('play', 'r_aori', s.hit); R.stat('play', 'r_aori_' + plan.aori, s.hit);
   }
   if (told) {                                      // 先に告知した当たり（凸当たり・突激・目・月山）：テンパイの煽りはせず、そのまま揃える
@@ -1180,8 +1181,8 @@ async function spinRush(s) {
         const renda = testRenda != null ? testRenda : rnd() < RENDA_RATE; testRenda = null;
         hideReels(true);
         if (renda) {           // 連打：赤く点滅しながら震える。1回押せば決まる
-          await cut(1); Fx.bg('bg_blood'); const rw = Fx.add('<span>連打</span>', 'renda'); $('cab').classList.add('lampRed'); gs('tension', true); if (inf === 'push') infraStart();
-          await rendaGauge(); rw.remove(); $('cab').classList.remove('lampRed'); gs('tension', false);
+          await cut(1); Fx.bg('bg_blood'); const rw = Fx.add('<span>連打</span>', 'renda'); gs('tension', true); if (inf === 'push') infraStart();
+          await rendaGauge(); rw.remove(); gs('tension', false);
           R.stat('play', 'r_renda', s.hit);
         } else {
           await cut(1); Fx.bg('c_minna'); Fx.flash('#b46bff', 220, .6); gs('don'); await wait(1000);
