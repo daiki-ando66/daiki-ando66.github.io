@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.1）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.5）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -44,11 +44,17 @@ const ART = [
   { id: 's_hit', name: '命中', size: 'cut', use: 'LT中の当たり' },
   { id: 's_miss', name: '外れ', size: 'cut', use: 'LT中のハズレ' },
   { id: 's_revive', name: '復活（シノンの顔アップ）', size: 'cut', use: '3発目のあとの復活' },
-  { id: 'e_result', name: 'LT終了のリザルト', size: 'cut', use: 'LTの終わり' },
+  { id: 'e_result', name: 'リザルト：シノン＆キリト①', size: 'cut', use: 'LTの終わり（設定示唆）' },
   { id: 'p_frame', name: '筐体の枠と役物', size: 'part', use: '画面のまわり' },
   { id: 'p_logo', name: '台のロゴ', size: 'logo', use: '上の帯とホール' },
   { id: 'p_digit', name: '図柄 1〜8', size: 'part', use: '今はグール999の数字を借用' },
-  { id: 'p_hold', name: '保留 8種類', size: 'part', use: '今はグール999の宝石を借用' }
+  { id: 'p_hold', name: '保留 8種類', size: 'part', use: '今はグール999の宝石を借用' },
+  { id: 'e_res2', name: 'リザルト：シノン＆キリト②', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res3', name: 'リザルト：シノン', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res4', name: 'リザルト：詩乃', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res5', name: 'リザルト：休息', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res6', name: 'リザルト：明日奈', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res7', name: 'リザルト：夏祭り', size: 'cut', use: 'LTの終わり（設定示唆）' }
 ];
 const Art = (() => {
   const by = {}; ART.forEach((a, i) => { a.no = i + 1; by[a.id] = a; });
