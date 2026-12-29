@@ -1,5 +1,5 @@
 // =========================================================================
-// fx.js（p0.9）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
+// fx.js（p0.10）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
 //   ・組（art.js の PARTS）の一部でも欠けていれば、その組は使わず今までの表示にする
 //   ・ブラウザの中には何も保存しない。抽選には関わらない
 // =========================================================================
@@ -13,7 +13,7 @@ const FX = (() => {
   const preload = (onReady) => Promise.all(PARTS.map(async g => { const r = await Promise.all(g.map(load)); if (r.some(x => !x)) return; r.forEach(([n, i]) => { pics[n] = i; }); onReady(); }));
   // 数字なしの台＋数字
   const plate = (n, digits) => { const p = PLATE[n]; return `<span class="plate"><img src="${path(n)}" alt=""><span style="left:${p.x}%;top:${p.y}%;height:${p.h}%">${digits}</span></span>`; };
-  // ゲージ。空・満タンの絵が台と同じ縦横比なら台に重ね、違えばゲージ領域にはめる
+  // おみくじメーター用のゲージ（今は未使用。使う時は art.js の PARTS に3枚を足す）。空・満タンの絵が台と同じ縦横比なら台に重ね、違えばゲージ領域にはめる
   function meter(box) {
     const r = (n) => pics[n].naturalWidth / pics[n].naturalHeight, b = r('ui_meter_base'), whole = Math.abs(r('ui_meter_full') / b - 1) < .05, m = METER;
     const area = whole ? 'left:0;top:0;width:100%;height:100%' : `left:${m.x}%;top:${m.y}%;width:${m.w}%;height:${m.h}%`;
