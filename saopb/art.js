@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.9）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.10）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -11,19 +11,19 @@ const ART = [
   { id: 'st_finals', name: 'BoB FINALS の背景', size: 'bg', use: '上位LT中' },
   { id: 'st_death', name: 'Phantom BREAK VSデス・ガン', size: 'bg', use: '上位特化ZONE' },
   { id: 'st_end', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
-  { id: 'r_weapon', bg: 'bg_sp1', name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
-  { id: 'r_cowboy', bg: 'bg_sp1', name: 'キリト：レッツチャレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_photon', bg: 'bg_sp1', name: 'キリト：フォトンソードとの出会い', size: 'cut', use: 'リーチ' },
-  { id: 'r_truth', bg: 'bg_sp1', name: 'キリト：真実の探求者', size: 'cut', use: 'リーチ' },
-  { id: 'r_dungeon', bg: 'bg_sp2', name: 'シノン：地下ダンジョン', size: 'cut', use: 'リーチ' },
-  { id: 'r_long', bg: 'bg_sp2', name: 'シノン：集団戦ロングレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_ice', bg: 'bg_sp2', name: 'シノン：氷の狙撃手', size: 'cut', use: 'リーチ' },
-  { id: 'r_short', bg: 'bg_sp2', name: 'シノン：集団戦ショートレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_death', bg: 'bg_sp1', name: 'デス・ガン：死銃', size: 'cut', use: 'リーチ' },
-  { id: 'r_world', bg: 'bg_sp1', name: '銃の世界', size: 'cut', use: 'リーチ' },
-  { id: 'r_check6', bg: 'bg_sp1', name: 'CHECK-SIX', size: 'cut', use: '出たら当たり' },
-  { id: 'r_crimson', bg: 'bg_sp1', name: '紅の記憶', size: 'cut', use: 'リーチ（当たればLT）' },
-  { id: 'r_entry', bg: 'bg_sp1', name: 'BoBエントリーリーチ', size: 'cut', use: 'リーチ（当たればLT）' },
+  { id: 'r_weapon', name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
+  { id: 'r_cowboy', name: 'キリト：レッツチャレンジ', size: 'cut', use: 'リーチ' },
+  { id: 'r_photon', name: 'キリト：フォトンソードとの出会い', size: 'cut', use: 'リーチ' },
+  { id: 'r_truth', name: 'キリト：真実の探求者', size: 'cut', use: 'リーチ' },
+  { id: 'r_dungeon', name: 'シノン：地下ダンジョン', size: 'cut', use: 'リーチ' },
+  { id: 'r_long', bg: 'bg_sp1', name: 'シノン：集団戦ロングレンジ', size: 'cut', use: 'リーチ' },
+  { id: 'r_ice', bg: 'bg_sp1', name: 'シノン：氷の狙撃手', size: 'cut', use: 'リーチ' },
+  { id: 'r_short', name: 'シノン：集団戦ショートレンジ', size: 'cut', use: 'リーチ' },
+  { id: 'r_death', name: 'デス・ガン：死銃', size: 'cut', use: 'リーチ' },
+  { id: 'r_world', name: '銃の世界', size: 'cut', use: 'リーチ' },
+  { id: 'r_check6', name: 'CHECK-SIX', size: 'cut', use: '出たら当たり' },
+  { id: 'r_crimson', name: '紅の記憶', size: 'cut', use: 'リーチ（当たればLT）' },
+  { id: 'r_entry', name: 'BoBエントリーリーチ', size: 'cut', use: 'リーチ（当たればLT）' },
   { id: 'r_trauma', name: 'トラウマ全回転', size: 'cut', use: 'EPILOGUE BONUS' },
   { id: 'y_next', name: '入賞時次回予告', size: 'cut', use: '予告' },
   { id: 'y_target', name: '狙われるシノン', size: 'cut', use: '予告' },
@@ -63,16 +63,19 @@ const Art = (() => {
   return { by, html, missing: () => ART.filter(a => !a.file) };
 })();
 
+const BULLET = 'ui_ic_1';                                 // LT の残り弾数に使う絵。横・縦向きにするなら 'ui_ic_1_h'・'ui_ic_1_v'
 // ---- 部品の画像（img/ に置いた静的な WebP）。1行＝1組。組の全部が読めた時だけ使い、欠けていれば今までの表示のまま ----
 const seq = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
+//   まだ読まない絵（使う時にここへ足す）：sym_9（使わない）、nc_pct（連打・期待度の%）、ui_ic_10（弾を10発ためる演出）、ui_ic_1_h・ui_ic_1_v（弾の横・縦向き）、
+//   bg_sp2（ショータイム。該当リーチなし）、['ui_meter_base', 'ui_meter_empty', 'ui_meter_full']（おみくじメーター）
 const PARTS = [
-  seq('sym_', 1, 9), seq('nr_', 0, 9), [...seq('nc_', 0, 9), 'nc_pct'],
-  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], ['ui_ic_1'], ['ui_ic_10'], ['ui_ic_1_h'], ['ui_ic_1_v'],
-  ['ui_meter_base', 'ui_meter_empty', 'ui_meter_full'], ['bg_sp1'], ['bg_sp2'],
+  seq('sym_', 1, 8), seq('nr_', 0, 9), seq('nc_', 0, 9),
+  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['bg_sp1'],
   ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'], ['tx_end_t', 'tx_end_b', 'tx_end_all']
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 50, h: 55 }, ui_rem_base: { x: 50, y: 50, h: 60 } };
-const METER = { x: 10.7, y: 40.4, w: 78.6, h: 28.5 };      // ゲージ領域（ui_meter_base に対する%）
-// 分割文字：part を順に出してから all にまとめる（row＝横並び、col＝上下）
-const TX = { go: { part: [], all: 'tx_go' }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row' }, end: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col' } };
+const METER = { x: 10.7, y: 40.4, w: 78.6, h: 28.5 };      // ゲージ領域（ui_meter_base に対する%）。おみくじメーター用で、今は未使用
+// 分割文字：part を順に出してから all にまとめる（row＝横並び、col＝上下、ms＝まとめた後の長さ）
+//   fin＝「決めろ！」決着ボタン・最後の弾の直前、go＝「撃ち抜け」押し込み・射撃の瞬間、end＝「GG」リザルトの冒頭
+const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row', ms: 700 }, end: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };
