@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.7">
+<meta name="app-version" content="hall1.8">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -135,10 +135,14 @@ button{font-family:inherit;cursor:pointer}
 .chal .rl{background:none;border:0;color:#c8102e;font-weight:900;font-size:14px;text-decoration:underline;padding:10px 8px}
 .chal .ms{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .chal .ms button{border:3px solid #eadede;border-radius:10px;overflow:hidden;background:#fff;color:#2a0a0a;padding:0;opacity:.6}.chal .ms .on{border-color:var(--c);opacity:1}
-.chal .ms img{display:block;width:100%;height:118px;object-fit:cover;object-position:top}.chal .ms b{display:block;font-size:14px;padding:6px 0}
-.chal .us{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:12px}
-.chal .us button{border:2px solid #eadede;border-radius:10px;background:#fff;color:#2a0a0a;text-align:left;padding:8px 12px;font-size:12px;line-height:1.5}.chal .us b{display:block;font-size:17px}.chal .us span{display:block;color:#6a4a4a}
-.chal .us .on{background:var(--c);border-color:var(--c);color:#fff}.chal .us .on span{color:#fff}
+.chal .ms img{display:block;width:100%;height:92px;object-fit:cover;object-position:top}.chal .ms b{display:block;font-size:14px;padding:6px 0}
+.chal .ds{display:flex;gap:6px;margin-top:14px}.chal .ds button{flex:1;min-height:40px;border:1px solid #dcc9c9;border-radius:999px;background:#fff;color:#6a2a2a;font-size:13px;padding:0}.chal .ds .on{background:#2a0a0a;border-color:#2a0a0a;color:#fff;font-weight:900}
+.chal .dn{font-size:12px;color:#6a4a4a;margin-top:10px}
+.chal .us{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:8px}
+.chal .us button{border:2px solid #eadede;border-radius:10px;background:#fff;color:#2a0a0a;text-align:left;padding:8px 10px;font-size:12px;line-height:1.55;min-width:0}
+.chal .us .t{display:flex;justify-content:space-between;align-items:baseline}.chal .us .t b{font-size:16px}.chal .us .t em{font-style:normal;font-weight:900;font-size:14px;font-variant-numeric:tabular-nums}
+.chal .us svg{display:block;width:100%;height:38px;margin:4px 0}.chal .us .l{display:flex;justify-content:space-between;color:#6a4a4a}.chal .us .l i{font-style:normal;color:#2a0a0a;font-weight:700;font-variant-numeric:tabular-nums}
+.chal .us .on{border-color:var(--c);box-shadow:0 0 0 2px var(--c);background:color-mix(in srgb,var(--c) 9%,#fff)}
 .chal .ft{width:100%;max-width:520px;margin:0 auto;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid #eadede;text-align:center}
 .chal .ft .btn{width:100%;font-size:17px;padding:14px}.chal .ft .btn:disabled{background:#cbbcbc}
 .chal .later{background:none;border:0;color:#6a4a4a;font-size:13px;min-height:44px;padding:0 20px}
@@ -148,7 +152,7 @@ button{font-family:inherit;cursor:pointer}
 <div class="bgfix"></div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs"><button data-t="home"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></i>ホール</button><button data-t="life"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 9.5l3 3.5 3-3.5M12 13v3.5M9.8 13.5h4.4"/></svg></i>生涯収支</button><button data-t="rank"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3"/><path d="M12 14v3.5M8.5 20h7M9.5 17.5h5"/></svg></i>ランキング</button></div>
-<script src="common/kingando.js?v=21"></script>
+<script src="common/kingando.js?v=22"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), esc = KA.esc, yen = KA.yen;
@@ -262,7 +266,7 @@ function welcome(edit) {          // edit＝hall1.6：名前を変える（同�
   el.querySelector('#wLater').onclick = () => el.remove();
 }
 // ---- hall1.7：5万発勝負。その日最初に来た時、開店 →（前日の報告・名前）→ ルール → 1台目を選ぶ → 着席 までをつなぐ ----
-let CH = null, chMid = '';
+let CH = null, chMid = '', chSel = 0, chDay = -1;      // chDay：何日前のデータを見ているか（-1＝まだ決めていない）
 function maybeChallenge() {           // 1日1回だけ自動で出す。閉じても、ホールの札の「勝負台を選ぶ」からいつでも出せる
   const c = KA.cap(), k = KA.jst().d; let asked = ''; try { asked = localStorage.getItem('dayan:capAsk') || ''; } catch (e) {}
   if (!c.on || c.fin || c.used || asked === k || CH || TAB !== 'home' || $('.welcome') || $('.open') || $('.sheet') || KA.seatBusy()) return;
@@ -279,17 +283,40 @@ function challenge(rule) {
     CH.querySelector('[data-c=next]').onclick = () => { try { localStorage.setItem('dayan:capRule', '1'); } catch (e) {} challenge(); };
     CH.querySelector('[data-c=x]').onclick = close; CH.scrollTop = 0; return;
   }
-  const m = KA.machine(chMid) || KA.MACHINES[0]; chMid = m.id; let sel = 0;
+  const m = KA.machine(chMid) || KA.MACHINES[0]; chMid = m.id; if (!m.units.includes(chSel)) chSel = 0;
   CH.innerHTML = `<div class="in"><h2>本日の勝負台</h2><p class="ld">1台目を選んでください。あとから変えられます。<button class="rl" data-c="rule">ルール</button></p>
 <div class="ms">${KA.MACHINES.map(x => `<button data-m="${x.id}" class="${x === m ? 'on' : ''}" style="--c:${x.color}"><img src="${x.img.slice(1)}" alt=""><b>${esc(x.short)}</b></button>`).join('')}</div>
-<div class="us" style="--c:${m.color}">${m.units.map(no => { const y = UY[no] || { r: 0, s: 0, m: 0 }; return `<button data-n="${no}"><b>${no}番</b><span>昨日 RUSH ${y.r}回</span><span>最大 ${(+y.m || 0).toLocaleString()}発</span></button>`; }).join('')}</div></div>
+<div class="ds"></div><div class="dn"></div><div class="us" style="--c:${m.color}"></div></div>
 <div class="ft"><button class="btn" data-c="go" disabled>台を選んでください</button><button class="later" data-c="x">あとで</button></div>`;
   const go = CH.querySelector('[data-c=go]');
   CH.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { chMid = b.dataset.m; challenge(); });
-  CH.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { sel = +b.dataset.n; CH.querySelectorAll('[data-n]').forEach(x => x.classList.toggle('on', x === b)); go.disabled = false; go.textContent = `${sel}番で勝負を始める`; });
-  go.onclick = () => { if (!sel) return; if (KA.seatBusy()) { KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); return; } KA.sit(sel); };
+  chUnits();
+  go.onclick = () => { const sel = chSel; if (!sel) return; if (KA.seatBusy()) { KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); return; } KA.sit(sel); };
   CH.querySelector('[data-c=rule]').onclick = () => challenge(true);
   CH.querySelector('[data-c=x]').onclick = close;
+}
+// 台選びのデータ：全員の合計。今日・昨日・2日前・3日前を切り替える
+const DAYS = ['今日', '昨日', '2日前', '3日前'], ALL = {};
+const dayKey = (n) => KA.jst(Date.now() - n * 864e5).d;
+function chSpark(pts) {
+  if (!pts || pts.length < 2) return '<svg viewBox="0 0 120 38" aria-hidden="true"><line x1="0" x2="120" y1="19" y2="19" stroke="#dcc9c9" stroke-dasharray="2 4"/></svg>';
+  const v = pts.map(x => x[1]), lo = Math.min(0, ...v), hi = Math.max(0, ...v), r = hi - lo || 1, t0 = pts[0][0], tw = Math.max(1, pts[pts.length - 1][0] - t0);
+  const Y = (a) => (3 + (hi - a) / r * 32).toFixed(1);
+  return `<svg viewBox="0 0 120 38" preserveAspectRatio="none" aria-hidden="true"><line x1="0" x2="120" y1="${Y(0)}" y2="${Y(0)}" stroke="#cbb" stroke-dasharray="2 4" vector-effect="non-scaling-stroke"/><polyline fill="none" stroke="var(--c)" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke" points="${pts.map(x => `${((x[0] - t0) / tw * 118 + 1).toFixed(1)},${Y(x[1])}`).join(' ')}"/></svg>`;
+}
+function chUnits() {
+  const us = CH && CH.querySelector('.us'); if (!us) return;
+  const m = KA.machine(chMid), go = CH.querySelector('[data-c=go]');
+  const n = chDay >= 0 ? chDay : Object.values(U).some(x => x.s > 0) ? 0 : 1, k = dayKey(n), D = n === 0 ? U : n === 1 ? UY : ALL[k];      // 決めるまでは、今日のデータがあれば今日、無ければ昨日
+  CH.querySelector('.ds').innerHTML = DAYS.map((t, i) => `<button data-d="${i}" class="${i === n ? 'on' : ''}">${t}</button>`).join('');
+  CH.querySelector('.dn').textContent = `${+k.slice(4, 6)}/${+k.slice(6)} のみんなの合計（右上の数字は差玉）${D ? m.units.some(no => D[no] && D[no].s) ? '' : '・まだ誰も打っていません' : '・読み込み中…'}`;
+  us.innerHTML = m.units.map(no => {
+    const x = (D || {})[no] || { h: 0, r: 0, s: 0, m: 0, line: [] }, L = x.line || [], v = L.length > 1 ? L[L.length - 1][1] : null;
+    return `<button data-n="${no}" class="${no === chSel ? 'on' : ''}"><div class="t"><b>${no}番</b><em style="color:${v == null ? '#8a6a6a' : v < 0 ? '#1d6fd1' : '#c8102e'}">${v == null ? '−' : `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v).toLocaleString()}`}</em></div>${chSpark(L)}<div class="l">総回転<i>${(+x.s || 0).toLocaleString()}</i></div><div class="l">当たり<i>${x.h}回</i></div><div class="l">RUSH<i>${x.r}回</i></div><div class="l">最大<i>${(+x.m || 0).toLocaleString()}発</i></div></button>`;
+  }).join('');
+  go.disabled = !chSel; go.textContent = chSel ? `${chSel}番で勝負を始める` : '台を選んでください';
+  CH.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { chDay = +b.dataset.d; chUnits(); const q = dayKey(chDay); if (chDay > 1 && !ALL[q]) { ALL[q] = await KA.fetchUnits(q); chUnits(); } });
+  us.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { chSel = +b.dataset.n; chUnits(); });
 }
 // みんなのレース（今日の上位5人）
 let RACE = '';
@@ -371,7 +398,7 @@ function render() { paintTabs(); if (TAB === 'home') home(); else if (TAB === 'l
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; window.onresize = null; render(); window.scrollTo(0, 0); });
 async function loadUnits() {
   const k = KA.jst().d, y = KA.jst(Date.now() - 864e5).d;
-  [U, UY] = await Promise.all([KA.fetchUnits(k), KA.fetchUnits(y)]);
+  [U, UY] = await Promise.all([KA.fetchUnits(k), KA.fetchUnits(y)]); chUnits();
   if (TAB === 'home' && !document.querySelector('.sheet')) { const sy = window.scrollY, rows = [...document.querySelectorAll('.row')].map(r => r.scrollLeft); home(); window.scrollTo(0, sy); document.querySelectorAll('.row').forEach((r, i) => r.scrollLeft = rows[i] || 0); }
 }
 render();

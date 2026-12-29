@@ -57,6 +57,15 @@
         const e = { name, profit, spins: 1000, rushes: 0, ts: D0.now(), line, m: Object.assign({ cap5: { profit, spins, rushes } }, m) };
         put(`life/day/${t}/tryplayer${i}`, e); put(`life/month/${t.slice(0, 6)}/tryplayer${i}`, Object.assign({}, e, { m: Object.assign({ cap5: { profit, spins, rushes: 1 } }, m) })); });
     }
+    if (!(db.hall && db.hall.units && Object.keys(db.hall.units).length > 2)) {      // 台ごとの見本データ（今日と、3日前まで）
+      [0, 1, 2, 3].forEach(n => { const d = new D0(D0.now() + off + 9 * 3600e3 - n * 864e5).toISOString().slice(0, 10).replace(/-/g, '');
+        [100, 200, 300].forEach(b => { for (let i = 1; i <= (b === 100 ? 8 : 6); i++) {
+          if (Math.random() < (n ? .1 : .5)) continue;
+          const o = { h: 0, r: 0, s: 0, m: 0, ts: D0.now() }, g = [[n ? 600 : 480, 0]], N = n ? 10 + Math.floor(Math.random() * 40) : 4 + Math.floor(Math.random() * 12); let v = 0;
+          for (let j = 1; j <= N; j++) { o.s += 100; v -= 1400; if (Math.random() < .27) { o.h++; if (Math.random() < .5) { const w = 3000 + Math.floor(Math.random() ** 2 * 9) * 3000; o.r++; o.m = Math.max(o.m, w); v += w; } else v += 1500; } g.push([g[0][0] + j * (n ? 14 : 7), v]); }
+          o.g = g.map(x => x.join(':')).join(','); put(`hall/units/${d}/${b + i}/tryplayer0`, o);
+        } }); });
+    }
     window.fetch = (u, o) => {
       const url = String(u && u.url || u); if (!/firebasedatabase\.app/.test(url)) return realFetch(u, o);
       const p = new URL(url).pathname.replace(/\.json$/, ''), m = ((o && o.method) || 'GET').toUpperCase();
