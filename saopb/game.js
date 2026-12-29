@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.6）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.7）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.6';
+const APP_VERSION = 'p0.7';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -33,9 +33,9 @@ const isIdle = () => phase === 'NORMAL' && !spinning;
 const speed = () => testMode ? testSpeed : 1;
 function wait(ms) { return new Promise(res => { const done = () => { clearTimeout(t); if (skipNow === done) skipNow = null; res(); }; const t = setTimeout(done, ms / speed()); skipNow = done; }); }
 function waitPush() {
-  $('push').classList.add('on'); const b = fx('<img src="img/btn_push.webp" alt="PUSH">', 'lbtn'); S('pushWait');
+  $('push').classList.add('on'); const b = fx(`<img src="${FX.img('push', 'img/btn_push.webp')}" alt="PUSH">`, 'lbtn'), ov = over('x_push'); S('pushWait');
   return new Promise(res => {
-    let t = null; const done = () => { clearTimeout(t); pushDone = null; $('push').classList.remove('on'); b.remove(); res(); };
+    let t = null; const done = () => { clearTimeout(t); pushDone = null; $('push').classList.remove('on'); b.remove(); if (ov) ov.remove(); res(); };
     pushDone = done; const ms = autoPush || (rushAuto && phase === 'RUSH' ? 1000 : 0); if (ms) t = setTimeout(done, ms / speed());
   });
 }
@@ -45,17 +45,21 @@ function waitShot() {
 }
 
 // ---- 液晶 ----
-const numHTML = (t) => String(t).replace(/,/g, '').split('').map(c => `<img src="img/ng_${c === '+' ? 'plus' : c}.webp" alt="${c}">`).join('');
+const numHTML = (t) => String(t).replace(/,/g, '').split('').map(c => `<img src="${FX.img('num_' + c, `img/ng_${c === '+' ? 'plus' : c}.webp`)}" alt="${c}">`).join('');
 function fx(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html; $('fxl').appendChild(d); return d; }
 const clearFx = () => { $('fxl').innerHTML = ''; };
-const scene = (id) => { clearFx(); return fx(Art.html(id), 'full'); };
-const stage = (id) => { $('bg').innerHTML = Art.html(id); };
+// 演出エディタで作ったものがあればそれを、無ければ仮の枠を出す（fx.js）
+const scene = (id) => { clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
+let stageId = 'st_normal';
+const stage = (id) => { stageId = id; $('bg').innerHTML = FX.has(id) ? '' : Art.html(id); if (FX.has(id)) FX.play(id, $('bg')); };
+function over(id) { if (!FX.has(id)) return null; const d = fx('', 'full over'); FX.play(id, d, { speed: speed(), onEnd: () => d.remove() }); return d; }   // 今の画面に重ねる演出。終わったら消える
 function flash() { const f = $('flash'); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-function setReel(i, d) { const r = $('r' + i); r.classList.remove('roll'); r.innerHTML = `<img src="img/ng_${d}.webp" alt="${d}">`; }
+const reelImg = (d) => FX.img('reel_' + d, `img/ng_${d}.webp`);
+function setReel(i, d) { const r = $('r' + i); r.classList.remove('roll'); r.innerHTML = `<img src="${reelImg(d)}" alt="${d}">`; }
 let rollT = null;
-function roll(list) { clearInterval(rollT); list.forEach(i => $('r' + i).classList.add('roll')); rollT = setInterval(() => { const l = [0, 1, 2].filter(i => $('r' + i).classList.contains('roll')); if (!l.length) return clearInterval(rollT); l.forEach(i => { $('r' + i).innerHTML = `<img src="img/ng_${1 + Math.floor(rnd() * 8)}.webp" alt="">`; }); }, 70); }
+function roll(list) { clearInterval(rollT); list.forEach(i => $('r' + i).classList.add('roll')); rollT = setInterval(() => { const l = [0, 1, 2].filter(i => $('r' + i).classList.contains('roll')); if (!l.length) return clearInterval(rollT); l.forEach(i => { $('r' + i).innerHTML = `<img src="${reelImg(1 + Math.floor(rnd() * 8))}" alt="">`; }); }, 70); }
 function lamp(id) { const l = $('lamp'), e = id && ALL[id]; l.className = e ? 'on' + (e.col === 'rb' ? ' rb' : '') : ''; l.style.setProperty('--c', e && e.col !== 'rb' ? e.col : '#fff'); }
-function hold(id) { $('hold').innerHTML = `<img src="img/hold_${id ? ALL[id].col : 'white'}.webp" alt="${id ? ALL[id].name : '保留'}">`; }
+function hold(id) { $('hold').innerHTML = `<img src="${FX.img('hold_' + (id || ''), `img/hold_${id ? ALL[id].col : 'white'}.webp`)}" alt="${id ? ALL[id].name : '保留'}">`; }
 
 // ---- 玉とお金 ----
 function spend() {
@@ -108,15 +112,15 @@ async function playSpin(s) {
   hold(s.hold); if (s.hold && s.hold !== 'h_run') { S('holdUp', ALL[s.hold].col); await wait(700); }
   roll([0, 1, 2]); lamp(s.lamp); if (s.lamp && !quick) S('lamp', 'red');
   await wait(quick ? 250 : 600);
-  for (const id of s.yokoku) { scene(id); flash(); S('chance'); await wait(1300); clearFx(); }
+  for (const id of s.yokoku) { scene(id); flash(); S('chance'); await wait(FX.dur(id, 1300)); clearFx(); }
   setReel(0, s.digits[0]); S('tick'); await wait(quick ? 120 : 300);
   setReel(2, s.digits[2]); S('tick'); await wait(quick ? 120 : 300);
   if (s.reach && s.reach !== 'r_normal') {
-    S('reach'); await wait(700); if (s.reach === 'r_check6') openUra(); scene(s.reach); flash(); S('heart'); await wait(1900);
+    S('reach'); over('x_reach'); await wait(FX.dur('x_reach', 700)); if (s.reach === 'r_check6') openUra(); scene(s.reach); flash(); S('heart'); await wait(FX.dur(s.reach, 1900));
     $('lcd').classList.add('hot'); await waitPush(); $('lcd').classList.remove('hot'); skippable = false; clearFx(); ura = null;
   } else if (s.reach) { S('reach'); await wait(1400); }
   skippable = false; clearInterval(rollT); setReel(1, s.digits[1]);
-  if (s.hit) { flash(); S('hit', !!s.next); $('reels').classList.add('win'); await wait(1500); $('reels').classList.remove('win'); }
+  if (s.hit) { flash(); S('hit', !!s.next); $('reels').classList.add('win'); const o = over('x_ok'); await wait(FX.dur('x_ok', 1500)); if (o) o.remove(); $('reels').classList.remove('win'); }
   else if (s.reach) { S('pushNg'); await wait(700); } else S('tick');
 }
 
@@ -126,9 +130,9 @@ async function bonus(s) {
   let kind = s.kind;
   if (kind === 'JUDGE') {
     scene('b_judge'); S('judge'); await payout(s.pay, 0); await wait(500); await waitPush();
-    scene(s.next ? 'b_win' : 'b_lose'); flash(); S(s.next ? 'pushOk' : 'pushNg'); await wait(1700);
+    scene(s.next ? 'b_win' : 'b_lose'); flash(); S(s.next ? 'pushOk' : 'pushNg'); await wait(FX.dur(s.next ? 'b_win' : 'b_lose', 1700));
   } else {
-    scene(kind === 'EPILOGUE' ? 'b_epi' : kind === 'PHANTOM' ? 'b_phantom' : 'b_bob'); flash(); S('jingle'); await wait(900); await payout(s.pay, 0); await wait(500);
+    const id = kind === 'EPILOGUE' ? 'b_epi' : kind === 'PHANTOM' ? 'b_phantom' : 'b_bob'; scene(id); flash(); S('jingle'); await wait(FX.dur(id, 900)); await payout(s.pay, 0); await wait(500);
   }
   clearFx(); const who = firstChar();
   if (s.next) await rush(s.next, s.pay, at, kind, who);
@@ -146,6 +150,7 @@ async function rush(mode, total, at, kind, who) {
   openLT.chain = 1; openLT.who = who; save(); const hud = (n) => { $('rMode').textContent = NAME[mode]; $('rLeft').innerHTML = isZone() ? numHTML('+' + add) : numHTML(3 - n); $('rLeftT').textContent = isZone() ? '上乗せ合計' : '残り'; $('rBox').classList.toggle('zone', isZone()); $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連'; };
   S('rushStart'); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw();
   const red = mode === 'YOSEN' ? M.hint('title', rnd) : 0; if (mode === 'YOSEN') { told('title', red); openUra(); }
+  const o = over('x_rush'); if (o) { await wait(FX.dur('x_rush', 1300)); o.remove(); }
   await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : ''); ura = null;
   for (;;) {
     const n = SP.MODES[mode].hit ? 3 : 1; let b = null, k = 0;
@@ -156,7 +161,7 @@ async function rush(mode, total, at, kind, who) {
     }
     hud(Math.min(k + 1, 3));
     if (!b.hit) break;
-    chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(big ? 900 : 500);
+    chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(FX.dur(big ? 'b_big' : 'b_small', big ? 900 : 500));
     await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; if (zone) add += b.pay;
     for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', `<i style="background:${HINT.coin.list[i][2]}"></i>`); if (c.children.length > 14) c.firstChild.remove(); }
     clearFx(); hud(0);
@@ -174,13 +179,13 @@ async function rush(mode, total, at, kind, who) {
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1300); d.remove(); }
 const REVIVE = 0.2;                       // 3発目の当たりを、外れたと見せてから復活で見せる割合（見せ方だけ）
 async function playShot(b, mode, k) {
-  scene('s_aim'); S('pushWait'); await wait(700);
+  scene('s_aim'); S('pushWait'); await wait(FX.dur('s_aim', 700));
   const zone = !SP.MODES[mode].hit;
   if (zone || (b.hit ? rnd() < .5 : rnd() < .25)) await waitPush();
   S('shot'); flash(); await wait(150);
-  if (!b.hit) { scene('s_miss'); S('pushNg'); await wait(700); clearFx(); return; }
-  if (!zone && k === 2 && rnd() < REVIVE) { scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); openUra(); await wait(1200); ura = null; }
-  scene('s_hit'); flash(); S('pushOk'); await wait(700); clearFx();
+  if (!b.hit) { scene('s_miss'); S('pushNg'); await wait(FX.dur('s_miss', 700)); clearFx(); return; }
+  if (!zone && k === 2 && rnd() < REVIVE) { scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); openUra(); await wait(FX.dur('s_revive', 1200)); ura = null; }
+  scene('s_hit'); flash(); S('pushOk'); await wait(FX.dur('s_hit', 700)); clearFx();
 }
 
 // ---- オート ----
@@ -288,7 +293,7 @@ function drawHow() {
   $('hintT').innerHTML = Object.entries(HINT).map(([k, h]) => `<tr><th colspan="3" class="g">${h.name}<small>出現率は${h.src === '解析' ? '解析の値' : '推定'}</small></th></tr>` + h.list.map(([n, m], i) => n === 'なし' ? '' : `<tr><td>${n}</td><td>${SaoSpec.MEAN[m]}</td><td class="n">${G.hints[k + '.' + i] || 0}回</td></tr>`).join('')).join('');
   $('relT').innerHTML = [['保留', SaoSpec.HOLD], ['BoBランプ', SaoSpec.LAMP], ['予告', SaoSpec.YOKOKU], ['リーチ', SaoSpec.REACH.filter(e => !e.est)]].map(([t, l]) => `<tr><th colspan="2" class="g">${t}</th></tr>` + l.map(e => `<tr><td>${e.name}</td><td class="n">${e.r >= 1 ? '濃厚' : p(e.r)}</td></tr>`).join('')).join('');
 }
-function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file ? '入った' : 'まだ'}</td></tr>`).join(''); }
+function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file || FX.has(a.id) ? '入った' : 'まだ'}</td></tr>`).join(''); }
 
 function bind() {
   const h = $('handle'); let t = null;
@@ -314,3 +319,10 @@ function bind() {
   addEventListener('resize', drawGraph);
 }
 $('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); bind(); draw();
+// 自分の素材と演出（このブラウザの中だけ）を読んでから、画面を描き直す
+FX.ready.then(() => {
+  FX.preload(); if (FX.has(stageId)) stage(stageId); $('push').firstElementChild.src = FX.img('push', 'img/btn_push.webp'); if (!spinning && !autoMode) { settle(); hold(null); }
+  const id = new URLSearchParams(location.search).get('try'); if (!id || !ALL[id]) return;            // エディタの「この演出を台で試す」
+  history.replaceState(null, '', './'); setTest(true); const t = TEST.flatMap(x => x[1]).find(x => x[0] === ALL[id].name); if (!t) return; t[1](); toast('ハンドルを1回押すと、この演出が出ます');
+});
+addEventListener('pageshow', (e) => { if (e.persisted) location.reload(); });                          // エディタから戻った時に、新しい演出を読み直す
