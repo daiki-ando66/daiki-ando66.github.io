@@ -31,43 +31,55 @@ main{flex:1;min-height:0;width:var(--w);position:relative}
 /* 通常時の一番下は、おみくじメーター。--mh＝その高さ。保留台と回転数はその上に置く */
 #hold,#cntBox,#omi{--mw:min(94cqw,75cqh);--mh:calc(var(--mw)*228/1178)}
 #omi{position:absolute;left:calc(50% - var(--mw)/2);bottom:.5cqh;width:var(--mw);height:var(--mh);display:none}[data-phase=NORMAL] #lcd:not(.rush) #omi{display:block}#omi img{width:100%;height:100%;display:block}
-#omi span{position:absolute;left:10.7%;top:40.4%;width:78.6%;height:28.5%;overflow:hidden}#omiBar{display:block;width:0;height:100%;background:linear-gradient(#bff6ff,#35b8ff 35%,#2468ff);opacity:.85;box-shadow:0 0 8px #4fd8ff;transition:width .15s linear}
+#omi span{position:absolute;left:10.7%;top:40.4%;width:78.6%;height:28.5%;overflow:hidden}#omiBar{display:block;width:0;height:100%;background:linear-gradient(#bff6ff,#35b8ff 35%,#2468ff);opacity:.85;box-shadow:0 0 8px #4fd8ff;transition:width .15s linear}#omi #omiImg{transition:clip-path .15s linear}
 #omiPop{position:absolute;left:0;right:0;top:6cqh;text-align:center;line-height:1.2;pointer-events:none;display:none}[data-phase=NORMAL] #omiPop.on{display:block;animation:omiin .35s ease-out}#omiPop img{height:min(48cqh,84cqw);display:block;margin:auto;filter:drop-shadow(0 0 18px #6a5cff)}
 #omiPop b{display:inline-block;margin-top:-6cqh;position:relative;background:#0a0c2ee6;border:2px solid #8f86ff;border-radius:10px;padding:6px 16px;font-size:min(6.5cqw,32px);white-space:nowrap}@keyframes omiin{0%{transform:translateY(12cqh) scale(.6);opacity:0}}
 /* 保留台：絵の中央の窓（横34.5%・縦57%）に宝石を置く */
 #hold{position:absolute;left:1cqw;bottom:calc(var(--mh) + 1cqh);width:min(62cqw,44cqh);aspect-ratio:1094/737}#hold img{position:absolute;left:34.5%;top:57%;width:17%;transform:translate(-50%,-50%);display:block}#hold .tray{left:0;top:0;width:100%;transform:none}
 #cntBox{position:absolute;right:2cqw;bottom:calc(var(--mh) + 2cqh);background:#000a;padding:0 8px;border-radius:8px;font-size:13px;white-space:nowrap}#cntBox b{font-size:min(7cqw,30px)}#cntBox.purple{background:#7a2bd0}
 #lamp{position:absolute;left:0;right:0;top:0;height:9px}#lamp.on{background:var(--c)}#lamp.rb{background:linear-gradient(90deg,#f33,#fa3,#fe4,#3d7,#3cf,#74f,#f4c)}
-/* LT中の帯：液晶の下に2段で重ねる（上＝モード・コイン・連、下＝残り弾・獲得） */
-#rBox{display:none}[data-phase=RUSH] .rush #rBox{position:absolute;left:0;right:0;bottom:0;display:grid;grid-template:"m c n" auto "l l t" auto/auto 1fr auto;align-items:center;gap:0 8px;padding:10px 10px 4px;background:linear-gradient(#0000,#0009 30%);text-shadow:0 0 4px #000,0 0 2px #000}
-#rMode{grid-area:m;font-weight:700;font-size:15px;white-space:nowrap}#rBox>div:nth-child(3){grid-area:l;white-space:nowrap;font-size:13px}#rBox img{height:24px;vertical-align:middle}#rTotal{grid-area:t;text-align:right;white-space:nowrap}#rTotal img{height:min(8.5cqw,36px)}#rChain{grid-area:n;text-align:right;font-weight:700}#rBox div{line-height:1.4}
-.fx.pay{position:absolute;left:0;right:0;top:42cqh;text-align:center;white-space:nowrap}.fx.pay img{height:min(24cqw,16cqh)}.fx.pay.up{top:32cqh;animation:upin .3s}.fx.pay.up img{height:min(25cqw,18cqh)}.upT{display:block;font-size:min(9cqw,40px);color:#fff;-webkit-text-stroke:6px #c22;paint-order:stroke}@keyframes upin{0%{transform:scale(1.9);opacity:0}}#rBox.zone #rMode{color:#ffd257}
-.lbtn{position:absolute;left:0;right:0;top:64cqh;text-align:center;line-height:0;transform:translateY(-50%);animation:beat .6s infinite}.lbtn img{height:min(42cqw,27cqh);max-width:88cqw;object-fit:contain}.lbtn.ui_btn_ex img{height:min(66cqw,42cqh)}.lbtn.ui_mash_btn img{height:min(39cqw,27cqh)}@keyframes beat{50%{transform:translateY(-50%) scale(1.08)}}
+/* LT中：右上＝予選の札、右の中〜下＝弾数パネルと弾3本、中央下＝モード名・獲得・連・コイン */
+#rTag,#rSide,#rBox{display:none;position:absolute;pointer-events:none;text-shadow:0 0 4px #000,0 0 2px #000}[data-phase=RUSH] .rush :is(#rTag,#rSide,#rBox){display:block}
+#rTag{right:2cqw;top:2cqh;width:min(62cqw,44cqh)}#rTag img{width:100%;display:block}
+#rSide{--s:min(24cqw,16cqh);right:2cqw;top:54cqh;width:var(--s)}[data-phase=RUSH] .rush[data-aura=zone] #rSide,[data-phase=RUSH] .rush.aori #rSide{display:none}
+#rBox{left:50%;bottom:.8cqh;transform:translateX(-50%);width:max-content;max-width:96cqw;padding:2px 12px 4px;border-radius:10px;background:#0008;text-align:center;line-height:1.3;white-space:nowrap}
+#rHead{display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;font-weight:700}#rAdd img{height:18px;vertical-align:middle}#rTotal{line-height:0}#rTotal img{height:min(9cqw,38px)}#rSub{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:700;font-size:13px}
+.fx.pay{position:absolute;left:0;right:0;top:42cqh;text-align:center;white-space:nowrap}.fx.pay img{height:min(24cqw,16cqh)}.fx.pay.up{top:32cqh;animation:upin .3s}.fx.pay.up img{height:min(25cqw,18cqh)}.upT{display:block;font-size:min(9cqw,40px);color:#fff;-webkit-text-stroke:6px #c22;paint-order:stroke}@keyframes upin{0%{transform:scale(1.9);opacity:0}}[data-aura=zone] #rMode{color:#ffd257}
+.lbtn{position:absolute;left:0;right:0;top:64cqh;text-align:center;line-height:0;transform:translateY(-50%);animation:beat .6s infinite}.lbtn img{height:min(42cqw,27cqh);max-width:88cqw;object-fit:contain}.lbtn.ui_btn_ex img{height:min(66cqw,42cqh)}.lbtn.ui_mash_btn{top:72cqh}.lbtn.ui_mash_btn img{height:min(32cqw,22cqh)}@keyframes beat{50%{transform:translateY(-50%) scale(1.08)}}
 .banner{position:absolute;left:0;right:0;top:36cqh;background:var(--or);color:#1b0f03;text-align:center;font-size:min(6.6cqw,34px);padding:12px 4px;white-space:nowrap}
-.result{position:absolute;left:0;right:0;top:40cqh;text-align:center;white-space:nowrap}.result img{height:min(22cqw,16cqh)}.result small,.result em{display:block;font-style:normal;font-size:min(6cqw,30px);font-weight:700}
+.result{position:absolute;left:0;right:0;top:34cqh;text-align:center;white-space:nowrap;line-height:1.35;text-shadow:0 0 6px #000,0 0 3px #000;animation:bang .4s cubic-bezier(.2,1.5,.4,1) both}.result img{height:min(22cqw,15cqh)}.result .bn{font-size:min(7.5cqw,38px);font-weight:700}.result .bn img{height:min(10cqw,7cqh);vertical-align:middle}.result small,.result em{display:block;font-style:normal;font-size:min(4.6cqw,24px);font-weight:700}@keyframes bang{0%{transform:scale(1.9);opacity:0}}
 #next{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:var(--or);color:#1b0f03;white-space:nowrap}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .35s}@keyframes fl{0%{opacity:.75}}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .35s}@keyframes fl{0%{opacity:.75}}#flash.dark{background:#000;animation:dk .55s}@keyframes dk{0%,40%{opacity:1}}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:4px 0}.stats div{background:var(--panel);border-radius:10px;padding:2px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.stats i{font-style:normal;color:var(--mute);font-size:13px}.stats b,.n{font-variant-numeric:tabular-nums;text-align:right}.stats small{margin-left:6px;font-size:12px;color:var(--mute);font-weight:400}
 .pos{color:#7fe08a}.neg{color:#ff8f85}
 section{background:var(--panel);border-radius:12px;padding:10px 12px;margin:8px 0}h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between}#graph{width:100%;height:110px;display:block}
 ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:5em 1fr auto 4em;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}li.none{display:block;color:var(--mute)}
 #dock{flex:none;width:var(--w);background:#0f0c09;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}#dock>div{display:flex;align-items:center;gap:5px}#dock button{height:54px;line-height:1.25;padding:2px 4px}#aSb,#aHit,#aRush{flex:none;width:58px;font-size:13px}#aRush{width:72px}
 #handle{flex:1;background:#c9e23c;color:#1c2200;border:0;font-size:17px;touch-action:none}#handle small{display:block;font-size:11px;white-space:nowrap}@media(max-width:359px){#handle small{display:none}}#handle.shot{background:var(--or);color:#1b0f03}
-#push{flex:none;width:62px;background:none;border:0;opacity:.45}#push.on{opacity:1}#push img{width:100%;display:block}#dock #push{padding:0}
+#push{isolation:isolate;flex:none;width:62px;background:none;border:0;opacity:.45}#push.on{opacity:1}#push img{width:100%;display:block}#push{position:relative}#push .sl{position:absolute;inset:0;height:100%;object-fit:contain}#push #btnBase{z-index:-1}#btnActive{opacity:0;transition:opacity .2s}#push.hot #btnActive{opacity:1}#push:not(.lever) #btnLever{display:none}#dock #push{padding:0}
 .modal{position:fixed;inset:0;background:#000b;display:none;z-index:5;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}.modal.on{display:block}.modal>div{max-width:460px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .modal h3{margin:0 0 8px;font-size:18px}.modal h4{margin:14px 0 6px;font-size:14px}.modal p{margin:6px 0;font-size:14px;color:var(--mute)}.seg,.tg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1}.tg button{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400;white-space:nowrap}th.g{color:var(--or);font-weight:700}td small{display:block;color:var(--mute);font-size:13px}td:last-child{white-space:nowrap}#specT td{white-space:normal}
 .close{width:100%;margin-top:14px}input[type=range]{width:100%;accent-color:var(--or)}
 #six{position:absolute;left:0;top:22%;width:14px;height:26%;border-radius:0 8px 8px 0;opacity:0}#six.on{opacity:1;box-shadow:0 0 18px #fff}
 #note{position:absolute;right:8px;top:16px;max-width:75%;background:#000c;border:2px solid #fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;display:none}#note.on{display:block}
-#coins{grid-area:c;height:12px;line-height:0;display:flex;justify-content:flex-end;gap:3px;overflow:hidden}#coins i{flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #fff}
+#coins{line-height:0;display:flex;gap:3px}#coins i{flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #fff}
 .banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
 li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
 /* 部品の画像 */
 .ph.on{background:none;outline:0;text-shadow:0 0 6px #000,0 0 3px #000}
 .plate{position:relative;display:inline-block;height:100%;line-height:0}.plate>img{height:100%!important;width:auto;display:block}.plate>span{position:absolute;transform:translate(-50%,-50%);display:flex}.plate>span img{height:100%!important;width:auto}
-#rLeft .plate{height:46px;vertical-align:middle}.fx.rem{position:absolute;left:0;right:0;top:30cqh;height:min(44cqw,30cqh);text-align:center}
-#rMode .tag{height:28px;display:block}#rBox .ammo{display:inline-flex;gap:2px;margin-left:4px;vertical-align:middle}#rBox .ammo img{height:26px;max-width:28px;object-fit:contain}#rBox .ammo .off{opacity:.2}
+#rLeft .plate{height:calc(var(--s)*736/687)}#rLeft .bare img{height:24px;vertical-align:middle}#rLeft .ammo{display:block;line-height:0}#rLeft .ammo img{width:100%;display:block;margin-top:2px;transform:scaleX(-1)}#rLeft .ammo .off{filter:grayscale(1) brightness(.3)}
+.fx.rem{position:absolute;left:0;right:0;top:20cqh;height:min(46cqw,32cqh);text-align:center}
+/* 弾10発ゲージと期待度% */
+.gauge{position:absolute;inset:0;pointer-events:none}.gauge .bul{position:absolute;right:2cqw;top:20cqh;height:40cqh;aspect-ratio:476/1068}.gauge .bul img{position:absolute;inset:0;width:100%;height:100%}.gauge .off{filter:grayscale(1) brightness(.3)}.gauge .pc{position:absolute;right:2cqw;top:61cqh;line-height:0;white-space:nowrap}.gauge .pc img{height:7.5cqw}
+.gauge.big .pc{right:auto;left:4cqw;top:12cqh}.gauge.big .pc img{height:min(24cqw,16cqh)}
+/* 演出の絵（fx_*）。黒い所が消えるよう screen で重ねる。動きは fx.js の MOVE */
+.ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none}.ov.flare{object-fit:contain}
+.mono :is(#bg,#reels,#hold,#cntBox,#omi,.fx.full){filter:grayscale(1) contrast(1.35)}.cutin{animation:cutin .35s ease-out}@keyframes cutin{0%{transform:scale(1.3)}}
+/* 枠の絵（frame_main）。状態の色は filter で付ける。枠が置かれたら、線だけの仮の縁は消す */
+#frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter .25s}#lcd.framed::after{box-shadow:none}
+[data-aura=sb] #frame{filter:sepia(1) saturate(5) hue-rotate(150deg) brightness(1.2)}[data-aura=hot] #frame{filter:sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.15)}[data-aura=rush] #frame{filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15)}[data-aura=finals] #frame{filter:sepia(1) saturate(6) hue-rotate(-28deg) brightness(1.3)}[data-aura=zone] #frame{filter:sepia(1) saturate(5) hue-rotate(230deg) brightness(1.25)}
 /* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
 .fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
@@ -81,14 +93,16 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <div id="lcd">
     <div id="bg"></div>
     <div id="reels"><div id="r0"></div><div id="r1"></div><div id="r2"></div></div>
-    <div id="omi" hidden><img src="img/ui_meter_empty.webp" alt="おみくじメーター"><span><i id="omiBar"></i></span></div>
+    <div id="omi" hidden><img src="img/ui_meter_empty.webp" alt="おみくじメーター"><span><i id="omiBar"></i><img id="omiImg" alt="" hidden></span></div>
     <div id="hold"></div><div id="cntBox"><b id="cnt">0</b> 回転</div>
     <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div><div id="omiPop"><img src="img/ui_meter_base.webp" alt="ホロおみくじ"><b id="omiRes"></b></div>
-    <div id="rBox"><div id="rMode"></div><div id="rChain"></div><div><span id="rLeftT"></span> <span id="rLeft"></span></div><div id="rTotal"></div><div id="coins"></div></div>
+    <div id="rTag"></div><div id="rSide"><div id="rLeft"></div></div>
+    <div id="rBox"><div id="rHead"><span id="rMode"></span><span id="rAdd"></span></div><div id="rTotal"></div><div id="rSub"><span id="rChain"></span><span id="coins"></span></div></div>
+    <div id="ovl"></div><img id="frame" alt="" hidden>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
   </div>
 </main>
-<div id="dock"><div><button id="handle"></button><button id="aSb">先バレ<br>オート</button><button id="aHit">当り<br>オート</button><button id="aRush" hidden></button><button id="push" aria-label="PUSH"><img src="img/btn_push.webp" alt=""></button></div></div>
+<div id="dock"><div><button id="handle"></button><button id="aSb">先バレ<br>オート</button><button id="aHit">当り<br>オート</button><button id="aRush" hidden></button><button id="push" aria-label="PUSH"><img id="btnBase" class="sl" alt="" hidden><img src="img/btn_push.webp" alt=""><img id="btnActive" class="sl" alt="" hidden><img id="btnLever" class="sl" alt="" hidden></button></div></div>
 <div class="modal" id="mData"><div><h3>データ</h3>
   <div class="stats">
     <div><i>現在</i><b><span id="dCur"></span><small id="dTot"></small></b></div><div><i>収支</i><b id="dBal"></b></div>
@@ -108,9 +122,9 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
   <h4>テスト</h4><p>テスト中の当たりは、終わると持ち玉と履歴から消えます。</p><button id="tOn"></button>
   <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
-  <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作</p>
+  <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.13"></script><script src="art.js?v=p0.13"></script><script src="studio.js?v=p0.13"></script><script src="sound.js?v=p0.13"></script><script src="fx.js?v=p0.13"></script><script src="game.js?v=p0.13"></script>
+<script src="spec.js?v=p0.14"></script><script src="art.js?v=p0.14"></script><script src="studio.js?v=p0.14"></script><script src="sound.js?v=p0.14"></script><script src="fx.js?v=p0.14"></script><script src="game.js?v=p0.14"></script>
 </body>
 </html>

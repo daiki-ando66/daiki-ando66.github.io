@@ -1,14 +1,14 @@
 // =========================================================================
-// art.js（p0.13）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.14）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
 'use strict';
 const ART = [
-  { id: 'st_normal', name: '通常時のステージ', size: 'bg', use: 'ふだんの背景' },
-  { id: 'st_yosen', name: 'BoB予選の背景', size: 'bg', use: 'LT中' },
+  { id: 'st_normal', bg: 'bg_normal', name: '通常時のステージ', size: 'bg', use: 'ふだんの背景' },
+  { id: 'st_yosen', bg: 'bg_bob_y', name: 'BoB予選の背景', size: 'bg', use: 'LT中' },
   { id: 'st_kirito', name: 'Phantom BREAK VSキリト', size: 'bg', use: '特化ZONE' },
-  { id: 'st_finals', name: 'BoB FINALS の背景', size: 'bg', use: '上位LT中' },
+  { id: 'st_finals', bg: 'bg_bob_f', name: 'BoB FINALS の背景', size: 'bg', use: '上位LT中' },
   { id: 'st_death', name: 'Phantom BREAK VSデス・ガン', size: 'bg', use: '上位特化ZONE' },
   { id: 'st_end', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
   { id: 'r_weapon', name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
@@ -44,37 +44,39 @@ const ART = [
   { id: 's_hit', name: '命中', size: 'cut', use: 'LT中の当たり' },
   { id: 's_miss', name: '外れ', size: 'cut', use: 'LT中のハズレ' },
   { id: 's_revive', name: '復活（シノンの顔アップ）', size: 'cut', use: '3発目のあとの復活' },
-  { id: 'e_result', name: 'リザルト：シノン＆キリト①', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_result', bg: 'bg_result', name: 'リザルト：シノン＆キリト①', size: 'cut', use: 'LTの終わり（設定示唆）' },
   { id: 'p_frame', name: '筐体の枠と役物', size: 'part', use: '画面のまわり' },
   { id: 'p_logo', name: '台のロゴ', size: 'logo', use: '上の帯とホール' },
   { id: 'p_digit', name: '図柄 1〜8', size: 'part', use: '今はグール999の数字を借用' },
   { id: 'p_hold', name: '保留 8種類', size: 'part', use: '今はグール999の宝石を借用' },
-  { id: 'e_res2', name: 'リザルト：シノン＆キリト②', size: 'cut', use: 'LTの終わり（設定示唆）' },
-  { id: 'e_res3', name: 'リザルト：シノン', size: 'cut', use: 'LTの終わり（設定示唆）' },
-  { id: 'e_res4', name: 'リザルト：詩乃', size: 'cut', use: 'LTの終わり（設定示唆）' },
-  { id: 'e_res5', name: 'リザルト：休息', size: 'cut', use: 'LTの終わり（設定示唆）' },
-  { id: 'e_res6', name: 'リザルト：明日奈', size: 'cut', use: 'LTの終わり（設定示唆）' },
-  { id: 'e_res7', name: 'リザルト：夏祭り', size: 'cut', use: 'LTの終わり（設定示唆）' }
+  { id: 'e_res2', bg: 'bg_result', name: 'リザルト：シノン＆キリト②', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res3', bg: 'bg_result', name: 'リザルト：シノン', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res4', bg: 'bg_result', name: 'リザルト：詩乃', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res5', bg: 'bg_result', name: 'リザルト：休息', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res6', bg: 'bg_result', name: 'リザルト：明日奈', size: 'cut', use: 'LTの終わり（設定示唆）' },
+  { id: 'e_res7', bg: 'bg_result', name: 'リザルト：夏祭り', size: 'cut', use: 'LTの終わり（設定示唆）' }
 ];
 const Art = (() => {
   const by = {}; ART.forEach((a, i) => { a.no = i + 1; by[a.id] = a; });
   // bg がある場面は、専用の絵が届くまでSP背景の上に番号と名前だけを重ねる
-  const html = (id) => { const a = by[id]; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
+  const html = (id) => { const a = by[id]; if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
   return { by, html, missing: () => ART.filter(a => !a.file) };
 })();
 
-const BULLET = 'ui_ic_1';                                 // LT の残り弾数に使う絵。横・縦向きにするなら 'ui_ic_1_h'・'ui_ic_1_v'
+const BULLET = 'ui_ic_1_h';                               // LT の残り弾数に使う絵（弾数パネルの下に3本重ねる）
 // ---- 部品の画像（img/ に置いた静的な WebP）。1行＝1組。組の全部が読めた時だけ使い、欠けていれば今までの表示のまま ----
 const seq = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
-//   まだ読まない絵（使う時にここへ足す）：sym_9（使わない）、nc_pct（連打・期待度の%）、ui_ic_10（弾を10発ためる演出）、ui_ic_1_h・ui_ic_1_v（弾の横・縦向き）、
-//   bg_sp2（ショータイム。該当リーチなし）、ui_meter_full（枠とゲージ量が空の絵と合わない）
+//   まだ読まない絵（使う時にここへ足す）：sym_9（使わない）、ui_ic_1・ui_ic_1_v（弾の斜め・縦向き）、ui_meter_full（枠とゲージ量が空の絵と合わない）
 const PARTS = [
   seq('sym_', 1, 8), seq('nr_', 0, 9), seq('nc_', 0, 9),
-  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['ui_meter_empty'], ['ui_meter_base'], ['bg_sp1'],
-  ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'], ['tx_end_t', 'tx_end_b', 'tx_end_all']
+  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['ui_meter_empty'], ['ui_meter_base'], ['bg_sp1'], ['bg_sp2'], ['ui_ic_10'], ['nc_pct'],
+  ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'], ['tx_end_t', 'tx_end_b', 'tx_end_all'],
+  // ここから下は、置いたら自動で有効になる絵。無い間は何も描かない
+  ...'frame_main bg_normal bg_bob_y bg_bob_f bg_result ui_meter_bar btn_base btn_active btn_lever'.split(' ').map(n => [n]),
+  ...'fx_lines_warm fx_lines_purple fx_band_red fx_boom_green fx_shards_green fx_beam_wipe fx_flare_red fx_flare_purple fx_flare_green'.split(' ').map(n => [n])
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };
 // 分割文字：part を順に出してから all にまとめる（row＝横並び、col＝上下、ms＝まとめた後の長さ）
-//   fin＝「決めろ！」決着ボタン・最後の弾の直前、go＝「撃ち抜け」押し込み・射撃の瞬間、end＝「GG」リザルトの冒頭
-const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row', ms: 700 }, end: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };
+//   fin＝「決めろ！」決着ボタン・最後の弾の直前、go＝「撃ち抜け」押し込み・射撃の瞬間、gg＝「GG」LT突入が決まった時
+const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row', ms: 700 }, gg: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };
