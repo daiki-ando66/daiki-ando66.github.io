@@ -83,16 +83,18 @@ const GSpec = (() => {
     { id: 'rh_red', name: 'RUSH 赤保留', r: 0.90, w: 0.12, note: '90%以上' },
     { id: 'rh_rb',  name: 'RUSH 虹保留', r: 1.00, w: 0.03 }
   ];
+  //   RUSH中：リーチになったらチャンス。daiki の希望で、弱いリーチも半分前後は当たるように上げてある（解析は 直撃24・鯱15・ヤモリ20・絢都34・VSヤモリ32・救出29%）。
+  //   変わるのはハズレの時にリーチになる割合だけで、当たる確率（1/7.7）は同じ
   const RREACH = [
-    { id: 'rr_direct',  name: '直撃当り（赫眼あおり）',     r: 0.24, w: 0.25 },
-    { id: 'rr_shachi',  name: '瞬間決着SP（鯱）',           r: 0.15, w: 0.08 },
-    { id: 'rr_yamori',  name: '瞬間決着SP（ヤモリ）',       r: 0.20, w: 0.08, note: 'サイトにより 約2%／約20%' },
-    { id: 'rr_ayato',   name: '瞬間決着SP（絢都）',         r: 0.34, w: 0.10 },
+    { id: 'rr_direct',  name: '直撃当り（赫眼あおり）',     r: 0.50, w: 0.25 },
+    { id: 'rr_shachi',  name: '瞬間決着SP（鯱）',           r: 0.45, w: 0.08 },
+    { id: 'rr_yamori',  name: '瞬間決着SP（ヤモリ）',       r: 0.50, w: 0.08 },
+    { id: 'rr_ayato',   name: '瞬間決着SP（絢都）',         r: 0.55, w: 0.10 },
     { id: 'rr_kurona',  name: '瞬間決着SP（クロナ＆ナシロ）', r: 0.95, w: 0.06, note: '90%以上' },
-    { id: 'rr_byamori', name: '喰種バトルSP（ヤモリ）',     r: 0.32, w: 0.10, sp: 1 },
+    { id: 'rr_byamori', name: '喰種バトルSP（ヤモリ）',     r: 0.50, w: 0.10, sp: 1 },
     { id: 'rr_bayato',  name: '喰種バトルSP（絢都）',       r: 0.67, w: 0.10, sp: 1 },
     { id: 'rr_amon',    name: '亜門決戦リーチ',             r: 0.70, w: 0.07, sp: 1 },
-    { id: 'rr_kyushutsu', name: '救出リーチ',               r: 0.29, w: 0.05, sp: 1 },
+    { id: 'rr_kyushutsu', name: '救出リーチ',               r: 0.50, w: 0.05, sp: 1 },
     { id: 'rr_ookui',   name: '大食いの気まぐれ',           r: 0.85, w: 0.02, sp: 1 },
     { id: 'rr_hoshoku', name: '捕食リーチ',                 r: 0.88, w: 0.02, sp: 1 },
     { id: 'rr_ranbu',   name: '乱舞リーチ',                 r: 0.60, w: 0.06, sp: 1 },
