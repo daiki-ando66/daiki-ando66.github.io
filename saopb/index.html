@@ -3,15 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>ファントム・バレットの土台（試作）</title>
-<meta name="claude:search" content="パチンコ台「eソードアート・オンライン ファントム・バレット」のシミュレーターの試作。抽選、当たり、LT、リザルトまで動く。絵は番号つきの仮の枠で、必要な絵の一覧とテストメニューがある。">
+<title>saopb 試作</title>
 <style>
 :root{color-scheme:dark;--bg:#17130f;--panel:#241d17;--line:#4a3c30;--ink:#fff4e6;--mute:#c9b49c;--or:#f07f1d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;padding-bottom:158px;-webkit-user-select:none;user-select:none;overflow-x:clip}
 button{font:inherit;font-weight:700;color:var(--ink);background:#33291f;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;touch-action:manipulation}
-.btn{display:inline-grid;place-items:center;font-weight:700;color:var(--ink);background:#33291f;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;text-decoration:none;font-size:15px}.fx.over{pointer-events:none}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}button.on{background:var(--or);color:#1b0f03;border-color:var(--or)}
 header{display:flex;align-items:center;gap:6px;max-width:480px;margin:auto;padding:6px 10px}header b{flex:1;font-size:14px;line-height:1.25}header small{display:block;color:var(--mute);font-weight:400;font-size:12px}
 main{max-width:480px;margin:auto;padding:0 10px}
@@ -59,7 +57,7 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 </style>
 </head>
 <body>
-<header><b>ファントム・バレット<small><span id="ver"></span> 試作 <span id="tTag">テスト中</span></small></b><a class="btn" href="editor.html">演出</a><button data-open="mHow">遊び方</button><button data-open="mSet">設定</button></header>
+<header><b>ファントム・バレット<small><span id="ver"></span> 試作 <span id="tTag">テスト中</span></small></b><button data-open="mArt">必要な絵</button><button data-open="mHow">遊び方</button><button data-open="mSet">設定</button></header>
 <main>
   <div id="lcd">
     <div id="bg"></div>
@@ -85,12 +83,11 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>ボタン</h4><div class="seg"><button data-auto="0">自分で押す</button><button data-auto="3000">3秒で自動</button><button data-auto="1000">1秒で自動</button></div>
   <h4>音</h4><input type="range" id="vol" min="0" max="1" step="0.05" aria-label="音量"><button id="mute"></button>
   <h4>台の設定（実機の設定1〜6。3は無し）</h4><div class="seg"><button data-setting="1">1</button><button data-setting="2">2</button><button data-setting="4">4</button><button data-setting="5">5</button><button data-setting="6">6</button></div><div class="seg" style="margin-top:6px"><button data-setting="x">おまかせ（設定を隠す）</button><button id="ans" hidden>答えを見る</button></div><p id="setInfo"></p><p>選ぶと設定変更になり、PHANTOMモードから始まります。</p>
-  <h4>演出と絵</h4><div class="tg"><a class="btn" href="editor.html">演出エディタを開く</a><button data-open="mArt">必要な絵の一覧</button></div>
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
   <h4>テスト</h4><p>テスト中の当たりは、終わると持ち玉と履歴から消えます。</p><button id="tOn"></button>
   <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.7"></script><script src="art.js?v=p0.7"></script><script src="studio.js?v=p0.7"></script><script src="sound.js?v=p0.7"></script><script src="fx.js?v=p0.7"></script><script src="game.js?v=p0.7"></script>
+<script src="spec.js?v=p0.8"></script><script src="art.js?v=p0.8"></script><script src="studio.js?v=p0.8"></script><script src="sound.js?v=p0.8"></script><script src="fx.js?v=p0.8"></script><script src="game.js?v=p0.8"></script>
 </body>
 </html>
