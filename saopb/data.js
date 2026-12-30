@@ -1,5 +1,5 @@
 // =========================================================================
-// data.js（p0.25）: データ欄（今日のデータ・設定推測・履歴・日別）
+// data.js（p0.26）: データ欄（今日のデータ・設定推測・履歴・日別）
 //   ・台の設定を当てる材料（おみくじ・コイン・トロフィー・リザルトなど）を、出た順に全部残して見せる
 //   ・設定推測は、示唆と当たり方から計算した「見込み」。割合は spec.js の hintW と SETTINGS をそのまま使う。抽選には関わらない
 //   ・日付か設定が変わったら「今日」を新しく始め、それまでの分は日別に残す（最大60日）
@@ -16,7 +16,7 @@ const Data = (() => {
   function begin() { G.base = base(); G.log = []; G.none = {}; G.pts0 = Math.round(profit()); G.pts = [G.pts0]; G.top = [G.pts0, G.pts0]; }        // 今日を始める
   // 日付か設定が変わる前に呼ぶ：今日の分を日別へ
   function close() {
-    if (!G.base) return; const t = today_(); if (t.spins) (G.past = G.past || []).unshift({ d: G.day, set: secret ? 0 : M.setting, spins: t.spins, hits: t.hits, lts: t.lts, yen: t.yen, best: t.best, chain: t.chain }); if (G.past) G.past.length = Math.min(G.past.length, KEEP.past);
+    if (!G.base) return; const t = today_(); if (t.spins) (G.past = G.past || []).unshift({ d: G.day, set: M.setting, hid: secret ? 1 : 0, ev: eventOf(G.day) ? 1 : 0, spins: t.spins, hits: t.hits, lts: t.lts, yen: t.yen, best: t.best, chain: t.chain }); if (G.past) G.past.length = Math.min(G.past.length, KEEP.past);
   }
   // 示唆が出た時（game.js の told）。c＝その時の条件（リザルトの予選・FINALS など）
   function add(kind, i, c = {}) { (G.log = G.log || []).unshift({ t: Date.now(), k: kind, i, m: c.mode, ch: c.changed ? 1 : 0 }); if (G.log.length > KEEP.log) G.log.length = KEEP.log; }
@@ -39,8 +39,9 @@ const Data = (() => {
     // 当たり方：初当たりの確率、1500個・450個・300個でLT・LTなし の割合
     put(s => 1, L2); SETS.forEach((s, n) => { const x = S[s]; L2[n] += t.hits * Math.log(x.p) + Math.max(0, t.spins - t.hits) * Math.log(1 - x.p); });
     for (const h of t.H) put(s => { const x = S[s]; return h.kind === 'EPILOGUE' ? x.big : h.p0 === 450 ? x.mid : h.chain ? x.lt : 1 - x.big - x.mid - x.lt; }, L2);
+    const D = distOf(G.day).map(x => Math.log(x / 100));                                 // その日、朝にその設定が入る割合
     const norm = (l) => { const m = Math.max(...l), e = l.map(v => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map(v => v / z); };
-    return { hint: norm(L), hit: norm(L2), all: norm(L.map((v, i) => v + L2[i])), n: (G.log || []).length };
+    return { hint: norm(L), hit: norm(L2), all: norm(L.map((v, i) => v + L2[i] + D[i])), n: (G.log || []).length };
   }
   // 確定で分かったこと（出たら、その設定ではないと言い切れる物）
   function sure() {
@@ -65,17 +66,17 @@ ${tile('最高出玉', fmt(t.best) + '個')}${tile('最大連チャン', t.chain
     const row = (k) => { const c = cnt(k), n = c.reduce((a, b) => a + b, 0); return `<h3>${HINT[k].name}<small>${n}回</small></h3><div class="chips k-${k}">${HINT[k].list.map(([name, m], i) => name === 'なし' ? '' : `<div class="${c[i] ? 'on' : ''} m-${m}">${pic({ k, i })}<b>${name}</b><span>${SaoSpec.MEAN[m]}</span><em>${c[i]}</em></div>`).join('')}</div>`; };
     return `${s.length ? `<div class="sure">${s.join('　')}</div>` : ''}<h2>設定の見込み<small>示唆 ${g.n}個と、当たり方から計算</small></h2>
 <div class="bars">${SETS.map((x, i) => `<div class="${g.all[i] === top && g.n + (G.hits - (G.base || G).hits) ? 'top' : ''}"><i>設定${x}</i><u><s style="width:${(g.all[i] * 100).toFixed(1)}%"></s></u><b>${g.all[i] < .0005 ? '0%' : pct(g.all[i], g.all[i] < .1 ? 1 : 0)}</b></div>`).join('')}</div>
-<table class="cmp"><tr><th></th>${SETS.map(x => `<th>設定${x}</th>`).join('')}</tr><tr><td>示唆だけ</td>${g.hint.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr><tr><td>当たり方だけ</td>${g.hit.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr></table>
-<p>どの設定も同じ割合で入っている前提の計算です。示唆が少ないうちは20%前後のままです。${secret ? '' : `いまの台は設定${M.setting}です（設定で「おまかせ」にすると隠せます）。`}</p>
+<table class="cmp"><tr><th></th>${SETS.map(x => `<th>設定${x}</th>`).join('')}</tr><tr><td>朝の割合</td>${distOf(G.day).map(v => `<td>${v}%</td>`).join('')}</tr><tr><td>示唆だけ</td>${g.hint.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr><tr><td>当たり方だけ</td>${g.hit.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr></table>
+<p>朝にその設定が入る割合（${eventOf(G.day) || 'ふつうの日'}）と、示唆、当たり方を掛け合わせた計算です。下の2行は、割合を入れずに見た時の値です。${secret ? '' : `いまの台は設定${M.setting}です（設定で「おまかせ」にすると隠せます）。`}</p>
 ${['omi', 'coin', 'result', 'trophy', 'first', 'six33', 'ura', 'title', 'win'].map(row).join('')}
 <h2>出た順の記録<small>意味が「基本」の物は省く</small></h2><ol class="log">${LG.length ? LG.slice(0, 60).map(e => `<li><time>${hm(e.t)}</time><u>${pic(e)}</u><b>${HINT[e.k].name.replace(/（.*/, '')}：${HINT[e.k].list[e.i][0]}</b><span>${SaoSpec.MEAN[HINT[e.k].list[e.i][1]]}</span></li>`).join('') : '<li class="none">まだ示唆は出ていません</li>'}</ol>`;
   }
   const histTab = () => `<ul id="hist">${G.hist.length ? G.hist.slice(0, 100).map(h => `<li><time>${h.t ? new Date(h.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) + '<br>' + hm(h.t) : ''}</time><span>${fmt(h.at)}<small>回転</small></span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}<small>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}${h.p && h.chain ? `　${Object.keys(h.p).sort((a, b) => b - a).map(k => `${k}個×${h.p[k]}`).join(' ')}` : ''}</small></b><b class="n">${fmt(h.total)}<small>個</small></b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>'}</ul>`;
   function daysTab() {
-    const t = today_(), row = (x, now) => `<tr class="${now ? 'me' : ''}"><td>${now ? '今日' : String(x.d).slice(5).replace('-', '/')}</td><td>${x.set ? x.set : '？'}</td><td>${fmt(x.spins)}</td><td>${fmt(x.hits)}<small>${rate(x.hits, x.spins)}</small></td><td>${fmt(x.lts)}</td><td>${fmt(x.best)}</td><td class="${pn(x.yen)}">${sign(x.yen)}</td></tr>`;
+    const t = today_(), row = (x, now) => `<tr class="${now ? 'me' : ''}"><td>${now ? '今日' : String(x.d).slice(5).replace('-', '/')}${x.ev ? '<small>イベント</small>' : ''}</td><td>${x.set ? x.set : '？'}</td><td>${fmt(x.spins)}</td><td>${fmt(x.hits)}<small>${rate(x.hits, x.spins)}</small></td><td>${fmt(x.lts)}</td><td>${fmt(x.best)}</td><td class="${pn(x.yen)}">${sign(x.yen)}</td></tr>`;
     const P = G.past || [], sum = (k) => P.reduce((a, x) => a + x[k], t[k]);
-    return `<table class="cmp days"><tr><th>日付</th><th>設定</th><th>回転</th><th>当たり</th><th>LT</th><th>最高</th><th>収支</th></tr>${row({ ...t, yen: t.yen, set: secret ? 0 : M.setting }, true)}${P.map(x => row(x)).join('')}</table>
-<h2>合計（${P.length + 1}日分）</h2><div class="dgrid">${tile('総回転', fmt(sum('spins')))}${tile('初当たり', `${fmt(sum('hits'))}回<small>${rate(sum('hits'), sum('spins'))}</small>`)}${tile('LT突入', fmt(sum('lts')) + '回')}${tile('収支', `<span class="${pn(sum('yen'))}">${sign(sum('yen'))}円</span>`)}${tile('最高出玉', fmt(G.best) + '個')}${tile('最大連チャン', G.chain ? G.chain + '連' : '—')}</div><p>設定か日付が変わるたびに、1行にまとめて残します。設定を隠していた日は「？」です。</p>`;
+    return `<table class="cmp days"><tr><th>日付</th><th>設定</th><th>回転</th><th>当たり</th><th>LT</th><th>最高</th><th>収支</th></tr>${row({ ...t, yen: t.yen, set: secret ? 0 : M.setting, ev: eventOf(G.day) }, true)}${P.map(x => row(x)).join('')}</table>
+<h2>合計（${P.length + 1}日分）</h2><div class="dgrid">${tile('総回転', fmt(sum('spins')))}${tile('初当たり', `${fmt(sum('hits'))}回<small>${rate(sum('hits'), sum('spins'))}</small>`)}${tile('LT突入', fmt(sum('lts')) + '回')}${tile('収支', `<span class="${pn(sum('yen'))}">${sign(sum('yen'))}円</span>`)}${tile('最高出玉', fmt(G.best) + '個')}${tile('最大連チャン', G.chain ? G.chain + '連' : '—')}</div><p>設定か日付が変わるたびに、1行にまとめて残します。おまかせの日は、今日の分だけ「？」で隠し、日付が変わると答えが出ます。</p>`;
   }
   let last = 0;
   // 回している間は、開いているタブだけを1秒に1回まで描き直す

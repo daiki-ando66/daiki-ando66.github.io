@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.25）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.26）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -66,9 +66,9 @@ const Art = (() => {
   // logo がある場面は、透明のロゴを、暗くした bg の上に出す
   // kari がある場面は、専用の絵が届くまで、今ある絵の組み合わせで見せる（1枚目＝背景、! をつけると左右反転、yk_ ＝手前の人物と銃）。tone＝色味。題名は名前の「：」の後ろ
   const SINON = () => FX.ok('yk_sinon_gun') ? `<img class="fig yk_sinon_gun" src="${FX.img('yk_sinon_gun')}" alt="">` : '';      // シノンは、銃を構えたこの1枚だけを使う
-  const kari = (a) => a.vs ? a.kari.map((n, i) => `<div class="vs v${i}"><img class="art" src="${FX.img(n)}" alt="">${i ? SINON() : ''}</div>`).join('') + (FX.ok('lg_judge') ? `<img class="vsL" src="${FX.img('lg_judge')}" alt="BoB JUDGE">` : '') : `<div class="cutp ${a.tone || ''}${a.kari.includes('yk_sinon_gun') ? ' sg' : ''}">${a.kari.map(n => { const f = n[0] === '!', k = f ? n.slice(1) : n; return `<img class="${k.startsWith('yk_') ? 'fig ' + k : 'art'}${f ? ' flip' : ''}" src="${FX.img(k)}" alt="">`; }).join('')}</div>${a.size === 'bg' || a.cap === '' ? '' : `<b class="cap mid">${a.cap || a.name.split('：').pop()}</b>`}`;
+  const kari = (a) => a.vs ? a.kari.map((n, i) => `<div class="vs v${i}"><img class="art" src="${FX.img(n)}" alt=""></div>`).join('') + SINON() : `<div class="cutp ${a.tone || ''}${a.kari.includes('yk_sinon_gun') ? ' sg' : ''}">${a.kari.map(n => { const f = n[0] === '!', k = f ? n.slice(1) : n; return `<img class="${k.startsWith('yk_') ? 'fig ' + k : 'art'}${f ? ' flip' : ''}" src="${FX.img(k)}" alt="">`; }).join('')}</div>${a.size === 'bg' || a.cap === '' ? '' : `<b class="cap mid">${a.cap || a.name.split('：').pop()}</b>`}`;
   // その場面で使う絵の名前（使う前に読み終わるのを待つため）
-  const uses = (id) => { const a = by[id]; return a ? [a.pic, a.logo, a.bg, ...(a.kari || []).map(n => n.replace('!', '')), ...(a.vs ? ['yk_sinon_gun', 'lg_judge'] : [])].filter(Boolean) : []; };
+  const uses = (id) => { const a = by[id]; return a ? [a.pic, a.logo, a.bg, ...(a.kari || []).map(n => n.replace('!', '')), ...(a.vs ? ['yk_sinon_gun'] : [])].filter(Boolean) : []; };
   // see がある場面（LT の1発ごと）は、背景の絵が見えるように枠を敷かない。2＝名前も出さない
   // bg がある場面は、専用の絵が届くまでSP背景の上に番号と名前だけを重ねる
   const html = (id) => { const a = by[id]; if (a.see && FX.ok('bg_bob_y')) return `<div class="ph on">${a.see === 2 ? '' : `<b>${a.name}</b>`}</div>`; if (a.pic && FX.ok(a.pic)) return `<div class="cutp"><img class="art top" src="${FX.img(a.pic)}" alt="${a.name}"></div>${a.tot ? '<span class="tot"></span>' : ''}${a.cap ? `<b class="cap ${id}">${a.cap}</b>` : ''}`; if (a.logo && FX.ok(a.logo)) return `${FX.ok(a.bg) ? `<img class="art dim zoom" src="${FX.img(a.bg)}" alt="">` : ''}${SINON()}<img class="bLogo" src="${FX.img(a.logo)}" alt="${a.name}">`; if (a.kari && a.kari.every(n => FX.ok(n.replace('!', '')))) return kari(a); if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
@@ -85,7 +85,7 @@ const one = (t) => t.split(' ').map(n => [n]);
 // 設定示唆の絵。並びは spec.js の HINT.trophy・HINT.coin と同じ
 const TROPHY = ['', 'trophy_bronze', 'trophy_silver', 'trophy_gold', 'trophy_zebra', 'trophy_rainbow'], COIN = ['coin_white', 'coin_blue', 'coin_green', 'coin_purple', 'coin_red', 'coin_black', 'coin_gold'];
 const PARTS = [
-  [seq('sym_', 1, 8), ...one('hold_sinon hold_base fx_glass ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_gun_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
+  [seq('sym_', 1, 8), ...one('hold_sinon hold_base fx_glass ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
   [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 ui_scope ui_ic_1_v ui_bullet_f nc_pct bg_sp1 yk_sinon_gun cu_lock cu_50 cu_get fx_pfla r_cowboy r_truth'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_

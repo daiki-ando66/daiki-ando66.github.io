@@ -1,7 +1,8 @@
 // =========================================================================
-// scope.js（p0.25）: 右側の役物「スコープ」。上から降りて画面の上を動き、中の弾が回る。照準を合わせて撃つと、弾が画面に刺さる
+// scope.js（p0.26）: 右側の役物「スコープ」。上から降りて画面の上を動き、中の弾が回る。照準を合わせて撃つと、弾が画面に刺さる
 //   ・見せ方だけ。動く道は vrnd（抽選と別の乱数）で選び、結果は fire(当たり) を呼ぶ時まで受け取らない
 //   ・動かすのは画像の transform・opacity だけ。絵（ui_scope・ui_ic_1_v・ui_bullet_f）が無ければ何もしない
+//   ふだんは液晶の上にしまってあり、下のふちだけ見える（#stow）。落ちたら信頼度アップ、LT の当たりのあとに落ちたら1500個
 //   Scope.on([x,y]) 降りる ／ roam(ms, [最後のx,y]) 画面の上を動く ／ kick() 弾を速く回す ／ lock() 弾がこちらを向く ／ fire(刺すか) 撃つ ／ off() 上へ戻る ／ clear() すぐ消す
 //   場所は、輪の中心を液晶に対する % で書く
 // =========================================================================
@@ -36,6 +37,12 @@ const Scope = (() => {
     setTimeout(() => d.classList.add('end'), ms(850)); setTimeout(() => d.remove(), ms(1100));
   }
   function off() { if (!e) return; const me = e; go([at[0], TOP], 260, 'ease-in').onfinish = () => me.remove(); e = null; spin = null; }
+  // しまってある所の絵。rattle＝落ちそうに揺れる、slam＝落ちてきてそのまま撃つ
+  const hold = () => { if (e) e.getAnimations({ subtree: true }).forEach(a => { if (a !== spin) a.finish(); }); if (spin) spin.pause(); };      // 位置調整用に止める
+  const ready = () => NEED.every(FX.ok);
+  function stow() { if (ready() && !$('stow').firstChild) $('stow').innerHTML = `<img class="ring" src="${FX.img('ui_scope')}" alt="">`; }
+  function rattle(t) { const r = $('stow').firstChild; if (!r || calm.matches) return; r.animate([0, 7, 2, 9, 3, 11, 4, 6, 0].map((y, i) => ({ transform: `translate(${i % 2 ? 1 : -1}cqw,${y}cqh)` })), { duration: ms(t), easing: 'ease-in-out' }); }
+  async function slam(to) { if (!on(to)) return false; flash('soft'); FX.shake($('cab'), 10, 320); await wait(420); lock(); await wait(380); S('shot'); fire(true); return true; }
   function clear() { box().innerHTML = ''; e = spin = idle = null; }
-  return { on, roam, kick, lock, fire, off, clear, NEED, get at() { return at; } };
+  return { on, hold, roam, kick, lock, fire, off, clear, ready, stow, rattle, slam, NEED, get at() { return at; } };
 })();
