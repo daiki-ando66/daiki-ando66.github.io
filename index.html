@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.14">
+<meta name="app-version" content="hall1.15">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -290,31 +290,32 @@ function maybeChallenge() {           // 1日1回だけ自動で出す。閉じ�
   if (!c.on || c.fin || c.used || asked === k || CH || TAB !== 'home' || $('.welcome') || $('.open') || $('.sheet') || KA.seatBusy()) return;
   challenge();
 }
+// はじめての人は、ルール → 台選び → 着席 まで「あとで」を出さない（とばして意味が分からないままになるのを防ぐ）。座ったら「はじめて」は終わり
+let chRead = false;
 function challenge(rule) {
-  const k = KA.jst().d; let known = ''; try { localStorage.setItem('dayan:capAsk', k); known = localStorage.getItem('dayan:capRule') || ''; } catch (e) {}
+  const k = KA.jst().d; let known = '1'; try { known = localStorage.getItem('dayan:capRule') || ''; if (known) localStorage.setItem('dayan:capAsk', k); } catch (e) {}
   if (!CH) { CH = document.createElement('div'); CH.className = 'chal'; document.body.appendChild(CH); }
   const close = () => { if (CH) CH.remove(); CH = null; if (TAB === 'home') home(); };
-  if (rule || !known) {
+  if (rule || !(known || chRead)) {
     const im = KA.MACHINES.map(x => `<img src="${x.img.slice(1)}" alt="${esc(x.short)}">`).join('');
     CH.innerHTML = `<div class="in ru"><h2><small>1日</small>10万円勝負</h2>
 <section><h3><i>1</i>台を選ぶ</h3><div class="mc">${im}</div></section>
 <section><h3><i>2</i>10万円分を打つ</h3><div class="use"><div><b>通常時</b><u><s></s></u><em>減る</em></div><div class="r"><b>RUSH中</b><u><s></s></u><em>減らない</em></div></div></section>
 <section><h3><i>3</i>収支で順位が決まる</h3><div class="pod"><div><b>2</b></div><div><svg viewBox="0 0 24 16" width="30" height="20" fill="currentColor" aria-hidden="true"><path d="M2 3l5 5 5-8 5 8 5-5-2 13H4z"/></svg><b>1</b></div><div><b>3</b></div></div></section>
-<details><summary>くわしいルール</summary><ul><li>持ち玉で打った分も数えます</li><li>途中で台を変えてもOK</li><li>途中でやめて、成績を決めてもOK</li><li>終わった後も、好きなだけ遊べます（成績には入りません）</li><li>週の合計は月曜、月の合計は1日に表彰</li></ul></details></div><div class="ft"><button class="btn" data-c="next">1台目を選ぶ</button><button class="later" data-c="x">あとで</button></div>`;
-    CH.querySelector('[data-c=next]').onclick = () => { try { localStorage.setItem('dayan:capRule', '1'); } catch (e) {} challenge(); };
-    CH.querySelector('[data-c=x]').onclick = close; CH.scrollTop = 0; return;
+<details><summary>くわしいルール</summary><ul><li>持ち玉で打った分も数えます</li><li>途中で台を変えてもOK</li><li>途中でやめて、成績を決めてもOK</li><li>終わった後も、好きなだけ遊べます（成績には入りません）</li><li>週の合計は月曜、月の合計は1日に表彰</li></ul></details></div><div class="ft"><button class="btn" data-c="next">1台目を選ぶ</button></div>`;
+    CH.querySelector('[data-c=next]').onclick = () => { chRead = true; challenge(); }; return;
   }
   const m = KA.machine(chMid) || KA.MACHINES[0]; chMid = m.id; if (!m.units.includes(chSel)) chSel = 0;
   CH.innerHTML = `<div class="in"><h2>本日の勝負台</h2><p class="ld">1台目を選んでください。あとから変えられます。<button class="rl" data-c="rule">ルール</button></p>
 <div class="ms">${KA.MACHINES.map(x => `<button data-m="${x.id}" class="${x === m ? 'on' : ''}" style="--c:${x.color}"><img src="${x.img.slice(1)}" alt=""><b>${esc(x.short)}</b></button>`).join('')}</div>
 <div class="ds"></div><div class="dn"></div><div class="us" style="--c:${m.color}"></div></div>
-<div class="ft"><button class="btn" data-c="go" disabled>台を選んでください</button><button class="later" data-c="x">あとで</button></div>`;
+<div class="ft"><button class="btn" data-c="go" disabled>台を選んでください</button>${known || KA.seatBusy() ? '<button class="later" data-c="x">先にホールを見る</button>' : ''}</div>`;
   const go = CH.querySelector('[data-c=go]');
   CH.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { chMid = b.dataset.m; challenge(); });
   chUnits();
-  go.onclick = () => { const sel = chSel; if (!sel) return; if (KA.seatBusy()) { KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); return; } KA.sit(sel); };
+  go.onclick = () => { const sel = chSel; if (!sel) return; if (KA.seatBusy()) { KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); if (!known) challenge(); return; } try { localStorage.setItem('dayan:capRule', '1'); localStorage.setItem('dayan:capAsk', k); } catch (e) {} KA.sit(sel); };
   CH.querySelector('[data-c=rule]').onclick = () => challenge(true);
-  CH.querySelector('[data-c=x]').onclick = close;
+  const x = CH.querySelector('[data-c=x]'); if (x) x.onclick = close;
 }
 // 台選びのデータ：全員の合計。今日・昨日・2日前・3日前を切り替える
 const DAYS = ['今日', '昨日', '2日前', '3日前'], ALL = {};
