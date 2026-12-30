@@ -212,6 +212,14 @@
   //   ・d.x = { v:勝負の中で一番大きかったRUSHの出玉, c:連チャン, i:機種の番号（1から） }。送り先は m.cap5best（mx＝出玉、rushes＝連チャン、spins＝機種の番号、profit＝日付）。d.x.x は中身の数（rushDet）で、送り先は m.cap5bd1・m.cap5bd2 の spins・rushes・mx
   const CAP_BEST = CAP_ID + 'best', BD = [CAP_ID + 'bd1', CAP_ID + 'bd2'];
   function capBest(v, o) { const c = o && o.chains; if (!mine()) return; const d = capAll()[W.day]; if (!d || d.f || !(d.u > 0) || !(v > num(d.x && d.x.v))) return; d.x = { v: Math.round(v), c: Math.round(num(c)), x: ((o && o.d) || []).slice(0, 6).map(n => Math.min(999999, Math.max(0, Math.round(num(n))))), i: KA.MACHINES.findIndex(m => m.id === opts.machine) + 1 }; capSave(); }
+  // オスイチ：その日の勝負の1回転目で当たり（CHARGE・チンアナゴ止まりは数えない）。1日1回だけなので、台を移ってもやり直せない
+  //   d.o = 機種の番号（1から）。送り先は m.cap5os（spins＝機種の番号）。割合は 初当たりの確率（リコリコはチンアナゴ止まり、グールは CHARGE 止まりを除く）
+  const CAP_OS = CAP_ID + 'os', OS_N = { rezero: 350, lycoreco: 325, ghoul999: 990 };
+  function capOs() {
+    if (isTest() || !mine()) return; const d = capAll()[W.day]; if (!d || d.f || d.o || !d.m || Object.values(d.m).reduce((t, x) => t + num(x.n), 0) !== 1) return;
+    d.o = KA.MACHINES.findIndex(m => m.id === opts.machine) + 1; capSave(); KA.toast(`オスイチ達成！ 今日の1回転目で当たりました（${osTxt(opts.machine)}）`, 5000);
+  }
+  const osTxt = (id) => OS_N[id] ? `約${OS_N[id]}日に1回` : '';
   const bestOf = (r) => { const b = r.m && r.m[CAP_BEST]; return b && num(b.mx) > 0 ? { v: num(b.mx), c: num(b.rushes), m: KA.MACHINES[num(b.spins) - 1] || null, x: BD.reduce((a, k) => { const q = r.m[k]; return q ? a.concat(num(q.spins), num(q.rushes), num(q.mx)) : a; }, []) } : null; };
   function capSetP(d, p) { const id = opts.machine || d.lm; if (id) capM(d, id).p += p - num(d.p); d.p = p; }
   function capRush(d) { if (d && d.m) Object.keys(d.m).forEach(id => { const x = d.m[id]; x.r = Math.max(num(x.r), capRN(id) - num(x.r0)); }); }
@@ -308,6 +316,7 @@
     const out = {}, dn = key.length === 8 ? a[key] : null;
     out[CAP_ID] = { profit: sum('p'), spins: Math.min(CAP * ds.length, sum('u')), rushes: dn ? (dn.f ? 1 : 0) : ds.length };
     if (dn && dn.e != null) out[CAP_ID].mx = dn.e + 1;                       // 決まった時刻（0時からの分＋1）
+    const ok = ds.filter(k => a[k].o); if (ok.length) out[CAP_OS] = { profit: 0, spins: a[ok[0]].o, rushes: ok.length };
     const bk = ds.filter(k => a[k].x && a[k].x.v > 0).sort((x, y) => a[y].x.v - a[x].x.v)[0], bx = bk && a[bk].x;
     if (bx) { out[CAP_BEST] = { profit: +bk, spins: bx.i, rushes: Math.min(3000, bx.c), mx: Math.min(20000000, bx.v) }; BD.forEach((id, i) => { const q = (bx.x || []).slice(i * 3, i * 3 + 3); if (q.some(n => n > 0)) out[id] = { profit: 0, spins: num(q[0]), rushes: num(q[1]), mx: num(q[2]) }; }); }
     KA.MACHINES.forEach(m => { const L = ds.map(k => a[k].m && a[k].m[m.id]).filter(Boolean), t = (f) => Math.round(L.reduce((s, x) => s + num(x[f]), 0)); if (L.length) out[CAP_ID + m.id] = { profit: t('p'), spins: Math.max(0, t('n')), rushes: Math.max(0, t('r')), mx: Math.min(20000000, Math.max(0, t('u'))) }; });
@@ -488,7 +497,7 @@
     if (kind === 'spin') c.s += Math.max(0, Math.round(v || 0));
     else if (kind === 'hit') c.h += Math.max(0, Math.round(v || 1));
     else if (kind === 'rush') { c.r += 1; c.m = Math.max(c.m, Math.round(v || 0)); }
-    if (kind === 'hit') { const x = arguments[2]; if (!(x && x.feed === false)) feedHit(); } else if (kind === 'rush') { capBest(num(v), arguments[2]); feedRush(v, arguments[2]); }
+    if (kind === 'hit') { const x = arguments[2]; if (!(x && x.feed === false)) feedHit(); } else if (kind === 'rush') { capOs(); capBest(num(v), arguments[2]); feedRush(v, arguments[2]); }
     lsSet('dayan:ud', U); udDirty = true;
     if (kind === 'rush' || c.s - udLastSpins >= 100) sendUD(false);
   };
@@ -515,7 +524,7 @@
     const v = { name: (KA.player.name || '名無し').slice(0, 12), mid: opts.machine, no: KA.unit, k: e.k, disp: Math.min(20000000, Math.max(0, Math.round(e.disp))), chains: Math.min(3000, Math.max(0, Math.round(e.chains))), ud: Math.min(1000, Math.max(0, Math.round(e.ud))), ts };
     try { net(`/hall/feed/${jst(ts).d}/${id}.json`, { method: 'PUT', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(v) }).catch(() => {}); } catch (e2) {}
   }
-  KA.feedSingle = () => feedSend({ k: 'h', disp: 0, chains: 0, ud: 0 });      // 単発が決まった時に台から呼ぶ（{ feed: false } で数えた台だけ）
+  KA.feedSingle = () => { capOs(); feedSend({ k: 'h', disp: 0, chains: 0, ud: 0 }); };      // 単発が決まった時に台から呼ぶ（{ feed: false } で数えた台だけ）
   KA._feedTick = feedTick;
   // ホール：今日と昨日の履歴（新しい順、最大 n 件）
   KA.fetchFeed = async function (n) {
@@ -793,7 +802,7 @@
     return { q, up, txt: r < 10000 ? `約${r.toLocaleString()}日に1回` : up ? '1万日に1回以上' : '約1万日に1回', w: up ? '勝ち' : '負け' };
   }
   const luckTxt = (l) => `${l.txt}の${l.q <= .1001 ? '大' : ''}${l.w === '勝ち' ? (l.q > .35 ? '出来' : '勝ち') : '負け'}`;
-  // 珍しい記録の称号：どれも、5万発の1日で1,000日に1回くらいより珍しい物だけ（3台を100万日ずつ計算）。増やす時はここに足す
+  // 珍しい記録の称号：オスイチのほかは、5万発の1日で1,000日に1回くらいの物だけ（3台を100万日ずつ計算）。増やす時はここに足す
   //   爆勝ち 1/918・1/963・1/555　爆負け 1/8,065・1/3,247・1/1,629　怪物RUSH 9万発 1/1,700・1/2,400・1/1,100　RUSH祭り 1/1,700・1/1,400・1/1,250（喰種・リゼロ・リコリコ）
   const RUSH_FES = { rezero: 13, lycoreco: 15, ghoul999: 10 };
   function rareOf(r) {
@@ -802,6 +811,7 @@
     if (full && p >= 450000) out.push({ t: '爆勝ち', v: yen(p), l: luckOf(c).txt });
     if (full && p <= -195000) out.push({ t: '爆負け', v: yen(p), l: luckOf(c).txt });
     if (b && b.v >= 90000) out.push({ t: '怪物RUSH', v: `${b.v.toLocaleString()}発`, l: '約1,500日に1回' });
+    const os = r.m[CAP_OS], om = os && KA.MACHINES[num(os.spins) - 1]; if (om) out.push({ t: 'オスイチ', v: '1回転目で当たり', l: `${om.short}で${osTxt(om.id)}` });
     if (L.length === 1 && RUSH_FES[L[0].id]) { const n = num(r.m[CAP_ID + L[0].id].rushes); if (n >= RUSH_FES[L[0].id]) out.push({ t: 'RUSH祭り', v: `RUSH ${n}回`, l: '約1,400日に1回' }); }
     return out;
   }
