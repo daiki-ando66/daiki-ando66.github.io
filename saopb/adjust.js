@@ -1,5 +1,5 @@
 // =========================================================================
-// adjust.js（p0.23）: 部品の位置と大きさの微調整。表（ADJ）と、スマホで動かして数値をコピーする「位置調整モード」
+// adjust.js（p0.25）: 部品の位置と大きさの微調整。表（ADJ）と、スマホで動かして数値をコピーする「位置調整モード」
 //   ・ADJ の1行＝[横のずれ, 縦のずれ, 大きさの倍率]。ずれは液晶の幅・高さに対する%（右と下が＋）。書いていない部品は動かさない
 //   ・元の位置（index.html・ltui.js・art.js の PLATE）に足すだけ。CSS の translate・scale を使うので、transform の動きとはぶつからない
 //   ・調整モードの値は、その端末のその版でだけ効く（saopb:adj）。版が上がったら使わない（「前の調整」で呼び戻せる）
@@ -16,7 +16,7 @@ const Adjust = (() => {
     sinon: ['左下のシノン役物', '#sinon', 'nl'],
     rack: ['弾倉ラック', '#ltRack', 'l'], rackN: ['ラックの残り弾数', '#rackN', 'l'], pack: ['3発ユニット', '#ltPack', 'l'], mon1: ['確率 1発目', '#ltPack i:nth-of-type(1)', 'l'], mon2: ['確率 2発目', '#ltPack i:nth-of-type(2)', 'l'], mon3: ['確率 3発目', '#ltPack i:nth-of-type(3)', 'l'],
     unit: ['OPEN ユニット', '#ltUnit', 'l'], pct: ['期待度%', '#uPct', 'l'], ltReels: ['小図柄のパネル', '#ltReels', 'l'], ltDigit: ['小図柄の数字', '#ltReels>div', 'l'], kill: ['KILL SCORE の数字', '#kill', 'y'],
-    box: ['獲得・連・コインの帯', '.ltui #rBox', 'l'], coins: ['コイン', '#coins', 'l'], rem: ['残り○発 狙い撃て', '.fx.rem', 'l'], remN: ['残り○発の数字', '.fx.rem .plate>span', 'l'], cus: ['右打ちカスタムのボタン', '#rCus', 'l'],
+    box: ['獲得・連・コインの帯', '.ltui #rBox', 'l'], coins: ['コイン', '#coins', 'l'], rem: ['残り○発 狙い撃て', '.fx.rem', 'l'], remN: ['残り○発の数字', '.fx.rem .plate>span', 'l'],
     result: ['リザルトの文字', '.fx.result', 'r'], trophy: ['トロフィー', `#fxl:not(:has(${T2})) .trophy.pic`, 'r'], trophy2: ['トロフィー（リザルト②）', `#fxl:has(${T2}) .trophy.pic`, 'r'], next: ['「通常時へ戻る」', '#next', 'r']
   };
   const SCENES = [['n', '通常時'], ['y', 'BoB予選'], ['f', 'BoB FINALS'], ...SaoSpec.HINT.result.list.map(([n], i) => ['r' + i, 'リザルト：' + n])];
@@ -44,7 +44,7 @@ const Adjust = (() => {
       $('coins').innerHTML = Array.from({ length: 14 }, (_, i) => coinHTML(i % 7)).join(''); const p = LT.pct(); if (p) p.set(40); if (FX.ok('ui_rem_base')) fx(FX.plate('ui_rem_base', numHTML(2, 'nc')), 'rem');
     } else if (id[0] === 'r') {
       const i = +id.slice(1); phase = 'RESULT'; $('lcd').classList.add('rush'); scene(i ? 'e_res' + (i + 1) : 'e_result'); if (FX.ok(TROPHY[1 + i % 5])) fx(`<img src="${FX.img(TROPHY[1 + i % 5])}" alt="">`, 'trophy pic');
-      fx(resultHTML(12, 12750, { 1500: 7, 300: 5 }, 6300, 123, 'BOB'), 'result'); $('next').hidden = false;
+      fx(Show.resultHTML(13, 11100, [{ m: 'KIRITO', n: 1800 }, { m: 'DEATH', n: 4800 }]), 'result'); $('next').hidden = false;
     } else hold(null);
     draw(); if (!q(cur).length) cur = Object.keys(ITEMS).find(k => q(k).length) || cur; if (on) panel(); requestAnimationFrame(mark); setTimeout(mark, 500);
   }
