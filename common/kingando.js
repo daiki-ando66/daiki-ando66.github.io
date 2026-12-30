@@ -78,7 +78,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.9' };
+  const KA = window.KA = { VER: 'ka2.10' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -111,6 +111,12 @@
   const yesterdayKey = () => jst(Date.now() - 864e5).d;
   const prevMonthKey = () => { const k = jst(); let y = k.y, mo = k.mo - 1; if (mo < 1) { mo = 12; y--; } return `${y}${pad(mo)}`; };
   KA.prevMonthKey = prevMonthKey;
+  // 週は月曜はじまり（日本時間）。back=1 で先週。未来の日は入れない
+  function weekKeys(back) {
+    const k = jst(), dow = (new Date(Date.UTC(k.y, k.mo - 1, k.da)).getUTCDay() + 6) % 7, out = [];
+    for (let i = 0; i < 7; i++) { const x = jst(Date.now() + (i - dow - 7 * (back || 0)) * 864e5).d; if (x <= k.d) out.push(x); }
+    return out;
+  }
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   KA.esc = esc;
   const num = (v) => (Number.isFinite(+v) ? +v : 0);
@@ -614,6 +620,7 @@
 .ka-seg.ka-s2{background:#ffffff12}
 .ka-pills{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
 .ka-pills button{border:1px solid #ffffff55;background:none;border-radius:999px;padding:4px 11px;font-size:12px;color:#f3d6d6;font-family:inherit}
+.ka-pills.per{gap:4px}.ka-pills.per button{padding:4px 0;flex:1 1 0;min-width:38px;white-space:nowrap}
 .ka-pills button.on{background:#ffb81c;border-color:#ffb81c;color:#3a1a00;font-weight:900}
 .ka-pod{display:grid;grid-template-columns:1fr 1.15fr 1fr;gap:6px;align-items:end;margin-bottom:8px}
 .ka-pc{background:#fff;color:#2a0a0a;border-radius:10px;text-align:center;padding:8px 4px;min-width:0}
@@ -737,6 +744,25 @@
     if (raw !== null || !c) rkCache[ck] = { t: Date.now(), v: rows };
     return rows;
   }
+  // 1週間のランキング：サーバーには日別と月別しか無いので、その週の日別を読んで人ごとに足す
+  //   最高〜・最大〜は大きい方、RUSH出玉（best）は一番よかった1回をそのまま使う
+  const WK_MAX = { mx: 1, maxDisp: 1, mc: 1, maxHama: 1 };
+  async function weekBoard(base, field, keys, best) {
+    const by = {};
+    (await Promise.all(keys.map(d => getBoard(`${base}/day/${d}`, field)))).forEach(rows => rows.forEach(r => {
+      const o = by[r._id];
+      if (best) { if (!o || num(r[field]) > num(o[field])) by[r._id] = r; return; }
+      const t = o || (by[r._id] = { _id: r._id, m: {} });
+      if (r.name) t.name = r.name;                       // 日付の順に見るので、最後に使った名前になる
+      Object.keys(r).forEach(f => { const v = r[f]; if (f !== 'ts' && typeof v === 'number') t[f] = WK_MAX[f] ? Math.max(num(t[f]), v) : num(t[f]) + v; });
+      if (typeof r.wedv === 'string') { const a = String(t.wedv || '').split(',').map(num); t.wedv = r.wedv.split(',').map((x, i) => num(x) + num(a[i])).join(','); }
+      Object.keys(r.m || {}).forEach(id => { const b = r.m[id] || {}, q = t.m[id] = t.m[id] || { profit: 0, spins: 0, rushes: 0, mx: 0 };
+        q.profit += num(b.profit); q.spins += num(b.spins);
+        q.rushes += id === CAP_ID ? (num(b.spins) > 0 ? 1 : 0) : num(b.rushes);      // 5万発勝負は、月別と同じく参加した日数
+        q.mx = id.indexOf(CAP_ID) === 0 ? q.mx + num(b.mx) : Math.max(q.mx, num(b.mx)); });      // 5万発勝負の機種別は、打った玉の合計
+    }));
+    return Object.keys(by).map(x => by[x]);
+  }
   KA.clearBoards = () => Object.keys(rkCache).forEach(k => delete rkCache[k]);
   // ka1.4：ランキング。人を押すと、その人の詳細（数字・グラフ）が開く
   //   ホール：KA.renderRanking(root)  台の中：KA.renderRanking(root, { machine:'lycoreco' })（台の切り替えなし）
@@ -782,6 +808,7 @@
   // 期間ごとの「並べる日・月」の一覧
   function chartKeys(per) {
     const k = jst(), out = [];
+    if (per === 'w' || per === 'pw') return { keys: weekKeys(per === 'pw' ? 1 : 0), monthly: false, title: `${per === 'pw' ? '先週' : '今週'}の収支推移`, word: 'その日' };
     if (per === 'm') { for (let d = 1; d <= k.da; d++) out.push(`${k.m}${pad(d)}`); return { keys: out, monthly: false, title: '今月の収支推移', word: 'その日' }; }
     if (per === 'pm') { const pm = prevMonthKey(), y = +pm.slice(0, 4), mo = +pm.slice(4), nd = new Date(Date.UTC(y, mo, 0)).getUTCDate(); for (let d = 1; d <= nd; d++) out.push(`${pm}${pad(d)}`); return { keys: out, monthly: false, title: '先月の収支推移', word: 'その日' }; }
     if (per === 'a') { for (let i = 11; i >= 0; i--) { let y = k.y, mo = k.mo - i; while (mo < 1) { mo += 12; y--; } out.push(`${y}${pad(mo)}`); } return { keys: out, monthly: true, title: '通算の収支推移', word: 'その月' }; }
@@ -917,7 +944,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}${chartSlot(r)}</div>`;
     const sp = num(r.spins), h = num(r.hits), D = '−', cnt = (c) => `${c.toLocaleString()}回（${c ? '1/' + (sp / c).toFixed(1) : '-'}）`;
     // グール999：初当たりの内訳（図柄揃い,CHARGE）は wedv に入っている。前の版で送られた記録には無い
     const gh = mid === 'ghoul999', zc = gh && typeof r.wedv === 'string' ? r.wedv.split(',').map(num) : null, avg = gh ? (zc ? zc[0] : 0) : h;
-    const per = { d: '今日', y: '昨日', m: '今月', a: '通算' }[RK.per];
+    const per = { d: '今日', y: '昨日', w: '今週', pw: '先週', m: '今月', pm: '先月', a: '通算' }[RK.per];
     return `<div class="ka-det"><div class="ka-dts">${dtile('総回転', sp.toLocaleString() + '回転')}${dtile(gh ? '初当たり（合計）' : '初当たり', cnt(h))}${gh ? dtile('図柄揃い', zc ? cnt(zc[0]) : D) + dtile('喰種CHARGE', zc ? cnt(zc[1]) : D) : ''}
 ${dtile('RUSH回数', num(r.rushes).toLocaleString() + '回')}${dtile('総獲得出玉', num(r.disp).toLocaleString() + '発')}
 ${dtile('最高出玉', num(r.maxDisp) ? num(r.maxDisp).toLocaleString() + '発' : D)}${dtile(n6Lab(mid), num(r.n6000) + '回')}
@@ -968,12 +995,12 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const others = mid === 'all' ? [] : OTHERS(mid);
     if (RK.met === 'other' && !others.some(o => o[0] === RK.oth)) RK.oth = 'spins';
     const oth = RK.met === 'other' ? RK.oth : '';
-    let perBtn = [['d', '今日'], ['y', '昨日'], ['m', '今月'], ['pm', '先月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
-    if (RK.met === 'cap') perBtn = perBtn.slice(0, 4);
+    let perBtn = [['d', '今日'], ['y', '昨日'], ['w', '今週'], ['pw', '先週'], ['m', '今月'], ['pm', '先月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
+    if (RK.met === 'cap') perBtn = perBtn.slice(0, 6);
     if (oth === 'hama') perBtn = [['a', '歴代']];
     if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
     const seg = (arr, key, cls) => `<div class="ka-seg ${cls || ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
-    const pills = (arr, key) => `<div class="ka-pills">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
+    const pills = (arr, key) => `<div class="ka-pills ${key === 'per' ? 'per' : ''}">${arr.map(([v, t]) => `<button data-rk="${key}" data-v="${v}" class="${String(RK[key]) === v ? 'on' : ''}">${t}</button>`).join('')}</div>`;
     const machBtn = [['all', '全台']].concat(KA.MACHINES.map(m => [m.id, m.short]));
     const metBtn = mid === 'all' ? [['rush', 'RUSH出玉'], ['bal', '収支']] : [['rush', 'RUSH出玉'], ['bal', '収支'], ['other', 'その他']];
     root.innerHTML = `<div class="ka-wrap">${fixed ? '' : `<div class="ka-seg ka-top"><button data-rk="met" data-v="cap" class="${race ? 'on' : ''}">みんなのレース</button><button data-rk="met" data-v="rush" class="${race ? '' : 'on'}">記録</button></div>`}${race ? '' : (fixed ? '' : seg(machBtn, 'mach')) + seg(metBtn, 'met', 'ka-s2')}${RK.met === 'other' ? pills(others, 'oth') : ''}${RK.met === 'bal' ? pills([['false', 'ベスト'], ['true', 'ワースト']], 'worst') : ''}${pills(perBtn, 'per')}<div class="ka-body"><div class="ka-empty">読み込み中…</div></div></div>`;
@@ -981,11 +1008,13 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const body = root.querySelector('.ka-body');
     const dk = RK.per === 'd' ? k.d : RK.per === 'y' ? y : null;
     const perPath = (base) => RK.per === 'a' ? `${base}/all` : RK.per === 'm' ? `${base}/month/${k.m}` : RK.per === 'pm' ? `${base}/month/${prevMonthKey()}` : `${base}/day/${dk}`;
+    const wk = RK.per === 'w' ? weekKeys() : RK.per === 'pw' ? weekKeys(1) : null;
+    const board = (base, f, asc, best) => wk ? weekBoard(base, f, wk, best) : getBoard(perPath(base), f, asc);
     let rows = [], unit = '', isMe = () => false, sub = () => '', dotOf = () => '', detail = null;
     try {
       if (RK.met === 'bal' || (RK.met === 'other' && oth !== 'hama')) {
         const f = RK.met === 'bal' ? 'profit' : oth, asc = RK.met === 'bal' && RK.worst;
-        rows = (await getBoard(perPath(balPath(mid)), f === 'maxHama' ? 'spins' : f, asc)).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0 && (RK.met === 'bal' || num(r[f]) > 0)).map(r => ({ name: r.name, v: num(r[f]), id: r._id, r }));
+        rows = (await board(balPath(mid), f === 'maxHama' ? 'spins' : f, asc)).filter(r => Number.isFinite(+r.profit) && num(r.spins) > 0 && (RK.met === 'bal' || num(r[f]) > 0)).map(r => ({ name: r.name, v: num(r[f]), id: r._id, r }));
         isMe = (x) => x.id === myPid;
         unit = f === 'profit' ? 'yen' : f === 'spins' || f === 'maxHama' ? 'spin' : f === 'mc' ? 'ren' : 'kai';
         if (mid === 'all') { sub = (x) => `${num(x.r.spins).toLocaleString()}回転・RUSH ${num(x.r.rushes)}回`; detail = (x) => detailLife(x.r); }
@@ -993,13 +1022,13 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
         if (asc) rows.sort((a, b) => a.v - b.v); else rows.sort((a, b) => b.v - a.v);
       } else if (RK.met === 'cap') {
         const day = RK.per === 'd' || RK.per === 'y';
-        rows = (await getBoard(perPath('/life'), 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ name: r.name, v: num(r.m[CAP_ID].profit), id: r._id, r, c: r.m[CAP_ID] }));
+        rows = (await board('/life', 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ name: r.name, v: num(r.m[CAP_ID].profit), id: r._id, r, c: r.m[CAP_ID] }));
         isMe = (x) => x.id === myPid; unit = 'yen'; rows.sort((a, b) => b.v - a.v); detail = (x) => detailCap(x.r);
         sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : u >= CAP - 30 ? '打ち切り' : RK.per === 'y' || num(x.c.rushes) ? `${u.toLocaleString()}発で終了` : `挑戦中・残り${l.toLocaleString()}発`; };
       } else if (RK.met === 'rush') {
         const list = mid === 'all' ? KA.MACHINES : [M(mid)];
         for (const m of list) {
-          const rr = await getBoard(perPath(rushPath(m.id)), 'disp');
+          const rr = await board(rushPath(m.id), 'disp', false, true);
           rr.forEach(r => { if (num(r.disp) > 0) rows.push({ name: r.name, v: num(r.disp), r, m }); });
         }
         unit = 'ball'; isMe = (x) => myName && x.name === myName;
@@ -1017,7 +1046,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const top = rows.slice(0, 50), my = rows.findIndex(isMe);
     const dot = (x) => { const c = dotOf(x); return c ? `<span class="ka-dot" style="background:${c}"></span> ` : ''; };
     const vcls = (v) => unit === 'yen' ? (v < 0 ? 'ka-neg' : v > 0 ? 'ka-pos' : '') : '';
-    const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', m: `${k.y}/${k.mo}`, pm: `${+prevMonthKey().slice(0, 4)}/${+prevMonthKey().slice(4)}`, a: RK.met === 'rush' || oth === 'hama' ? '歴代' : '通算' }[RK.per];
+    const perName = { d: `${k.y}/${k.mo}/${k.da}`, y: '昨日', w: wk && `${keyLab(wk[0])}（月）〜今日`, pw: wk && `${keyLab(wk[0])}〜${keyLab(wk[wk.length - 1])}`, m: `${k.y}/${k.mo}`, pm: `${+prevMonthKey().slice(0, 4)}/${+prevMonthKey().slice(4)}`, a: RK.met === 'rush' || oth === 'hama' ? '歴代' : '通算' }[RK.per];
     const meta = `${oth === 'maxHama' ? '図柄揃いまでの回転数（今ハマっている分も入ります。CHARGEでは0に戻りません）<br>' : ''}${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の' + (race ? '内訳' : '詳細') + 'が見られます</span>' : ''}`;
     const row = (x, i) => { const key = x.id || ''; const op = detail && key && RK.open === key;
       return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}${race && dk ? raceBar(x.c) : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
