@@ -338,7 +338,7 @@ async function shotBody(b, mode, k) {
   if (sco) { flash('soft'); FX.shake($('lcd'), 8); if (both) { Show.aim(); Scope.on(Yaku.target()); } else { Scope.on([44, 34]); Scope.roam(1100, k === 2 ? [44, 28] : null); } }
   if (zone) await openRate(v, 2000, shown(gauge(true)));
   else { const pc = LT.pct(), g = gauge(); if (g) g.el.classList.add('lt'); await openRate(v, OPEN_MS, shown(g, (x) => { if (pc) pc.set(x); LT.unit('spin'); })); rnd(); }      // この rnd() は前の版の名残。抜くと抽選の並びが変わるので残す
-  if (v >= 1) { aura('rb', true); Show.rumble('r', 1000); } else if (v >= HOT) { aura('hot', true); Show.rumble('w', 900); }
+  if (v >= 1) { aura('rb', true); Show.rumble('r', 1000); } else if (v >= HOT) aura('hot', true);      // ラッシュ中は、震えたら必ず当たり（100%の時だけ）。70〜90%は赤い枠とレバーだけ
   if (k === 2) await tx('go'); if (sco) Scope.lock(); if (!zone && v >= HOT) { await wait(450); await waitPush(true); } else await wait(zone && v >= HOT ? 700 : sco ? 300 : 150);      // 「撃ち抜け」は最後の弾だけ。引くのは激アツだけ
   const back = !zone && k === 2 && b.hit && rnd() < REVIVE, rev = back && v < 1 || testRevive && !zone && k === 2 && b.hit, hole = Scope.at; Scope.fire(b.hit && !rev);
   S('shot'); LT.unit('fire'); FX.burst(zone ? 'fx_flare_purple' : 'fx_flare_red', speed()); await wait(50);
