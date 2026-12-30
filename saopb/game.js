@@ -191,7 +191,7 @@ function trophyPick() { const i = forceHint && forceHint.trophy != null ? forceH
 function trophy(i, over) { const d = trophyBox(i); if (d && over) { $('ovl').appendChild(d); setTimeout(() => d.remove(), 2600); } }
 function trophyBox(i) { if (!i) return; const [n, , c] = HINT.trophy.list[i]; if (FX.ok(TROPHY[i])) { S('chance'); return fx(`<img src="${FX.img(TROPHY[i])}" alt="${n}トロフィー">`, 'trophy pic'); } const d = fx(`<b>${n}トロフィー</b>`, 'trophy'); d.firstChild.style.background = paint(c); if (n === 'ゼブラ') d.firstChild.style.background = FX.ok('hint_zebra') ? `url(${FX.img('hint_zebra')}) center/100% 100%` : 'repeating-linear-gradient(115deg,#fff 0 12px,#999 12px 20px)'; S('chance'); return d; }
 function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return void Data.none('first'); told('first', i); return HINT.first.list[i][0]; }
-function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => setReel(i, d)); }
+function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => { const r = $('r' + i), e = r.firstChild; if (r.className || !e || e.alt !== String(d)) setReel(i, d); }); }      // もう止まっている図柄は作り直さない（弾みが出るため）
 async function present(s) {
   spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await Promise.all([FX.need(1), FX.need(Art.uses(s.reach))]); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); if (!s.hit) { aura(); lamp(null); } if (s.hit) holdOut = true; hold(null); draw();
   if (s.hit) { stopAuto(); await bonus(s); }

@@ -239,6 +239,9 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
+<!-- ホールとのつなぎ（kingando.js・hall-link.js）。版を分けるため、台のファイルとは別の行に ' で書く（tools は " の行だけを見る） -->
+<script src='/common/kingando.js?v=29'></script><script>if (window.KA && KA.machine && KA.machine('saopb')) KA.enter('saopb');   /* 準備中の間は何もしない（試作として単体で動く） */</script>
 <script src="spec.js?v=p0.30"></script><script src="art.js?v=p0.30"></script><script src="studio.js?v=p0.30"></script><script src="sound.js?v=p0.30"></script><script src="fx.js?v=p0.30"></script><script src="gsound.js?v=p0.30"></script><script src="yaku.js?v=p0.30"></script><script src="ltui.js?v=p0.30"></script><script src="scope.js?v=p0.30"></script><script src="rate.js?v=p0.30"></script><script src="custom.js?v=p0.30"></script><script src="show.js?v=p0.30"></script><script src="data.js?v=p0.30"></script><script src="adjust.js?v=p0.30"></script><script src="game.js?v=p0.30"></script>
+<script src='hall-link.js?v=h1.0'></script>
 </body>
 </html>
