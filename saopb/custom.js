@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.29）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
+// custom.js（p0.30）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
 //   ・選ぶカスタムは p0.25 でやめた。良かった物だけを残し、いつもの流れに組み込んである
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、抽選の並びは変わらない
@@ -60,7 +60,7 @@ async function judgeShow(win) {
   scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
   const g = gauge(true), tm = clock(LOAD); if (g) g.el.classList.add('low'); const show = shown(g);
   await wait(300); tm.go(); await openRate(v, LOAD, show); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
-  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= HOT) Show.rumble(v >= 1 ? 'r' : 'w', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
+  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= 1) Show.rumble('r', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
 }
 
 // テストモードの単体確認
