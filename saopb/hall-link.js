@@ -1,7 +1,7 @@
 // =========================================================================
 // hall-link.js（ファントム・バレット）：KingAndoサウザンド（ホール）とのつなぎ。共通部品は /common/kingando.js
 //   ・game.js のあとに読む。台に座って開いた時（KA.unit がある時）だけ動く。準備中や試作で開いた時は、何もしない
-//   ・game.js は直さず、関数を包んで差し替える：spend・save・newDay・bonus・rush・Data.hist・Data.draw。名前を変えた時は、ここも直す
+//   ・game.js は直さず、関数を包んで差し替える：spend・save・newDay・bonus・rush・Data.hist・Data.draw・drawCtl。名前を変えた時は、ここも直す
 //   ・くじ（rnd）を引く回数と順番は変えない。spend は game.js と同じ計算に、10万円勝負の1行を足しただけ
 //   ・持ち玉はホール共通の財布。収支・回転は、前に見た時との差を足していく（acc）
 //   ・台の設定は、台番号と日付で決まる（全員同じ。画面には出さない）。割合は game.js の DIST
@@ -91,6 +91,7 @@ const Hall = (() => {
   }
 
   // ---- game.js の関数を包む ----
+  const ctl0 = drawCtl; drawCtl = (s) => { ctl0(s); if (phase !== 'RUSH') { $('handle').prepend('✋ '); $('aHit').prepend('⚡ '); } };      // ボタンの印は、ほかの3台と同じ
   const hist0 = Data.hist, draw0 = Data.draw, bonus0 = bonus, rush0 = rush, load0 = localStorage.getItem('saopb:save');
   spend = () => {
     const rate = SP.RATE + (rnd() - .5) * 2; costAcc += SP.BALLS_PER_1K / rate; const c = Math.floor(costAcc); costAcc -= c;
@@ -162,14 +163,45 @@ const Hall = (() => {
     try { const r = await patch(body, true); if (r.ok) balSig = sig; } catch (e) {}
   }
 
-  // ---- 画面：データ欄に「マイデータ・ランキング・ホール」を足す ----
-  const MY = [['my', 'マイデータ'], ['rank', 'ランキング'], ['hall', 'ホール']], PER = { d: '今日', y: '昨日', m: '今月', a: '通算' };
+  // ---- 画面：ほかの3台と同じ並びにする。データ欄は「台データ」「マイデータ」の窓に入れて、マイデータ・ランキング・ホールを足す ----
+  const MY = [['hall', 'ホール', 'unit'], ['my', 'マイデータ', 'my'], ['rank', 'ランキング', 'my']], PER = { d: '今日', y: '昨日', m: '今月', a: '通算' };
   let mine = '', per = 'd';
   function tabs() {
-    const T = $('dTabs'); if (!T.querySelector('[data-ht]')) T.insertAdjacentHTML('beforeend', MY.map(([k, n]) => `<button data-ht="${k}">${n}</button>`).join(''));
-    T.querySelectorAll('button').forEach(b => b.classList.toggle('on', mine ? b.dataset.ht === mine : b.dataset.dt === Data.tab)); $('dPane').hidden = !!mine; $('hPane').hidden = !mine;
+    const T = $('dTabs'); if (!T.querySelector('[data-ht]')) T.insertAdjacentHTML('beforeend', MY.map(([k, n, g]) => `<button data-ht="${k}" data-g="${g}">${n}</button>`).join(''));
+    T.querySelectorAll('button').forEach(b => b.classList.toggle('on', mine ? b.dataset.ht === mine : b.dataset.dt === Data.tab)); T.dataset.g = mine === 'my' || mine === 'rank' ? 'my' : 'unit'; $('dPane').hidden = !!mine; $('hPane').hidden = !mine;
   }
-  Data.draw = (f) => { draw0(f); tabs(); };
+  Data.draw = (f) => { draw0(f); const c = $('dPane').querySelector('canvas'); if (c && $('mData')) { c.previousElementSibling.remove(); c.remove(); } tabs(); dash_(f); };      // 差玉グラフは台の画面にある
+  // 台の画面の数字・差玉グラフ・大当たり履歴（どれも今日のこの台の分）
+  let dashAt = 0, dashSig = '';
+  function dash_(force) {
+    if (!$('sBal')) return; const t = Data.today(), y = $('sBal'), now = Date.now(); y.textContent = KA.yen(t.yen); y.className = t.yen > 0 ? 'pos' : t.yen < 0 ? 'neg' : ''; $('sInv').textContent = fmt(t.invest) + '円'; $('sBalls').textContent = fmt(G.balls) + '発';
+    if (!force && now - dashAt < 1000 && !isIdle()) return; dashAt = now; drawGraph();
+    const z = G.pts0 || 0, v = (G.pts || []).concat(G.top || []).map(p => p - z); $('sTop').textContent = `最大 ${t.chain}連 / ${fmt(t.best)}個`; $('sPeak').textContent = `最高 ${sign(Math.max(0, ...v))} / 最低 ${sign(Math.min(0, ...v))}`;
+    const sig = `${t.hits}:${t.H[0] ? t.H[0].t : ''}`; if (sig === dashSig) return; dashSig = sig;
+    $('sHist').innerHTML = t.H.slice(0, 10).map(h => `<div class="hr${h.chain ? ' lt' : ''}"><span>${fmt(h.at)}回転</span><b>${h.chain ? `LT ${h.chain}連` : 'LTなし'}</b><span>${fmt(h.total)}個</span></div>`).join('') || '<div class="empty">まだ大当たりがありません</div>';
+  }
+  const shut = () => $('mData').classList.remove('on');
+  function openData(g) {
+    document.querySelectorAll('.modal').forEach(m => m.classList.remove('on')); $('dataT').textContent = g === 'my' ? '💰 マイデータ' : '📊 台データ';
+    if (g === 'my') { if (mine !== 'my' && mine !== 'rank') mine = 'my'; } else if (mine !== 'hall') mine = '';
+    $('mData').classList.add('on'); $('mData').scrollTop = 0; Data.draw(true); pane();
+  }
+  function layout() {
+    // 上の帯：‹🏠 → 名前 → 遊び方 → 台データ → マイデータ → 設定
+    const bar = document.querySelector('.kbar'), how = bar.querySelector('[data-open="mHow"]'), set = bar.querySelector('[data-open="mSet"]:not(#tJump)'), dt = $('bData');
+    bar.querySelector('b').innerHTML = 'ファントム・<br>バレット'; how.textContent = '📖'; how.setAttribute('aria-label', '遊び方'); set.textContent = '⚙️'; set.setAttribute('aria-label', '設定');
+    dt.textContent = '📊 台データ'; dt.classList.add('hot'); dt.insertAdjacentHTML('afterend', '<button class="tOff hot" id="bMy">💰 マイデータ</button>'); dt.onclick = () => openData('unit'); $('bMy').onclick = () => openData('my');
+    $('mHow').querySelector('h3').firstChild.data = '📖 遊び方'; $('mSet').querySelector('h3').firstChild.data = '⚙️ 設定';
+    // 台の画面：番号 → 残りと回転率 → 4つの数字 → 差玉グラフ → 大当たり履歴
+    const sd = $('statDash'), old = sd.querySelector('.mini');
+    document.body.insertAdjacentHTML('beforeend', '<div class="modal" id="mData"><div><h3><span id="dataT"></span><button class="mx" aria-label="閉じる">✕</button></h3></div></div>');
+    const box = $('mData').firstChild; box.append($('dTabs'), $('dPane'), $('hPane')); box.querySelector('.mx').onclick = shut;
+    sd.insertAdjacentHTML('beforebegin', `<div id="unitLbl">${NO}番台　KingAndoサウザンド</div>`);
+    sd.insertAdjacentHTML('afterbegin', '<div class="sg"><div class="sc"><i>現在 / 総回転</i><b id="sCur"></b></div><div class="sc"><i>収支</i><b id="sBal"></b></div><div class="sc"><i>総投資</i><b id="sInv" class="neg"></b></div><div class="sc"><i>持ち玉</i><b id="sBalls"></b></div></div>'
+      + '<div class="sCard"><div class="sh"><span>📈 差玉グラフ　<span id="gTop"></span></span><span id="sTop"></span></div><canvas id="graph"></canvas><div class="sf"><span>今日のこの台（日付が変わると0から）</span><span id="sPeak"></span></div></div>'
+      + '<div class="sCard"><div class="sh"><span>📜 大当たり履歴</span></div><div id="sHist"></div></div>');
+    $('sCur').append($('dCur'), $('dTot')); old.style.display = 'none';      // 初当たり・LT・差玉は、台データの窓で見る
+  }
   function pane() {
     const el = $('hPane'); if (mine === 'rank') { el.innerHTML = `<div class="ka-wrap ka-th-${MID}"></div>`; KA.renderRanking(el.firstChild, { machine: MID }); } else if (mine === 'hall') { el.innerHTML = '<div></div>'; KA.mountHallPane(el.firstChild); } else if (mine === 'my') my(el);
   }
@@ -188,10 +220,14 @@ const Hall = (() => {
   }
   function mountUI() {
     const st = document.createElement('style'), hide = (el) => { if (el) el.style.display = 'none'; };
-    st.textContent = '#dTabs{flex-wrap:wrap!important}#dTabs button{flex:1 1 22%}#hPane{font-size:13px}#hPane>p{color:var(--mute);margin:6px 0}#hPane[hidden]{display:none}.hIn{display:flex;gap:6px}.hIn input{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0006;color:var(--ink);font-size:16px}'; document.head.appendChild(st);
+    st.textContent = '#dock :is(#handle,#aHit,#aRush){font-size:min(17px,4.3vw);white-space:nowrap}#dTabs button{flex:1 1 auto!important;font-size:11px!important;white-space:nowrap}#dTabs[data-g=my] button:not([data-g=my]),#dTabs[data-g=unit] [data-g=my]{display:none}#mData section{background:none;padding:0}#mData>div{padding-bottom:20px}\
+.kbar>div{padding:calc(6px + env(safe-area-inset-top)) 6px 6px}.kbar button{height:32px;min-height:32px;padding:0 7px;font-size:11px;line-height:1;font-weight:900;white-space:nowrap}.kbar #bHome{font-size:13px}.kbar b{font-size:10.5px;font-weight:900;line-height:1.2;margin-left:2px;text-overflow:clip}.kbar .hot{color:#fff;border-color:#ffc58a;background:linear-gradient(180deg,#f07f1d,#a83a0c)}@media (max-width:385px){.kbar>div{gap:3px}}@media (max-width:350px){.kbar b{font-size:0}}\
+#unitLbl{text-align:center;font-size:11px;color:var(--mute);margin:4px 0 0}.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.35;min-height:44px}.sc i{font-style:normal;font-size:11px;color:var(--mute);font-weight:700;white-space:nowrap}.sc b{font-size:16px;font-weight:900;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sc small{display:block;font-size:10.5px;color:#e0c48a;font-weight:700}#sBalls{color:#d4f54a}\
+.sCard{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.sh,.sf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800}.sf{font-size:10.5px;color:var(--mute);font-weight:700}.sCard #graph{height:112px;margin:6px 0 4px;border-radius:10px;background:#0007;border:1px solid var(--line)}\
+#sHist{margin-top:6px;display:flex;flex-direction:column;gap:4px}#sHist .hr{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;font-size:12px;padding:5px 8px;border-radius:8px;background:#0004}#sHist span:last-child{text-align:right}#sHist b{font-size:11px;padding:1px 8px;border-radius:99px;background:#444}#sHist .lt b{background:#c2410c}#sHist .empty{font-size:12px;color:var(--mute);text-align:center;padding:8px}#hPane{font-size:13px}#hPane>p{color:var(--mute);margin:6px 0}#hPane[hidden]{display:none}.hIn{display:flex;gap:6px}.hIn input{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0006;color:var(--ink);font-size:16px}'; document.head.appendChild(st);
     $('dPane').insertAdjacentHTML('afterend', '<section id="hPane" hidden></section>');
     $('dTabs').addEventListener('click', (e) => { const h = e.target.dataset.ht; if (h) { mine = h; tabs(); pane(); } else if (e.target.dataset.dt) { mine = ''; tabs(); } });
-    $('bHome').onclick = () => KA.leave(); $('bHome').parentNode.querySelector('b').textContent = `${NO}番 ファントム・バレット`;
+    $('bHome').onclick = () => KA.leave(); layout();
     // 設定の画面：台の設定は選べない・見えない。テストはパスワードのあと
     const seg = document.querySelector('[data-setting="1"]').parentNode; hide(seg); hide($('ans').parentNode); hide($('setInfo')); hide($('setInfo').nextElementSibling);
     seg.previousElementSibling.textContent = '台の設定（実機の設定1〜6。3は無し）'; $('distT').nextElementSibling.textContent = '401〜406番台は、毎朝この割合で台ごとに設定が決まります。全員同じ設定で、中身は次の日に「日別」で分かります。回転率はどの台も1,000円18回転です。';
