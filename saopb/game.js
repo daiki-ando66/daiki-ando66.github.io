@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.18）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.19）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.18';
+const APP_VERSION = 'p0.19';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -82,7 +82,7 @@ const buzz = (p) => { try { if (!LySound.muted && navigator.vibrate) navigator.v
 // 枠とボタンの状態：sb＝先バレ、hot＝リーチの決着、rb＝虹・当たり、rush＝予選、finals、zone＝上乗せ特化
 //   up＝ボタンをせり上げて震わせる（先バレ・高期待度）。見えている演出だけで決め、当たり外れは見ない
 //   色違いの枠（FRAMES）があればその絵に切り替え、無ければ frame_main の色を CSS で変える
-const FRAMES = { sb: ['frame_blue'], hot: ['frame_red'], rb: ['frame_rb0', 'frame_rb1', 'frame_rb2'], finals: ['frame_gold'], zone: ['frame_purple'] };
+const FRAMES = { sb: ['frame_blue'], hot: ['frame_red'], rb: ['frame_rb0', 'frame_rb1', 'frame_rb2'], rush: ['frame_gold'], finals: ['frame_gold'], zone: ['frame_purple'] };
 let auraNow = '';
 function aura(a = '', up = a === 'sb') {
   auraNow = a; $('lcd').dataset.aura = $('cab').dataset.aura = a; const p = $('push').classList; p.toggle('hot', ['sb', 'hot', 'rb'].includes(a)); if (up && !p.contains('up')) buzz([40, 30, 40, 30, 40, 30, 40]); p.toggle('up', up);
@@ -169,7 +169,7 @@ function told(kind, i) { const k = kind + '.' + i; G.hints[k] = (G.hints[k] || 0
 function note(t, c) { const e = $('note'); e.textContent = t; e.style.borderColor = c && c !== 'rb' ? c : '#fff'; e.classList.add('on'); clearTimeout(note.t); note.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function six(c) { const e = $('six'); e.style.background = paint(c); e.classList.add('on'); clearTimeout(six.t); six.t = setTimeout(() => e.classList.remove('on'), 2600); }
 function openUra() { ura = () => { ura = null; const i = M.hint('ura', rnd); told('ura', i); six(HINT.ura.list[i][2]); S('chance'); }; }   // 1回の間に1度だけ
-function trophy() { const i = forceHint && forceHint.trophy != null ? forceHint.trophy : M.hint('trophy', rnd); if (!i) return; const [n, , c] = HINT.trophy.list[i]; told('trophy', i); const d = fx(`<b>${n}トロフィー</b>`, 'trophy'); d.firstChild.style.background = paint(c); if (n === 'ゼブラ') d.firstChild.style.background = FX.ok('hint_zebra') ? `url(${FX.img('hint_zebra')}) center/100% 100%` : 'repeating-linear-gradient(115deg,#fff 0 12px,#999 12px 20px)'; S('chance'); }
+function trophy() { const i = forceHint && forceHint.trophy != null ? forceHint.trophy : M.hint('trophy', rnd); if (!i) return; const [n, , c] = HINT.trophy.list[i]; told('trophy', i); if (FX.ok(TROPHY[i])) { fx(`<img src="${FX.img(TROPHY[i])}" alt="${n}トロフィー">`, 'trophy pic'); return S('chance'); } const d = fx(`<b>${n}トロフィー</b>`, 'trophy'); d.firstChild.style.background = paint(c); if (n === 'ゼブラ') d.firstChild.style.background = FX.ok('hint_zebra') ? `url(${FX.img('hint_zebra')}) center/100% 100%` : 'repeating-linear-gradient(115deg,#fff 0 12px,#999 12px 20px)'; S('chance'); }
 function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return; told('first', i); return HINT.first.list[i][0]; }
 function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => setReel(i, d)); }
 async function present(s) {
@@ -236,6 +236,7 @@ async function bonus(s) {
 }
 
 // ---- LT（右打ち） ----
+const ALL_RES = PARTS[4].map(g => g[0]);                                   // リザルトの絵。並びは HINT.result と同じ
 async function rush(mode, total, at, kind, who) {
   phase = 'RUSH'; G.lts++; let chain = 1, add = 0;                       // add＝今の上乗せ特化で乗せた合計
   const isZone = () => !SP.MODES[mode].hit;
@@ -266,15 +267,15 @@ async function rush(mode, total, at, kind, who) {
     if (!b.hit) break;
     chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(FX.dur(big ? 'b_big' : 'b_small', big ? 900 : 500));
     await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; addAll += b.pay; }
-    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`); if (c.children.length > 14) c.firstChild.remove(); }
+    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`); if (c.children.length > 14) c.firstChild.remove(); }
     clearFx(); hud(0);
     if (zone && b.next === 'FINALS') await banner(`上乗せ終了 合計 +${fmt(add)}`);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
     if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } FX.burst('fx_beam_wipe', speed()); if (mode === 'END') GS.play('end'); if (mode === 'END') await cutin('bg_sp2', 1500); stage(STAGE[mode]); hud(0); if (isZone()) FX.burst('fx_lines_purple', speed()); else if (mode === 'FINALS') FX.burst('fx_lines_warm', speed()); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入'); }
   }
   LT.off(); phase = 'RESULT'; aura(); flash('dark'); draw();
-  const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
-  fx(`<div class="bn">BONUS × ${numHTML(chain)}</div><small>TOTAL</small><span>${numHTML(total)}</span><em>${Object.keys(pays).sort((a, b) => b - a).map(k => `${k}個×${pays[k]}`).join('　')}</em>${addAll ? `<em>上乗せ合計 +${fmt(addAll)}</em>` : ''}<em>${fmt(at)}回転 ${KIND[kind]}</em>`, 'result');
+  const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); await FX.need([ALL_RES[rs]]); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
+  fx(`<div class="bn"><div><small>BONUS × ${numHTML(chain)}</small><small>TOTAL</small></div><span>${numHTML(total)}</span></div><em>${Object.keys(pays).sort((a, b) => b - a).map(k => `${k}個×${pays[k]}`).join('　')}</em><em>${addAll ? `上乗せ合計 +${fmt(addAll)}　` : ''}${fmt(at)}回転 ${KIND[kind]}</em>`, 'result');
   G.hist.unshift({ at, kind, total, chain, who }); G.best = Math.max(G.best, total); G.chain = Math.max(G.chain, chain); G.phantom = M.drawPhantom(rnd, true); openLT = null; save(); draw();
   rushAuto = false; await new Promise(res => { $('next').hidden = false; $('next').onclick = () => { $('next').hidden = true; res(); }; });
   clearFx(); $('lcd').classList.remove('rush'); stage('st_normal');

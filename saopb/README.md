@@ -1,4 +1,4 @@
-# saopb のシミュレーター試作（p0.18、2026-12-30）
+# saopb のシミュレーター試作（p0.19、2026-12-30）
 
 抽選・当たり・LT・リザルトまで動く。絵は番号つきの仮の枠。
 サイトの `saopb/` に試作として置いてある（ホールの右上の設定 → テストモード →「開発中の台」から開ける。一覧は `index.html` の `DEV`）。左上の「‹ 🏠」でホールへ戻る（消さない）。ホール・財布・ランキングにはまだつないでいない（つなぐのは最後）。記録はこのブラウザの中だけに残る（`saopb:save`）。テスト中は書かない。
@@ -24,7 +24,7 @@
 |---|---|---|
 | `frame_main` | 液晶の枠。液晶の形に引き伸ばす。色は状態ごとに filter で変える | 1170×1521・透過 |
 | `bg_normal`・`bg_bob_y`・`bg_bob_f`・`bg_result` | 通常時・BoB予選・BoB FINALS・リザルトの背景 | 1170×1521 |
-| `frame_blue`・`frame_red`・`frame_gold`・`frame_purple` | 色違いの枠。先バレ・リーチの決着・BoB FINALS・上乗せ特化で `frame_main` に重ねる | `frame_main` と同じ |
+| `frame_blue`・`frame_red`・`frame_gold`・`frame_purple` | 色違いの枠。先バレ・リーチの決着・BoB FINALS・上乗せ特化で `frame_main` に重ねる。`frame_gold` は、BoB予選でもオレンジに寄せて使う | `frame_main` と同じ |
 | `frame_rb0`〜`frame_rb2` | 虹の枠。3枚そろったら、虹の先バレ・当たりで順に光らせる | 同上 |
 | `tx_reload`・`tx_start`・`tx_last` | LT の発射前の文字（無い間は文字で出す） | 900×260・透過 |
 | `lamp_rb`・`hint_rb`・`hint_zebra` | 虹のランプ・虹の示唆・ゼブラ柄の下地（無い間は今の色） | 1170×27／600×160／600×160 |
@@ -41,6 +41,9 @@
 | `yk_hecate_p`・`yk_hecate_m` | 同：紫の光・白黒シルエットの色違い（赤い光は `yk_hecate` に filter） | `yk_hecate` と同じ大きさ・同じ位置・透過 |
 | `lg_judge` | 同：3D金ロゴ「BULLET JUDGE」 | 1080×620・透過 |
 | `lg_judge_f` | 同：着地の直後だけ見せる、光ったロゴ（無ければ filter） | `lg_judge` と同じ大きさ・同じ位置・透過 |
+| `res_01_sk1`・`res_02_sk2`・`res_03_sinon`・`res_04_shino`・`res_05_rest`・`res_06_asuna`・`res_07_festival` | リザルト（設定示唆）：シノン＆キリト①・②・シノン・詩乃・休息・明日奈・夏祭り。無い時は `bg_result` | 1170×1521。文字とボタンは下の4割に重なる（配置済み） |
+| `trophy_bronze`・`trophy_silver`・`trophy_gold`・`trophy_zebra`・`trophy_rainbow` | トロフィー（設定示唆）。左上に出す（リザルト②だけ右上） | 512×512・透過（配置済み） |
+| `coin_white`・`coin_blue`・`coin_green`・`coin_purple`・`coin_red`・`coin_black`・`coin_gold` | LT中のコイン（設定示唆）。500個ごとに並ぶ | 360×360・透過（配置済み） |
 | `hold_sinon` | 通常時の右の端（今の回転）。シノン保留（`h_sinon`）の時は強く光る | 664×900・透過（配置済み） |
 | `hold_run`・`hold_photon`・`hold_kirito`・`hold_glock`・`hold_behe`・`hold_ghost`・`hold_hecate` | 変化した保留：疾走・フォトンソード・キリト・グロック銃弾・ベヒモス・幻影・ヘカートⅡ銃弾（無い間は色の玉と短い名前） | 664×900・透過 |
 | `hold_base` | 待機の保留の丸い台座（無い間は CSS のシアンの丸） | 240×240・透過 |
@@ -92,6 +95,11 @@
 | `yk_beat_p`・`yk_beat_d`・`yk_beat_r` | 役物：紫の光・消灯の反動・赤い光 | ふつう |
 | `yk_boom`・`yk_wipe` | 役物：爆散・ビームで次の場面へ | ふつう |
 | `yk_logo` | 役物：ロゴの叩きつけ | 着地に予約 |
+
+## p0.19 で直した所（枠の色の順番と、設定示唆の絵）
+- 枠の色は 通常 ＜ 予選（控えめなオレンジ）＜ FINALS（枠全体が金色に光る）の順に目立つ
+- リザルト7種・トロフィー5種・コイン7色の絵をつないだ。絵が無い物は、今までの文字と色で出す。どれが出るかの割合は同じ
+- リザルトの文字は、人物の顔に重ならないよう下にまとめた
 
 ## p0.18 で直した所（通常時とLT中の画面を分ける）
 - 通常時：3枠と弾の台（`ui_tray`）と宝石の保留をやめ、メーターのすぐ上に丸い台座4つと今の回転の保留を並べる。当たりのあとは、次に回すまで台座だけ
