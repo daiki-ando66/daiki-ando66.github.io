@@ -1,5 +1,5 @@
 // =========================================================================
-// show.js（p0.25）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
+// show.js（p0.26）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
 //   ・見せ方だけ。抽選（spec.js）で決まった結果を受け取って見せる。結果が出る前の動き・長さは、当たりでも外れでも同じにする
 //   ・当たり＝押した（引き切った）瞬間に、光・虹・音・揺れ・役物を全部同時に出す。間に何もはさまない
 //   ・外れ＝押した瞬間に画面が割れ、色が抜け、破片になって落ちる
@@ -21,6 +21,7 @@ const Show = (() => {
   const LEAP = 900, SLAM = 2100;
   const glow = () => { $('rb').innerHTML = FX.ok('fx_pfla') ? `<img src="${FX.img('fx_pfla')}" alt="">` : ''; $('lcd').classList.add('dopa'); aura('rb', false); };      // 虹の背景
   const sinon = () => { if (FX.ok('yk_sinon_gun')) fx(Art.SINON(), 'leap'); };      // 左下から真ん中へ飛び出すシノン
+  const aim = () => { if (FX.ok('yk_sinon_gun')) fx(Art.SINON(), 'full aimW'); };                  // 左上から銃を構えて出るシノン。銃口の先（Yaku.target）にスコープが落ちる
   async function win(reels = true) {
     const l = $('lcd').classList; Scope.fire(true); clearFx(); clearInterval(rollT); l.remove('small', 'hot', 'mono'); glow(); l.add('lead'); lamp('l_rb'); flash(); S('hit', true); GS.play('impact'); buzz([400, 60, 120, 40, 120, 40, 700]);
     FX.shake($('cab'), 16, 560); FX.burst('tx_go', speed()); FX.burst('fx_boom_green', speed()); FX.burst('fx_shards_green', speed());
@@ -89,5 +90,5 @@ const Show = (() => {
     for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
     n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
   }
-  return { result, resultHTML, rumble, glow, sinon, win, winEnd, miss, hole, film, big, up, fall };
+  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall };
 })();

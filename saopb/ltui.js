@@ -1,5 +1,5 @@
 // =========================================================================
-// ltui.js（p0.25）: BoB予選・BoB FINALS の間だけ出す4つの部品と、連チャン数
+// ltui.js（p0.26）: BoB予選・BoB FINALS の間だけ出す4つの部品と、連チャン数
 //   右上＝残り弾のラック（ui_bullet_rack）、右下＝3発ユニット（ui_bullet_3pack）と OPEN ユニット（ui_open_unit）、中央下＝小図柄（ui_lt_reels）
 //   ・見せ方だけ。小図柄の目は、決まった結果に合わせて vrnd（抽選と別の乱数）で選ぶ
 //   ・絵が欠けていれば on() が false を返し、game.js が前の表示（弾数パネルと弾3本）を出す
@@ -44,12 +44,13 @@ const LT = (() => {
   }
   // OPEN ユニット：Reload と発射で1回まわって光る
   function unit(kind) { if (!live()) return; const e = $('ltUnit').firstChild; e.className = ''; void e.offsetWidth; e.className = kind; }
-  // 期待度%（ユニットの下）。使い方は game.js の gauge と同じ
+  const call = (on) => { if (built) $('ltUnit').classList.toggle('call', on); };                  // 連打できる間、OPEN を光らせる
+  // その回転の命中率%（ユニットの下）。使い方は game.js の gauge と同じ
   function pct() {
-    if (!live() || !FX.ok('nc_0') || !FX.ok('nc_pct')) return null; const my = ++token, set = (v) => { if (my === token) $('uPct').innerHTML = numHTML(Math.round(v) + '%', 'nc'); }; set(0);
+    if (!live() || !FX.ok('nc_0') || !FX.ok('nc_pct')) return null; const my = ++token, set = (v) => { if (my === token) { $('uPct').innerHTML = numHTML(Math.round(v) + '%', 'nc'); $('uPct').className = v >= 100 ? 'v3' : v >= 70 ? 'v2' : v >= 40 ? 'v1' : ''; } };
     return { set, run(v, ms) { let i = 0; const iv = setInterval(() => { if (my !== token || ++i > 10) return clearInterval(iv); set(v * i / 10); }, ms * .8 / 10 / speed()); } };
   }
-  function clear() { token++; if (built) { $('uPct').innerHTML = ''; } }
+  function clear() { token++; if (built) { $('uPct').innerHTML = ''; call(false); } }
   function off() { clear(); clearInterval(timer); $('lcd').classList.remove('ltui'); $('kill').hidden = true; }
-  return { on, off, kill, roll, stop, unit, pct, clear, NEED };
+  return { on, off, kill, roll, stop, unit, call, pct, clear, NEED };
 })();

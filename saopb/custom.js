@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.25）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
+// custom.js（p0.26）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
 //   ・選ぶカスタムは p0.25 でやめた。良かった物だけを残し、いつもの流れに組み込んである
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、抽選の並びは変わらない
@@ -12,7 +12,8 @@ const vrnd = () => { let t = vseed += 0x6d2b79f5; t = Math.imul(t ^ t >>> 15, t 
 const HOT = .7;                                                                     // 激アツの線。信頼度がこれ以上の物だけ、ボタンを震わせる（白レバブル）
 const RATE = {
   pf: .2, vb: .15, vbLT: .1,                                                        // P-フラ（LT濃厚・特化昇格）、赤レバブル（当たり濃厚）が出る割合。外れでは出さない
-  hecate: { hit: .8, miss: .358, get: .3 }                                          // ロックオンする割合。「50%」がちょうど50%になるように決めた。get＝BONUS GET（当たり濃厚）
+  hecate: { hit: .8, miss: .358, get: .3 },                                          // ロックオンする割合。「50%」がちょうど50%になるように決めた。get＝BONUS GET（当たり濃厚）
+  promo: .6                                                                         // LT の1500個のうち、300個の図柄で止まってからスコープが落ちて昇格する割合
 };
 const judgeP = () => { const s = SaoSpec.SETTINGS[1], ok = s.lt * (1 - SP.BOB_DIRECT); return ok / (ok + 1 - s.big - s.mid - s.lt); };      // BoB JUDGE の成功率。設定の差（0.1%）で設定が分からないよう、いつも設定1の値を出す
 
@@ -43,24 +44,27 @@ async function hecate(s) {
   clearFx(); aura('sb');
 }
 
-// ---- BoB JUDGE ----
-//   弾を込める（連打。スコープの中で弾が回る。5秒たつと残りを自動で込める）→ 役物（yaku.js）→ シノン 対 デス・ガン の場面で「決めろ！」→ レバー。引き切った瞬間に結果（game.js の bonus）
+// ---- BoB JUDGE（ラッシュに入れるかの勝負） ----
+//   当たりと見分けるため、始まりは役物とロゴ（題名）にし、上に「ラッシュジャッジ」の札をずっと出す。虹と金の光は、成功した時だけ
+//   役物（yaku.js。ロゴで締める）→ 弾を込める（連打。スコープの中で弾が回る。5秒たつと残りを自動で込める）→ そのままデス・ガンを狙って「決めろ！」→ レバー。引き切った瞬間に結果（game.js の bonus）
+//   弾ゲージは、その回転の命中率（rate.js）。win＝決まっている結果。ゲージの値を選ぶためだけに使う
 const LOAD = 5000;                                                                  // 秒読みの長さ
 function clock(ms) {                                                                // 赤い秒読み。数字の絵（nr_*）を使う
   const d = fx('', 'clk'), set = (v) => { const t = String(Math.floor(v / 10)).padStart(4, '0'); d.innerHTML = numHTML(t.slice(0, 2)) + '<i>:</i>' + numHTML(t.slice(2)); }; let on = false, t0 = 0; set(ms);
   const step = () => { if (!on || !d.isConnected) return; set(Math.max(0, ms - (performance.now() - t0) * speed())); requestAnimationFrame(step); };
   return { go() { on = true; t0 = performance.now(); step(); }, stop() { on = false; } };
 }
-async function judgeShow() {
-  await FX.need([...Art.uses('j_load'), ...Art.uses('j_vs'), ...Scope.NEED]); scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7);
-  const g = gauge(true), tm = clock(LOAD); if (g) { const set = g.set; g.el.classList.add('low'); g.set = (v) => { set(v); Scope.kick(); }; }
-  Scope.on([50, 56]); await wait(300); tm.go(); await waitMash(g, judgeP(), LOAD - 600); tm.stop(); Scope.lock(); flash('soft'); await wait(700); Scope.off(); await wait(260); clearFx(); fx('', 'full blk');
-  await bulletJudge();
-  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); Scope.on([34, 20]); await Scope.roam(1000, [44, 22]); Scope.lock(); await tx('fin'); await waitPush(true);
+async function judgeShow(win) {
+  const p = judgeP(), v = Rate.pick(p, win, vrnd), l = $('lcd').classList; await FX.need([...Art.uses('j_load'), ...Art.uses('j_vs'), ...Scope.NEED]);
+  l.add('judge'); clearFx(); fx('', 'full blk'); flash('dark'); await bulletJudge();
+  scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
+  const g = gauge(true), tm = clock(LOAD); if (g) { const set = g.set; g.el.classList.add('low'); g.set = (x) => { set(x); Scope.kick(); }; }
+  await wait(300); tm.go(); await waitMash(g, v, LOAD - 600); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
+  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= HOT) Show.rumble(v >= 1 ? 'r' : 'w', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
 }
 
 // テストモードの単体確認
 const CUTEST = (() => { const lock = (hit, get) => demo(async () => { const o = RATE.hecate; RATE.hecate = { hit: 1, miss: 1, get }; try { await hecate({ hit, hold: 'h_hecate', yokoku: [] }); } finally { RATE.hecate = o; } }); return [
   ['ヘカートII：50%', () => lock(false, 0)], ['ヘカートII：BONUS GET', () => lock(true, 1)], ['P-フラ', () => demo(pflash)],
-  ...[['BoB JUDGE 成功', true], ['BoB JUDGE 失敗', false]].map(([n, w]) => [n + '（当たりの場面から）', () => demo(async () => { phase = 'BONUS'; draw(); await judgeShow(); if (w) await Show.win(false); else await Show.miss(2, clearFx); scene(w ? 'b_win' : 'b_lose'); Show.winEnd(); await wait(1500); })])
+  ...[['BoB JUDGE 成功', true], ['BoB JUDGE 失敗', false]].map(([n, w]) => [n + '（当たりの場面から）', () => demo(async () => { phase = 'BONUS'; draw(); await judgeShow(w); if (w) await Show.win(false); else await Show.miss(2, clearFx); scene(w ? 'b_win' : 'b_lose'); Show.winEnd(); await wait(1500); })])
 ]; })();

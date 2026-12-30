@@ -3,7 +3,7 @@
   "private": true,
   "description": "saopb の確認用。サイトの表示には使わない",
   "scripts": {
-    "check": "node 作りを確かめる.js && node 抽選を比べる.js",
+    "check": "node 作りを確かめる.js && node 命中率を確かめる.js 400000 && node 抽選を比べる.js",
     "shots": "node 画面を撮る.js",
     "bump": "node 版を上げる.js"
   },
