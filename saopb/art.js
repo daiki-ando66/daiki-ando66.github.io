@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.17）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.18）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -40,9 +40,9 @@ const ART = [
   { id: 'b_lose', name: 'JUDGE 失敗', size: 'cut', use: '通常時へ' },
   { id: 'b_big', name: 'BIG BONUS', size: 'logo', use: 'LT中の1500個' },
   { id: 'b_small', name: 'LT中の300個', size: 'logo', use: 'LT中の300個' },
-  { id: 's_aim', name: '弾丸を撃つ構え', size: 'cut', use: 'LT中の1発' },
-  { id: 's_hit', name: '命中', size: 'cut', use: 'LT中の当たり' },
-  { id: 's_miss', name: '外れ', size: 'cut', use: 'LT中のハズレ' },
+  { id: 's_aim', see: 2, name: '弾丸を撃つ構え', size: 'cut', use: 'LT中の1発' },
+  { id: 's_hit', see: 1, name: '命中', size: 'cut', use: 'LT中の当たり' },
+  { id: 's_miss', see: 1, name: '外れ', size: 'cut', use: 'LT中のハズレ' },
   { id: 's_revive', name: '復活（シノンの顔アップ）', size: 'cut', use: '3発目のあとの復活' },
   { id: 'e_result', bg: 'bg_result', name: 'リザルト：シノン＆キリト①', size: 'cut', use: 'LTの終わり（設定示唆）' },
   { id: 'p_frame', name: '筐体の枠と役物', size: 'part', use: '画面のまわり' },
@@ -58,8 +58,9 @@ const ART = [
 ];
 const Art = (() => {
   const by = {}; ART.forEach((a, i) => { a.no = i + 1; by[a.id] = a; });
+  // see がある場面（LT の1発ごと）は、背景の絵が見えるように枠を敷かない。2＝名前も出さない
   // bg がある場面は、専用の絵が届くまでSP背景の上に番号と名前だけを重ねる
-  const html = (id) => { const a = by[id]; if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
+  const html = (id) => { const a = by[id]; if (a.see && FX.ok('bg_bob_y')) return `<div class="ph on">${a.see === 2 ? '' : `<b>${a.name}</b>`}</div>`; if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
   return { by, html, missing: () => ART.filter(a => !a.file) };
 })();
 
@@ -71,12 +72,12 @@ const seq = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i)
 //   まだ無い絵も書いてある。置いたら自動で有効になり、無い間は何も描かない（README の表）
 const one = (t) => t.split(' ').map(n => [n]);
 const PARTS = [
-  [seq('sym_', 1, 8), ...one('ui_tray hold_white ui_meter_empty ui_meter_bar bg_normal frame_main btn_base btn_active btn_lever')],
-  [...one('hold_blue hold_green hold_purple hold_red hold_rb lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex cu_glock cu_white cu_red cu_rb cu_lock cu_50 cu_get fx_pfla ui_mash_btn'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
+  [seq('sym_', 1, 8), ...one('hold_sinon hold_base ui_meter_empty ui_meter_bar bg_normal frame_main btn_base btn_active btn_lever')],
+  [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex cu_glock cu_white cu_red cu_rb cu_lock cu_50 cu_get fx_pfla ui_mash_btn'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_
   [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon yk_sinon_p yk_sinon_m yk_sinon_r yk_hecate yk_hecate_p yk_hecate_m lg_judge lg_judge_f fx_flare_purple ui_clock'), ...one('fx_boom_green fx_shards_green'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
-  [...one('ui_cnt_panel ui_rem_base ui_stage_tag ui_gren ui_scope fx_smoke'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra')]
+  [...one('ui_lt_reels ui_bullet_rack ui_bullet_3pack ui_open_unit ui_cnt_panel ui_rem_base ui_stage_tag ui_gren ui_scope fx_smoke'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra')]
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };

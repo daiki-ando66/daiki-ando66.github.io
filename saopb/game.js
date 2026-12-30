@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.17）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.18）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.17';
+const APP_VERSION = 'p0.18';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -57,7 +57,7 @@ function waitMash(g, p, giveUp = 0) {
 const odds = (p) => (Math.floor(10 / p + 1e-6) / 10).toFixed(1);                 // 1/1.95 は、公表値と同じ 1/1.9 と書く
 async function reload(p, last) {
   const w = (n, t) => FX.ok(n) ? `<img src="${FX.img(n)}" alt="${t}">` : `<b>${t}</b>`, rate = rushAuto ? .5 : 1;
-  const d = fx(`<div class="w">${last ? w('tx_last', 'LAST') : w('tx_reload', 'Reload')}</div><div class="p">${[...'1/' + odds(p)].map(c => /\d/.test(c) ? numHTML(c, 'nc') : `<i>${c}</i>`).join('')}</div>`, 'reload' + (last ? ' last' : '')); SX('reload', 'tick'); await wait(480 * rate);
+  const d = fx(`<div class="w">${last ? w('tx_last', 'LAST') : w('tx_reload', 'Reload')}</div><div class="p">${[...'1/' + odds(p)].map(c => /\d/.test(c) ? numHTML(c, 'nc') : `<i>${c}</i>`).join('')}</div>`, 'reload' + (last ? ' last' : '')); LT.unit('spin'); SX('reload', 'tick'); await wait(480 * rate);
   d.classList.add('st'); d.firstChild.innerHTML = w('tx_start', 'START'); S('crack'); await wait(260 * rate); d.remove();
 }
 function waitShot(left) {                                             // left＝残りの弾。発射を待つ間、残り○回の案内を出す
@@ -112,7 +112,16 @@ async function tx(key) {
   d.className = `fx tx ${key} all`; d.innerHTML = im(T.all); flash(); if (key !== 'fin') FX.shake($('lcd')); await wait(T.ms); d.remove(); $('lcd').classList.remove('mono');
 }
 function lamp(id) { const l = $('lamp'), e = id && ALL[id]; l.className = e ? 'on' + (e.col === 'rb' ? ' rb' : '') : ''; l.style.backgroundImage = e && e.col === 'rb' && FX.ok('lamp_rb') ? `url(${FX.img('lamp_rb')})` : ''; l.style.setProperty('--c', e && e.col !== 'rb' ? e.col : '#fff'); }
-function hold(id) { $('hold').innerHTML = (FX.ok('ui_tray') ? `<img class="tray" src="${FX.img('ui_tray')}" alt="">` : '') + `<img src="${FX.img('hold_' + (id || ''), `img/hold_${id ? ALL[id].col : 'white'}.webp`)}" alt="${id ? ALL[id].name : '保留'}">`; }
+// 保留（通常時）：左から待機の4つ、右の端が今の回転（当該）。当該はいつもはシノン保留、変化した時はその保留の絵
+//   絵（hold_*）が無い変化は、色の玉に短い名前で出す。当たりのあとは、次に回すまで引っ込めて台座だけにする
+const HOLD = { h_run: '疾走', h_photon: 'フォトン', h_kirito: 'キリト', h_sinon: 'シノン', h_glock: 'グロック', h_behe: 'ベヒモス', h_ghost: '幻影', h_hecate: 'ヘカート' };
+const HCOL = { white: '#dfeaf2', blue: '#3f9bff', green: '#35d889', purple: '#b266ff', red: '#ff4438' };
+let holdOut = false;
+function hold(id) {
+  const n = 'hold_' + (id || 'h_sinon').slice(2), base = `<i class="ped">${FX.ok('hold_base') ? `<img src="${FX.img('hold_base')}" alt="">` : ''}</i>`, col = HCOL[id ? ALL[id].col : 'blue'];
+  const now = holdOut ? '' : FX.ok(n) ? `<img class="card" src="${FX.img(n)}" alt="${id ? ALL[id].name : '保留'}">` : id ? `<b class="orb">${HOLD[id]}</b>` : '';
+  $('hold').innerHTML = base.repeat(4) + `<span class="now${id ? ' chg' : ''}${id === 'h_sinon' ? ' strong' : ''}" style="--c:${col}">${base}${now}</span>`;
+}
 
 // ---- 玉とお金 ----
 function spend() {
@@ -164,7 +173,7 @@ function trophy() { const i = forceHint && forceHint.trophy != null ? forceHint.
 function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return; told('first', i); return HINT.first.list[i][0]; }
 function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => setReel(i, d)); }
 async function present(s) {
-  spinning = true; draw(); if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await FX.need(1); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); aura(); lamp(null); hold(null); draw();
+  spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await FX.need(1); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); aura(); lamp(null); if (s.hit) holdOut = true; hold(null); draw();
   if (s.hit) { stopAuto(); await bonus(s); }
   spinning = false; phase = 'NORMAL'; draw(); omiShow(); if (autoMode) runAuto();
 }
@@ -233,11 +242,12 @@ async function rush(mode, total, at, kind, who) {
   $('coins').innerHTML = ''; let coins = Math.floor(total / 500);
   const pays = { [total]: 1 }; let addAll = 0;                            // リザルトの戦績用。出た玉数ごとの回数と、上乗せの合計
   openLT.chain = 1; openLT.who = who; save();
-  // 右上＝予選の札（BoB予選だけ）、右＝弾数パネルと弾3本、中央下＝モード名・獲得・連・コイン
+  // 予選と FINALS は ltui.js の部品。絵が無い時と上乗せ特化は、右＝弾数パネルと弾3本、中央下＝モード名・獲得・連・コイン
+  //   予選の札は、背景の絵（bg_bob_y）に同じ文字があるので、その絵が無い時だけ出す
   const hud = (n) => {
-    const tag = mode === 'YOSEN' && FX.ok('ui_stage_tag'), num = numHTML(3 - n, 'nc');
-    $('rTag').innerHTML = tag ? `<img src="${FX.img('ui_stage_tag')}" alt="${NAME[mode]}">` : ''; $('rMode').textContent = tag ? '' : NAME[mode];
-    $('rLeft').innerHTML = isZone() ? '' : (FX.ok('ui_cnt_panel') ? FX.plate('ui_cnt_panel', num) : `<span class="bare">残り ${num}</span>`) + ammo(3 - n);
+    const lt = LT.on(!isZone(), n, SP.MODES[mode].hit), inBg = mode === 'YOSEN' && FX.ok('bg_bob_y'), tag = mode === 'YOSEN' && !inBg && FX.ok('ui_stage_tag'), num = numHTML(3 - n, 'nc');
+    $('rTag').innerHTML = tag ? `<img src="${FX.img('ui_stage_tag')}" alt="${NAME[mode]}">` : ''; $('rMode').textContent = tag || inBg ? '' : NAME[mode]; LT.kill(mode === 'YOSEN' ? chain : null);
+    $('rLeft').innerHTML = isZone() || lt ? '' : (FX.ok('ui_cnt_panel') ? FX.plate('ui_cnt_panel', num) : `<span class="bare">残り ${num}</span>`) + ammo(3 - n);
     $('rAdd').innerHTML = isZone() ? '上乗せ ' + numHTML('+' + add) : ''; $('rTotal').innerHTML = numHTML(total); $('rChain').textContent = chain + '連';
     aura(isZone() ? 'zone' : mode === 'FINALS' ? 'finals' : 'rush');
   };
@@ -262,7 +272,7 @@ async function rush(mode, total, at, kind, who) {
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
     if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } FX.burst('fx_beam_wipe', speed()); if (mode === 'END') GS.play('end'); if (mode === 'END') await cutin('bg_sp2', 1500); stage(STAGE[mode]); hud(0); if (isZone()) FX.burst('fx_lines_purple', speed()); else if (mode === 'FINALS') FX.burst('fx_lines_warm', speed()); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入'); }
   }
-  phase = 'RESULT'; aura(); flash('dark'); draw();
+  LT.off(); phase = 'RESULT'; aura(); flash('dark'); draw();
   const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
   fx(`<div class="bn">BONUS × ${numHTML(chain)}</div><small>TOTAL</small><span>${numHTML(total)}</span><em>${Object.keys(pays).sort((a, b) => b - a).map(k => `${k}個×${pays[k]}`).join('　')}</em>${addAll ? `<em>上乗せ合計 +${fmt(addAll)}</em>` : ''}<em>${fmt(at)}回転 ${KIND[kind]}</em>`, 'result');
   G.hist.unshift({ at, kind, total, chain, who }); G.best = Math.max(G.best, total); G.chain = Math.max(G.chain, chain); G.phantom = M.drawPhantom(rnd, true); openLT = null; save(); draw();
@@ -274,18 +284,18 @@ const ammo = (left) => FX.ok(BULLET) ? `<span class="ammo">${[0, 1, 2].map(i => 
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1100); d.remove(); }
 const REVIVE = 0.2;                       // 3発目の当たりを、外れたと見せてから復活で見せる割合（見せ方だけ）
 async function playShot(b, mode, k) {
-  $('lcd').classList.add('aori'); await shotBody(b, mode, k); $('lcd').classList.remove('aori');      // 煽りの間は右の弾数パネルを隠し、弾10発ゲージを出す
+  $('lcd').classList.add('aori'); await shotBody(b, mode, k); LT.clear(); $('lcd').classList.remove('aori');      // 煽りの間は右の弾数パネルを隠し、弾10発ゲージを出す
 }
 async function shotBody(b, mode, k) {
   // 期待度は抽選の値そのもの：LT＝その弾が当たる確率、上乗せ特化＝1500個になる確率。結果（b）は見ない
   const D = SP.MODES[mode], zone = !D.hit, p = zone ? D.tbl.reduce((a, [w, pay]) => a + (pay === 1500 ? w : 0), 0) : D.hit[k], ms = FX.dur('s_aim', 700);
-  scene('s_aim'); const g = gauge(zone); if (pfLT(b, mode)) await pflash(); if (g && !zone) g.run(p * 100, ms); S('pushWait'); if (!zone) aimCustom(b, ms); await wait(ms);
+  scene('s_aim'); if (!zone) LT.roll(); const g = (!zone && LT.pct()) || gauge(zone); if (pfLT(b, mode)) await pflash(); if (g && !zone) g.run(p * 100, ms); S('pushWait'); if (!zone) aimCustom(b, ms); await wait(ms);
   if (zone) await waitMash(g, p); else if (b.hit ? rnd() < .5 : rnd() < .25) await waitPush();
   if (!zone && k === 2) await tx('go');                          // 最後の弾だけ。当たり外れに関わらず出す
-  S('shot'); flash(); FX.burst(zone ? 'fx_flare_purple' : 'fx_flare_red', speed()); if (zone || k === 2) FX.shake($('lcd')); await wait(150);
-  if (!b.hit) { scene('s_miss'); S('pushNg'); await wait(FX.dur('s_miss', 700)); clearFx(); return; }
-  if (!zone && k === 2 && rnd() < REVIVE) { scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); openUra(); await wait(FX.dur('s_revive', 1200)); ura = null; }
-  scene('s_hit'); flash(); winFx(); FX.burst('fx_flare_green', speed()); S('pushOk'); await wait(FX.dur('s_hit', 700)); clearFx();
+  S('shot'); LT.unit('fire'); flash(); FX.burst(zone ? 'fx_flare_purple' : 'fx_flare_red', speed()); if (zone || k === 2) FX.shake($('lcd')); await wait(150);
+  if (!b.hit) { LT.stop(null); scene('s_miss'); S('pushNg'); await wait(FX.dur('s_miss', 700)); clearFx(); return; }
+  if (!zone && k === 2 && rnd() < REVIVE) { LT.stop(null); scene('s_miss'); S('puchun'); await wait(1500); scene('s_revive'); flash(); openUra(); await wait(FX.dur('s_revive', 1200)); ura = null; }
+  if (!zone) LT.stop(b); scene('s_hit'); flash(); winFx(); FX.burst('fx_flare_green', speed()); S('pushOk'); await wait(FX.dur('s_hit', 700)); clearFx();
 }
 
 // ---- オート ----
