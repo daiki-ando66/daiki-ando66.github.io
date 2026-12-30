@@ -89,6 +89,7 @@ button{font-family:inherit;cursor:pointer}
 .adv div{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:13px;font-weight:900}
 .adv i{font-style:normal;background:#c8102e;border-radius:6px;padding:4px 10px;font-size:12px}
 .open.ad .ex{background:#0c0003 url(assets/ad_ghoul_v.webp) center/cover;animation:adin 3.4s ease-out forwards}
+.open.ad.wide .ex{background:#050203 url(assets/ad_saopb.webp) center/contain no-repeat}
 @keyframes adin{0%{transform:scale(1.18);filter:brightness(2.4)}14%{filter:brightness(1)}100%{transform:scale(1)}}
 .ih .new{margin-left:auto;white-space:nowrap;font-style:normal;background:#c8102e;color:#fff;border-radius:4px;font-size:11px;font-weight:900;padding:2px 6px}
 /* hall1.1：みんなの履歴 */
@@ -168,8 +169,8 @@ function look() { document.documentElement.classList.toggle('hall', !!KA.trying 
 look();
 KA.initHall();
 // ---- hall1.5：新台の宣伝。until を過ぎると自動で消え、島も元の並び（番号順）に戻る ----
-//   ファントム・バレットが開いたら、そちらが新台になる（img が無い間は、宣伝の絵と開店演出は出さず、「新台」の札と並び順だけ）
-const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', led: '登場！' } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
+//   ファントム・バレットが開いたら、そちらが新台になる（img を消すと、宣伝の絵と開店演出は出さず、「新台」の札と並び順だけ）。w：横長の絵。切らずに全部見せる
+const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'assets/ad_saopb.webp', led: '登場！', w: 1 } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
 // ---- 開店演出（その日最初だけ） ----
@@ -178,7 +179,7 @@ const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NE
   let ad = false; try { ad = isNew() && !!NEW.img && localStorage.getItem('dayan:ad') !== NEW.mid; if (ad) localStorage.setItem('dayan:ad', NEW.mid); } catch (e) {}     // 新台の告知は1台につき1回だけ
   if (seen === k && !ad) return;
   try { localStorage.setItem('dayan:open', k); } catch (e) {}
-  const el = document.createElement('div'); el.className = 'open' + (ad ? ' ad' : '');
+  const el = document.createElement('div'); el.className = 'open' + (ad ? ' ad' + (NEW.w ? ' wide' : '') : '');
   el.innerHTML = `<div class="ex"></div>${ad ? '' : '<div class="txt">本日も開店です</div>'}<button class="skip">スキップ</button>`;
   document.body.appendChild(el);
   const end = () => { if (!el.parentNode) return; el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 400); };
@@ -231,7 +232,7 @@ function home() {
   const pick = (x, tag, line) => x ? `<button class="pick" data-no="${x.no}"><img src="${x.m.img.slice(1)}" alt=""><div><span class="tag">${tag}</span><b>${x.no}番</b>${line(x)}</div></button>` : '';
   const pk = [pick(p.tBest, '今日いちばん出てる', x => `当たり ${x.t.h}回・RUSH ${x.t.r}回`), pick(p.yBest, '昨日よく出た', x => `昨日 RUSH ${x.y.r}回・当たり ${x.y.h}回`), pick(p.eRand, '今日まだ誰も', () => '総回転 0')].join('');
   const nw = isNew(), nm9 = nw && KA.machine(NEW.mid), list = nw ? [nm9, ...KA.MACHINES.filter(m => m !== nm9)] : KA.MACHINES;     // 新台の間は、その島をいちばん上に
-  const adv = nw && NEW.img ? `<button class="adv" id="adv"><img src="${NEW.img}" alt="${esc(nm9.title)} グール実装！"><div><span>${nm9.units[0]}〜${nm9.units[nm9.units.length - 1]}番台</span><i>空いている台へ</i></div></button>` : '';
+  const adv = nw && NEW.img ? `<button class="adv" id="adv"><img src="${NEW.img}" alt="${esc(nm9.title)} ${NEW.led}"${NEW.w ? ' style="aspect-ratio:16/9"' : ''}><div><span>${nm9.units[0]}〜${nm9.units[nm9.units.length - 1]}番台</span><i>空いている台へ</i></div></button>` : '';
   const islands = list.map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b>${m === nm9 ? '<i class="new">新台</i>' : '<small>→ 横にスクロール</small>'}</div><div class="row">${m.units.map(no => {
     const t = U[no] || { h: 0, r: 0, s: 0 }, hot = p.tBest && p.tBest.no === no ? '今日◎' : p.yBest && p.yBest.no === no ? '昨日◎' : '';
     return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
