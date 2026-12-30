@@ -911,7 +911,7 @@ function afterBonus() {
 // =========================================================================
 // HYPER喰種RUSH：5回転のST。当たりは 3000個＋喰MAXループ
 // =========================================================================
-const RS = { left: 0, chains: 0, total: 0, loops: 0 };
+const RS = { left: 0, chains: 0, total: 0, loops: 0, best: 0 };      // best：1回の当たりの最大（5万発勝負の一撃王の内訳）
 // RUSH の途中で閉じても記録を残す：ここまでの獲得を控えておき（毎秒の保存に入る）、次に開いた時に履歴・ランキングへ入れる
 //   閉じる瞬間の知らせが来ない端末でも残るように、閉じる時ではなく開いた時に入れる
 function keepRush(disp, chains, loops) { if (!testMode && !SOLO) R.data.openRush = { total: disp, chains, loops, kind: HIST_UP ? 'up' : 'rush', spin: hitSpin, at: Date.now(), no: KA.unit }; }
@@ -1012,7 +1012,7 @@ async function rushIntro(bg, fake) {
 }
 async function rush(startDisp, chains) {
   rushBg = 'bg_road';
-  phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0 }); keepRush(startDisp, chains, 0); Fx.boost();
+  phase = 'RUSH'; rushAuto = false; holds = []; Object.assign(RS, { left: SPEC.ST, chains, total: startDisp, loops: 0, best: 0 }); keepRush(startDisp, chains, 0); Fx.boost();
   setBusy(); drawHolds(); lcdMode('rush'); bigFx(true); hideReels(true); Yaku.tint('red');
   lcdStatus(''); await rushIntro(rushBg); bigFx(false); hideReels(false);
   clean(false);
@@ -1028,7 +1028,7 @@ async function rush(startDisp, chains) {
       const p = GSpec.drawRushPay(rnd);
       if (testLoops != null) { p.loops = testLoops; p.shuku = false; p.disp = SPEC.PAY.RUSH3000 + p.loops * SPEC.PAY.UP3000; testLoops = null; }
       await rushBonus(p);
-      RS.chains++; RS.total += p.disp; RS.loops += p.loops; keepRush(RS.total, RS.chains, RS.loops); RS.left = SPEC.ST; randomMiss();   // 揃った図柄を残さない
+      RS.chains++; RS.total += p.disp; RS.loops += p.loops; RS.best = Math.max(RS.best, p.disp); keepRush(RS.total, RS.chains, RS.loops); RS.left = SPEC.ST; randomMiss();   // 揃った図柄を残さない
     }
   }
   await rushEnd();
@@ -1306,7 +1306,7 @@ async function rushEnd() {
   G.maxChain = Math.max(G.maxChain || 0, chains); addHist(HIST_UP ? 'up' : 'rush', total, chains); HIST_UP = false;
   G.maxOne = Math.max(G.maxOne, total); R.max('maxTotal', total);
   if (!testMode) delete R.data.openRush;             // ふつうに終わったので、途中の控えは消す
-  if (typeof Hall !== 'undefined') Hall.rushDone(total, chains, RS.loops);
+  if (typeof Hall !== 'undefined') Hall.rushDone(total, chains, RS.loops, RS.best);
   bigFx(true); hideReels(true); clean(true);
   await cut(1); Fx.bg('c_result'); S('result');                                                  // リザルト（白い絵に回数と獲得を重ねる）
   Fx.add(`<div class="rb1">× ${chains}</div><div class="rb2">${total}</div>`, 'res2');
