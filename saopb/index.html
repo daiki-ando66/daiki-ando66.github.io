@@ -95,6 +95,15 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 [data-aura=finals] #rBox{background:#2b1a00c0;outline:2px solid #ffc94a}[data-aura=finals] :is(#rMode,#rChain){color:#ffd86b}[data-aura=finals] #rSide .plate>img{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.1)}
 /* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
 .fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
+/* カスタム（custom.js）。絵が無い間は文字だけ */
+.fx.say{position:absolute;left:0;right:0;top:26cqh;text-align:center;pointer-events:none;animation:cut .14s ease-out;white-space:nowrap}.say img{height:26cqh;max-width:94cqw;object-fit:contain}.say b{font-size:min(16cqw,14cqh);line-height:1.2;font-style:italic;text-shadow:0 0 8px #000,0 0 4px #000}.say.red b{color:#ff4a3d}.say.gold b{color:#ffd257}.say.blue b{color:#5cc8ff}.say.g b{color:#c9e23c}.say.rb b{color:#ff8bf0}
+#push.vibe .bi{animation:bz .06s linear infinite;filter:brightness(1.5)}#push.vibe:not(.up,.lever){opacity:1;transform:translateY(-14px) scale(1.25)}
+.fx.clock,.fx.scope,.fx.gren{position:absolute;pointer-events:none;display:grid;place-items:center}:is(.clock,.scope,.gren)>*{grid-area:1/1}:is(.clock,.scope,.gren) .base{width:100%;height:100%;object-fit:contain}
+.fx.clock{left:4cqw;right:4cqw;top:26cqh;height:34cqh}.clock span{display:flex;align-items:center;background:#000c;padding:1cqh 2cqw}.clock:has(.base) span{background:none}.clock span img{height:min(24cqw,17cqh)}.clock i{font-style:normal;font-weight:700;font-size:min(20cqw,15cqh);line-height:1;color:#ff3b3b}.clock.off span{filter:brightness(.35)}.clock.win span{animation:win .35s 3}
+.fx.scope{left:15cqw;width:70cqw;top:20cqh;height:min(70cqw,48cqh)}.scope span{text-align:center;text-shadow:0 0 6px #000,0 0 3px #000}.scope small{display:block;font-size:min(4.6cqw,20px);font-weight:700}.scope b{font-size:min(17cqw,13cqh);line-height:1.1}.scope b img{height:min(17cqw,12cqh)}.scope.gold b{color:#ffd257}
+.fx.gren{left:3cqw;top:14cqh;width:min(38cqw,26cqh);aspect-ratio:1}.gren span img{height:min(20cqw,14cqh)}.gren span b{font-size:min(9.5cqw,7cqh);color:#ffe14a;text-shadow:0 0 6px #000,0 0 3px #000}.gren.out{opacity:.25}.gren.go{animation:st .16s ease-out}
+.fx.smoke{position:absolute;inset:0;pointer-events:none;opacity:.55}.fx.smoke.plain{background:#aeb8c2;opacity:.28}
+#rCus{display:none;position:absolute;left:2cqw;top:2cqh;min-height:34px;padding:4px 8px;font-size:12px;background:#000a;border-color:#fff8}[data-phase=RUSH] .rush #rCus{display:block}#rTag{max-width:calc(96cqw - 128px)}
 /* BULLET JUDGE の役物（yaku.js）。大きさと置き場所だけ。動きは yaku.js の draw */
 #yaku{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#yaku.on{display:block}.ykBg{position:absolute;inset:-6%}.ykFx{position:absolute;inset:0;mix-blend-mode:screen}.ykI,.ykS{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;opacity:0;will-change:transform,opacity}.ykS{background:center/cover}
 .ykP{position:absolute;opacity:0;will-change:transform,opacity}.ykP>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}.yk-eyeG,.yk-eyeR{left:0;width:100%;top:calc(50cqh - 22.2cqw)}.yk-sinon{width:min(94cqw,70cqh);left:calc(50cqw - min(94cqw,70cqh)/2);bottom:0}.yk-gun{width:112cqw;left:-6cqw;top:50cqh}.yk-logo{width:92cqw;left:4cqw;top:calc(48cqh - 26.4cqw)}
@@ -114,6 +123,7 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
     <div id="hold"></div><div id="cntBox"><b id="cnt">0</b> 回転</div>
     <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div><div id="omiPop"><img src="img/ui_meter_base.webp" alt="ホロおみくじ"><b id="omiRes"></b></div>
     <div id="rTag"></div><div id="rSide"><div id="rLeft"></div></div>
+    <button id="rCus" aria-label="右打ちカスタムを切り替える"></button>
     <div id="rBox"><div id="rHead"><span id="rMode"></span><span id="rAdd"></span></div><div id="rTotal"></div><div id="rSub"><span id="rChain"></span><span id="coins"></span></div></div>
     <div id="ovl"></div><div id="yaku"></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
@@ -134,6 +144,7 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 <div class="modal" id="mArt"><div><h3>必要な絵<button class="mx" data-close aria-label="閉じる">✕</button></h3><p>仮の枠の番号と同じです。届いた絵から順に入れ替えます。</p><table id="artT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mSet"><div><h3>設定<button class="mx" data-close aria-label="閉じる">✕</button></h3>
   <h4>ボタン</h4><div class="seg"><button data-auto="0">自分で押す</button><button data-auto="3000">3秒で自動</button><button data-auto="1000">1秒で自動</button></div>
+  <div id="cuBox"></div>
   <h4>音</h4><input type="range" id="vol" min="0" max="1" step="0.05" aria-label="音量"><button id="mute"></button>
   <h4>台の設定（実機の設定1〜6。3は無し）</h4><div class="seg"><button data-setting="1">1</button><button data-setting="2">2</button><button data-setting="4">4</button><button data-setting="5">5</button><button data-setting="6">6</button></div><div class="seg" style="margin-top:6px"><button data-setting="x">おまかせ（設定を隠す）</button><button id="ans" hidden>答えを見る</button></div><p id="setInfo"></p><p>選ぶと設定変更になり、PHANTOMモードから始まります。</p>
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
@@ -142,6 +153,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.16"></script><script src="art.js?v=p0.16"></script><script src="studio.js?v=p0.16"></script><script src="sound.js?v=p0.16"></script><script src="fx.js?v=p0.16"></script><script src="gsound.js?v=p0.16"></script><script src="yaku.js?v=p0.16"></script><script src="game.js?v=p0.16"></script>
+<script src="spec.js?v=p0.17"></script><script src="art.js?v=p0.17"></script><script src="studio.js?v=p0.17"></script><script src="sound.js?v=p0.17"></script><script src="fx.js?v=p0.17"></script><script src="gsound.js?v=p0.17"></script><script src="yaku.js?v=p0.17"></script><script src="custom.js?v=p0.17"></script><script src="game.js?v=p0.17"></script>
 </body>
 </html>

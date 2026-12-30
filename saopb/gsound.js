@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（p0.16）: 録音した音（snd/*.mp3）。置いた物だけ使い、無い音は sound.js の合成音で鳴らす
+// gsound.js（p0.17）: 録音した音（snd/*.mp3）。置いた物だけ使い、無い音は sound.js の合成音で鳴らす
 //   ・頭の無音を飛ばして出だしをそろえる ／ 端末の出力の遅れを引いて予約する（着地とぴったり合わせる）
 //   ・先バレは単独で聞かせる（ほかの音を止め、鳴っている間も下げる）
 //   ・最強告知（GG・ジ・エンド・P-フラ）は専用の道で出し、ほかの音を下げる。先バレでも止めない
@@ -11,6 +11,7 @@ const GS = (() => {
   const FILES = {
     saki_hold: [1.2, 0, 'saki'], saki_lamp: [1.2, 0, 'saki'], gg: [1.2, 0, 'top'], end: [1.2, 0, 'top'], pfla: [1.2, 0, 'top'],
     yokoku: [.5, 0], reach: [.5, 0], heart: [.4, 0], push_wait: [.4, 0], push_ok: [.7, 0], push_ng: [.5, 0], lever_on: [.7, 0], lever_pull: [.8, 0], hit: [1, 0], judge: [.7, 0], bonus: [.8, 0], coin: [.3, 0], omikuji: [.6, 0],
+    glock_white: [.7, 0], glock_red: [.9, 0], glock_rb: [1, 0], lock_on: [.8, 0], hec_50: [.7, 0], bonus_get: [1.2, 0, 'top'], check6: [1.2, 0, 'top'], vibe: [.7, 0], gren: [.7, 0], scope: [.5, 0],
     lt_start: [.9, 0], reload: [.5, 0], start: [.6, 0], shot: [.7, 0], revive: [.8, 0], win_300: [.7, 0], win_1500: [1, 0], up: [.9, 0], result: [.8, 0],
     yk_eye: [.6, 0], yk_shu: [.6, 0], yk_ban: [.9, 0], yk_beat_p: [.6, 0], yk_beat_d: [.6, 0], yk_beat_r: [.6, 0], yk_boom: [.9, 0], yk_logo: [1, 0], yk_wipe: [.6, 0]
   };
@@ -51,6 +52,8 @@ const GS = (() => {
     a.connect(kind ? topBus : bus); const t = at - mark - lag(); n.start(now() + Math.max(0, t), s.head + (at > 0 || mark ? Math.max(0, -t) : 0));      // 間に合わない分は、音の頭を飛ばして山を合わせる
     if (kind) duck(DUCK[kind], kind === 'saki' ? Math.min(1.2, s.len) : s.len); return true;
   }
+  // 無音の合図：鳴っている音を止め、sec 秒だけ何も鳴らさない（最強告知は止めない）
+  function quiet(sec) { if (ctx) { hush(); duck(0, sec); } else { try { LySound.duck(0, sec); } catch (e) {} } }
   const se = (fn) => !!MAP[fn] && play(MAP[fn]);
   // 役物：動き出した時に呼ぶ。fall ミリ秒後の着地に k の山を合わせ、落ちる間は yk_shu を着地で終わるように重ねる
   function fall(k, ms) { if (!has(k)) return false; const f = ms / 1000; if (has('yk_shu')) { const r = Math.min(f, buf.yk_shu.len); if (r > .05) playTail('yk_shu', f - r, r); } return play(k, f); }
@@ -58,5 +61,5 @@ const GS = (() => {
   const unlock = () => { if (init() && ctx.state === 'suspended') ctx.resume(); };
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock); document.addEventListener('visibilitychange', () => { if (document.hidden && ctx) hush(true); });
   if (typeof fetch === 'function') { if (document.readyState === 'complete') fetchAll(); else addEventListener('load', fetchAll, { once: true }); }
-  return { se, play, fall, hush, has, unlock, FILES, MAP };
+  return { se, play, fall, hush, quiet, has, unlock, FILES, MAP };
 })();
