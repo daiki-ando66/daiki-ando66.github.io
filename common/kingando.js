@@ -572,7 +572,7 @@
     let grid = '';
     for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const y = Y(v).toFixed(1); grid += `<line x1="${PL}" x2="${W2 - PR}" y1="${y}" y2="${y}" stroke="${Math.abs(v) < 1e-6 ? '#999' : '#ddd'}" ${Math.abs(v) < 1e-6 ? '' : 'stroke-dasharray="2 4"'}/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${(Math.round(v) || 0).toLocaleString()}</text>`; }
     const last = pts[pts.length - 1][1];
-    return `<div class="ka-ug"><div class="h"><span>今日の差玉グラフ（全員の合計）</span><b style="color:${last < 0 ? '#1d6fd1' : '#c8102e'}">${last > 0 ? '+' : last < 0 ? '−' : '±'}${Math.abs(last).toLocaleString()}発</b></div>
+    return `<div class="ka-ug"><div class="h"><span>今日の差玉グラフ（全員の合計）</span><b class="${last < 0 ? 'm' : ''}" style="color:${last < 0 ? '#1d6fd1' : '#c8102e'}">${last > 0 ? '+' : last < 0 ? '−' : '±'}${Math.abs(last).toLocaleString()}発</b></div>
 <svg viewBox="0 0 ${W2} ${H}">${grid}<polyline fill="none" stroke="${color || '#c8102e'}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')}"/><text x="${PL}" y="${H - 4}">${mmLab(t0)}</text><text x="${W2 - PR}" y="${H - 4}" text-anchor="end">${mmLab(pts[pts.length - 1][0])}</text></svg></div>`;
   };
   const unitCache = {};
@@ -658,10 +658,11 @@
 .ka-tbl{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
 .ka-tbl td{padding:7px 4px;border-top:1px solid #eee}.ka-tbl td.r{text-align:right;font-family:ui-monospace,monospace;font-weight:900}
 .ka-note{font-size:11px;color:#8a5a5a;margin-top:8px;line-height:1.6}
-.ka-tag{display:inline-block;font-style:normal;font-size:10px;line-height:16px;font-weight:900;padding:0 6px;border-radius:4px;background:#5b2333;color:#fff;margin-left:6px;vertical-align:middle;white-space:nowrap}.ka-tag.k{background:#ffb81c;color:#3a1a00}
+.ka-tag{display:inline-flex;align-items:center;gap:4px;font-style:normal;font-size:11px;line-height:18px;font-weight:800;font-family:"Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;letter-spacing:.06em;padding:1px 8px;border:1px solid #f0c97d;border-radius:2px;background:#2b2f3a;color:#e6eaf2;margin-left:6px;vertical-align:middle;white-space:nowrap}.ka-tag.k{background:linear-gradient(#cf1838,#7c081c);color:#ffe9c0;box-shadow:inset 0 0 0 2px #7c081c,inset 0 0 0 3px #f0c97d66}
+.ka-tag.k:before{content:"";width:12px;height:9px;flex:none;background:currentColor;clip-path:polygon(0 18%,25% 52%,50% 0,75% 52%,100% 18%,90% 100%,10% 100%)}
 .ka-tl{margin:2px 0}.ka-tl .ka-tag{margin:0 4px 0 0}.ka-nt{display:flex!important;align-items:center}.ka-nt q{quotes:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}.ka-nt .ka-tag{flex:none}.ka-luck{border:1px solid var(--t-line,#ffffff2a);border-radius:10px;padding:8px 10px;margin-bottom:6px;font-size:14px;font-weight:900}.ka-luck small{display:block;font-weight:400;font-size:11px;opacity:.8;margin-top:2px}
 .ka-aw{margin:10px 0}.ka-aw>.p{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #8883}.ka-aw .w{flex:1;min-width:0}.ka-aw b{overflow-wrap:anywhere}.ka-aw .w b{display:block;font-size:15px}.ka-aw>.p1 .w b{font-size:19px}.ka-aw i{font-style:normal;font-size:11px;font-weight:400}.ka-aw small{font-size:12px;opacity:.8}.ka-aw strong{font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}.ka-aw>.p1 strong{font-size:19px}
-.ka-aw h5{font-size:13px;margin:14px 0 4px}.ka-aw h5 .ka-tag{margin:0 6px 0 0;font-size:12px;line-height:20px}.ka-aw>.t>div small{display:block}.ka-aw>.t{display:grid;grid-template-columns:62px 1fr auto 8px;align-items:center;gap:8px;padding:5px 0;font-size:14px}.ka-aw>.t .ka-tag{margin:0;text-align:center;line-height:20px;padding:0 2px;font-size:11px}
+.ka-aw h5{font-size:13px;margin:14px 0 4px}.ka-aw h5{display:flex;align-items:center}.ka-aw h5 .ka-tag{margin:0 8px 0 0;font-size:14px;line-height:24px;padding:1px 12px}.ka-aw>.t>div small{display:block}.ka-aw>.t{display:grid;grid-template-columns:62px 1fr auto 8px;align-items:center;gap:8px;padding:5px 0;font-size:14px}.ka-aw>.t .ka-tag{margin:0;justify-content:center;line-height:20px;padding:0 2px;font-size:11px}
 .ka-rd{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0}.ka-rd span{border:1px solid var(--t-line,#ffffff40);border-radius:6px;padding:4px 8px;font-size:13px;font-weight:900;color:var(--t-ink,#fff)}
 .ka-aw [data-awk]{cursor:pointer}.ka-aw u{width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-2px,-2px);opacity:.5;flex:none}.ka-aw .op u{transform:rotate(225deg) translate(-2px,-2px)}.ka-awd{padding:4px 0 10px}
 .ka-ov .ka-aw{--t-card:#fff;--t-line:#dcc9c9;--t-ink:#2a0a0a;--t-mute:#6a4a4a;--t-gold:#b45309}.ka-ov .ka-dg{background:#faf5f5}
@@ -819,7 +820,7 @@
   // ka2.10：週の表彰。月曜から日曜までの5万発勝負を足して、順位と称号を決める
   //   ・サーバーには何も書かない。誰の端末でも、日別の記録から同じ答えになる（同じ点なら id の順）
   //   ・終わって1日たった週は、この端末に覚えておいて読み直さない（dayan:aw2）
-  //   ・称号は 収支王（週の合計）と 一撃王（勝負の中のRUSH1回の出玉）。次の1週間、レースの名前に付く
+  //   ・称号は 週間キング（週の合計）と 一撃キング（勝負の中のRUSH1回の出玉）。次の1週間、レースの名前に付く
   const awMem = {}, race5 = (r) => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0;
   function awardOf(keys, days, mo) {
     const ds = keys.map((d, i) => ({ d, rows: days[i].filter(race5) })), all = mergeDays(ds.map(x => x.rows), 'spins'); if (!all.length) return null;
@@ -853,7 +854,7 @@
   KA.awardsMonth = (back) => awardFor(monthKeys(back).filter(capOn), true);
   async function awTags() {              // 先月・先週の称号（id → 称号の配列。月の方を先に）
     const [m, w] = await Promise.all([KA.awardsMonth(1), KA.awards(1)]), o = {}, put = (id, t) => (o[id] = o[id] || []).push(t);
-    [[m, '月間'], [w, '']].forEach(([a, h]) => { if (!a) return; put(a.top[0].id, h + '収支王'); if (a.hit[0]) put(a.hit[0].id, h + '一撃王'); }); return o;
+    [[m, '月間'], [w, '']].forEach(([a, h]) => { if (!a) return; put(a.top[0].id, (h || '週間') + 'キング'); if (a.hit[0]) put(a.hit[0].id, h + '一撃キング'); }); return o;
   }
   const awTag = (t) => t ? `<em class="ka-tag${t !== '爆負け' ? ' k' : ''}">${t}</em>` : '';
   const awRange = (a) => `${keyLab(a.from)}〜${keyLab(a.to)}`, awMe = (id) => id === KA.player.pid ? '<i>（あなた）</i>' : '';
@@ -870,8 +871,8 @@
   function awardHtml(a) {
     const row = (cls, k, x, a1, body) => `<div class="${cls}" role="button" tabindex="0" data-awk="${k}" data-id="${esc(x.id)}" data-d="${a1 || ''}">${body}</div><div class="ka-awd" hidden></div>`;
     const line = (i, k, x, sub, v, cls) => row(`p p${i + 1}`, k, x, k === 'top' ? '' : x.d, `<div class="ka-rank r${i + 1}">${i + 1}</div><div class="w"><b>${esc(x.name)}${awMe(x.id)}</b><small>${sub}</small></div><strong class="${cls}">${v}</strong><u></u>`), h = a.mo ? '月間' : '';
-    return `<div class="ka-aw" data-from="${a.from}" data-to="${a.to}"><h5>${awTag(h + '収支王')}${a.mo ? '月' : '週'}の合計収支</h5>${a.top.map((x, i) => line(i, 'top', x, `${x.d}日参加`, yen(x.v), x.v < 0 ? 'ka-neg' : x.v > 0 ? 'ka-pos' : '')).join('')}
-${a.hit.length ? `<h5>${awTag(h + '一撃王')}1回のRUSHの出玉</h5>${a.hit.map((x, i) => line(i, 'hit', x, [M(x.m) ? esc(M(x.m).short) : '', x.c ? x.c + '連' : '', keyLab(x.d)].filter(Boolean).join('・'), `${x.v.toLocaleString()}発`, '').replace('data-awk="hit"', `data-awk="hit" data-m="${esc(x.m)}" data-x="${(x.x || []).map(num).join(',')}"`)).join('')}` : ''}
+    return `<div class="ka-aw" data-from="${a.from}" data-to="${a.to}"><h5>${awTag((h || '週間') + 'キング')}${a.mo ? '月' : '週'}の合計収支</h5>${a.top.map((x, i) => line(i, 'top', x, `${x.d}日参加`, yen(x.v), x.v < 0 ? 'ka-neg' : x.v > 0 ? 'ka-pos' : '')).join('')}
+${a.hit.length ? `<h5>${awTag(h + '一撃キング')}1回のRUSHの出玉</h5>${a.hit.map((x, i) => line(i, 'hit', x, [M(x.m) ? esc(M(x.m).short) : '', x.c ? x.c + '連' : '', keyLab(x.d)].filter(Boolean).join('・'), `${x.v.toLocaleString()}発`, '').replace('data-awk="hit"', `data-awk="hit" data-m="${esc(x.m)}" data-x="${(x.x || []).map(num).join(',')}"`)).join('')}` : ''}
 ${a.rare.length ? `<h5>珍しい記録</h5>${a.rare.map(x => row('t', x.d ? 'day' : 'top', x, x.d, `${awTag(x.t)}<div class="w"><b>${esc(x.name)}${awMe(x.id)}</b><small>${esc(x.l)}</small></div><small>${x.d ? keyLab(x.d) + ' ' : ''}${esc(x.v)}</small><u></u>`)).join('')}` : ''}</div>`;
   }
   // 表彰の行を押した時：収支＝期間のグラフ、一撃＝RUSHの内訳とその日のグラフ、珍しい記録＝その日のグラフ
@@ -903,7 +904,7 @@ ${a.rare.length ? `<h5>珍しい記録</h5>${a.rare.map(x => row('t', x.d ? 'day
     });
   }
   // 表彰の画面（ホールで、週と月に1回ずつ自動で出す）。next：閉じたあと
-  KA.awardShow = (a, sample, next) => overlay(`<h3 style="font-size:21px">${sample ? '【見本】' : ''}${awName(a)}</h3><div style="font-size:13px;color:#6a4a4a">${awRange(a)} の5万発勝負・${a.n}人が参加<br>押すと、グラフやRUSHの内訳が見られます</div>${awardHtml(a)}<div class="ka-note">${a.mo ? '月間の称号は、今月' : '収支王と一撃王は、今週'}いっぱいレースの名前に付きます。</div><button class="ka-btn">閉じる</button>`, (ov, close) => { awBind(ov); ov.querySelector('.ka-btn').onclick = () => { close(); if (next) next(); }; });
+  KA.awardShow = (a, sample, next) => overlay(`<h3 style="font-size:21px">${sample ? '【見本】' : ''}${awName(a)}</h3><div style="font-size:13px;color:#6a4a4a">${awRange(a)} の5万発勝負・${a.n}人が参加<br>押すと、グラフやRUSHの内訳が見られます</div>${awardHtml(a)}<div class="ka-note">${a.mo ? '月間の称号は、今月' : '週間キングと一撃キングは、今週'}いっぱいレースの名前に付きます。</div><button class="ka-btn">閉じる</button>`, (ov, close) => { awBind(ov); ov.querySelector('.ka-btn').onclick = () => { close(); if (next) next(); }; });
   KA.awardPending = async function () {      // まだ見ていない発表（週、月の順）
     const S = lsGet('dayan:awSeen2', null) || {}, out = [];
     for (const [k, id, f] of [['w', weekKeys(1).filter(capOn)[0], KA.awards], ['m', monthKeys(1).filter(capOn)[0], KA.awardsMonth]]) {
@@ -1150,7 +1151,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const others = mid === 'all' ? [] : OTHERS(mid);
     if (RK.met === 'other' && !others.some(o => o[0] === RK.oth)) RK.oth = 'spins';
     const oth = RK.met === 'other' ? RK.oth : '';
-    let perBtn = [['d', '今日'], ['y', '昨日'], ['w', '今週'], ['pw', '先週'], ['m', '今月'], ['pm', '先月'], ['a', RK.met === 'rush' ? '歴代' : '通算']];
+    let perBtn = [['d', '今日'], ['y', '昨日'], ['w', '今週'], ['pw', '先週'], ['m', '今月'], ['pm', '先月'], ['a', RK.met === 'rush' ? '歴代' : '通算']].filter(x => capOn(jst().d) || !/^p?w$/.test(x[0]));     // 今週・先週は1月1日から
     if (RK.met === 'cap') perBtn = perBtn.slice(0, 6);
     if (oth === 'hama') perBtn = [['a', '歴代']];
     if (!perBtn.some(p => p[0] === RK.per)) RK.per = perBtn[0][0];
