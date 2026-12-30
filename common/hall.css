@@ -123,3 +123,5 @@ html.hall{background:#24040a}
 .hall .ru details{border-top:1px solid var(--line);padding:4px 0}.hall .ru summary{min-height:44px;display:flex;align-items:center;justify-content:center;color:var(--gold);font-size:14px;list-style:none;text-decoration:underline;text-underline-offset:4px}.hall .ru summary::-webkit-details-marker{display:none}
 .hall .ru ul{list-style:none;font-size:14px;color:var(--mute)}.hall .ru ul li{padding:7px 0;border-top:1px solid var(--line)}
 .hall .ru ul li:before{display:none}
+
+.hall .ka-tbl td.r{font-family:var(--n);font-variant-numeric:tabular-nums}
