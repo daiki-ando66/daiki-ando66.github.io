@@ -637,7 +637,8 @@
 .ka-tbl td{padding:7px 4px;border-top:1px solid #eee}.ka-tbl td.r{text-align:right;font-family:ui-monospace,monospace;font-weight:900}
 .ka-note{font-size:11px;color:#8a5a5a;margin-top:8px;line-height:1.6}
 .ka-ov{position:fixed;inset:0;z-index:2147483000;background:#000b;display:flex;align-items:center;justify-content:center;padding:16px}
-.ka-ov .box{width:100%;max-width:380px;background:#fff;color:#2a0a0a;border-radius:16px;padding:16px;font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
+.ka-ov .box>.ka-btn:last-child{position:sticky;bottom:0;box-shadow:0 16px 0 #fff}
+.ka-ov .box{max-height:100%;overflow-y:auto;overscroll-behavior:contain;width:100%;max-width:380px;background:#fff;color:#2a0a0a;border-radius:16px;padding:16px;font-family:"Hiragino Sans","Noto Sans CJK JP",sans-serif}
 .ka-ov h3{font-size:16px;margin:0 0 4px}
 .ka-btn{display:block;width:100%;margin-top:12px;background:#c8102e;color:#fff;border:0;border-radius:10px;font-weight:900;font-size:15px;padding:12px;font-family:inherit}
 .ka-btn.ka-alt{background:#eee;color:#333}

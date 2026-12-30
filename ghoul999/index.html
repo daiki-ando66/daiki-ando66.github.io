@@ -418,9 +418,9 @@
   .modal { position:fixed; inset:0; z-index:60; display:none; align-items:flex-end; justify-content:center; background:rgba(4,2,8,.72); padding:10px; }
   .modal.open { display:flex; }
   .sheet { width:min(500px,100%); max-height:88vh; overflow:auto; border-radius:20px; padding:14px 12px 16px; background:linear-gradient(180deg,#1d0f30,#0e0718); border:2px solid var(--line2); box-shadow:0 10px 40px rgba(0,0,0,.7); }
-  .sheetHead { display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; }
+  .sheetHead { position:sticky; top:-14px; z-index:20; display:flex; justify-content:space-between; align-items:center; margin:-14px -12px 10px; padding:9px 12px; background:#1d0f30; border-bottom:1px solid var(--line); }      /* スクロールしても ✕ がいつも見えるように、上に貼り付ける */
   .sheetHead h3 { margin:0; font-size:16px; font-weight:900; }
-  .x { border:none; background:#ffffff18; border-radius:50%; width:34px; height:34px; font-size:16px; }
+  .x { border:none; background:#ffffff18; border-radius:50%; width:42px; height:42px; font-size:18px; }
   .tabs { display:flex; gap:4px; margin:0 0 10px; }
   .tabs button { flex:1 1 auto; padding:9px 1px; border-radius:10px; border:1px solid var(--line); background:#140a1f; font-size:11px; font-weight:700; white-space:nowrap; }
   body:not(.hall) .tabs { display:none; }   /* 準備中は「直近」だけ */
@@ -644,7 +644,7 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="/common/kingando.js?v=21"></script>
+<script src="/common/kingando.js?v=23"></script>
 <script>if (window.KA && KA.machine && KA.machine('ghoul999')) KA.enter('ghoul999');   /* 準備中の間は何もしない（単体で動く・記録しない） */</script>
 <script src="spec.js?v=g3.12"></script>
 <script src="studio.js?v=g3.12"></script>
