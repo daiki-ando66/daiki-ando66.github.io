@@ -1,5 +1,5 @@
 // =========================================================================
-// yaku.js（p0.27）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.5秒
+// yaku.js（p0.28）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.5秒
 //   ・見せ方だけ。抽選・出玉・当たり外れには関わらない（結果は受け取らない）
 //   ・動かすのは画像の transform・opacity・filter・clip-path と screen 合成だけ。光や破片の形は描かない
 //   ・時刻 t から全部の見た目を決める（draw）。コマが落ちても、音や着地とずれない
@@ -43,7 +43,7 @@ const Yaku = (() => {
   // 始める前に、読めている絵で中身を作り直す
   function build() {
     // 後ろの景色：前半は廃墟、ロゴの時は炎。どちらも絵をゆっくり寄せる
-    el.sc.innerHTML = ''; [['town', 'bg_bob_y'], ['fire', 'fx_lines_warm']].forEach(([k, n]) => { el[k] = FX.ok(n) ? mk('img', 'ykB', el.sc) : null; if (el[k]) { el[k].src = FX.img(n); el[k].alt = ''; } });
+    el.sc.innerHTML = ''; [['town', 'bg_bob_y'], ['fire', FX.ok('fx_blast') ? 'fx_blast' : 'fx_lines_warm']].forEach(([k, n]) => { el[k] = FX.ok(n) ? mk('img', 'ykB', el.sc) : null; if (el[k]) { el[k].src = FX.img(n); el[k].alt = ''; } });
     const bw = box.clientWidth, bh = box.clientHeight, w = Math.min(bw * 1.08, bh), h = w * 760 / 1020, k0 = Math.min(bw * .29, bh * .26) / (PEEK[1] * w), g = [GRIP[0] * w, GRIP[1] * h], at = (left, top, k) => [left - g[0] * (1 - k), top - (bh - h) - g[1] * (1 - k), k]; el.sinon.style.width = w + 'px'; el.sinon.style.transformOrigin = `${GRIP[0] * 100}% ${GRIP[1] * 100}%`;
     // [横, 縦, 倍率]：p0＝のぞいている所（通常時の絵と顔が重なる）、p1＝真ん中、p2＝左上（スコープと並ぶ）
     pos = { w, h, bh, p0: at(-PEEK[0] * w * k0, bh - PEEK[2] * h * k0, k0), p1: at((bw - w) / 2, bh * .53 - h / 2, 1), p2: at(W.x * bw, W.y * bh, Math.min(W.w[0] * bw, W.w[1] * bh) / w) };
