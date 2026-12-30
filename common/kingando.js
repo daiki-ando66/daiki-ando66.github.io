@@ -90,14 +90,14 @@
   const pad = (n) => String(n).padStart(2, '0');
   const SAO_OPEN = '20270101';  // ファントム・バレットの開店日（この日の0時から。空にすると準備中のまま。お試し中は開いている）
   const LIST = [
-    { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
+    { id: 'rezero', title: 'Re:ゼロ 鬼がかり2', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
       units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, from: { day: '20270101', center: 14.2 }, min: 12.0, max: 24.0 } },
     { id: 'lycoreco', title: 'リコリス・リコイル', short: 'リコリコ', path: '/lycoreco/', color: '#3b82f6', img: '/assets/lycoreco.webp',
       units: [201, 202, 203, 204, 205, 206], rate: { center: 15.0, from: { day: '20270101', center: 14.7 }, min: 12.0, max: 24.0 } },
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
     { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
       units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, from: { day: '20270101', center: 27.0 }, min: 23.0, max: 45.0, scale: 1.9 } },
-    { id: 'saopb', title: 'ファントム・バレット', short: 'SAO', path: '/saopb/', color: '#16a34a', img: '/assets/saopb.webp', soon: !(TRY || (SAO_OPEN && jst().d >= SAO_OPEN)),
+    { id: 'saopb', title: 'SAO ファントムバレット', short: 'SAO', path: '/saopb/', color: '#16a34a', img: '/assets/saopb.webp', soon: !(TRY || (SAO_OPEN && jst().d >= SAO_OPEN)),
       units: [401, 402, 403, 404, 405, 406] },      // 回転率はどの台も同じ（rate なし）。台ごとの違いは設定（saopb/hall-link.js の setOf）
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
