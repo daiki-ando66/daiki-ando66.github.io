@@ -1,5 +1,5 @@
 // =========================================================================
-// data.js（p0.24）: データ欄（今日のデータ・設定推測・履歴・日別）
+// data.js（p0.25）: データ欄（今日のデータ・設定推測・履歴・日別）
 //   ・台の設定を当てる材料（おみくじ・コイン・トロフィー・リザルトなど）を、出た順に全部残して見せる
 //   ・設定推測は、示唆と当たり方から計算した「見込み」。割合は spec.js の hintW と SETTINGS をそのまま使う。抽選には関わらない
 //   ・日付か設定が変わったら「今日」を新しく始め、それまでの分は日別に残す（最大60日）
@@ -70,7 +70,7 @@ ${tile('最高出玉', fmt(t.best) + '個')}${tile('最大連チャン', t.chain
 ${['omi', 'coin', 'result', 'trophy', 'first', 'six33', 'ura', 'title', 'win'].map(row).join('')}
 <h2>出た順の記録<small>意味が「基本」の物は省く</small></h2><ol class="log">${LG.length ? LG.slice(0, 60).map(e => `<li><time>${hm(e.t)}</time><u>${pic(e)}</u><b>${HINT[e.k].name.replace(/（.*/, '')}：${HINT[e.k].list[e.i][0]}</b><span>${SaoSpec.MEAN[HINT[e.k].list[e.i][1]]}</span></li>`).join('') : '<li class="none">まだ示唆は出ていません</li>'}</ol>`;
   }
-  const histTab = () => `<ul id="hist">${G.hist.length ? G.hist.slice(0, 100).map(h => `<li><time>${h.t ? new Date(h.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) + '<br>' + hm(h.t) : ''}</time><span>${fmt(h.at)}<small>回転</small></span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}<small>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}</small></b><b class="n">${fmt(h.total)}<small>個</small></b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>'}</ul>`;
+  const histTab = () => `<ul id="hist">${G.hist.length ? G.hist.slice(0, 100).map(h => `<li><time>${h.t ? new Date(h.t).toLocaleDateString('ja-JP', { month: 'numeric', day: 'numeric' }) + '<br>' + hm(h.t) : ''}</time><span>${fmt(h.at)}<small>回転</small></span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}<small>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}${h.p && h.chain ? `　${Object.keys(h.p).sort((a, b) => b - a).map(k => `${k}個×${h.p[k]}`).join(' ')}` : ''}</small></b><b class="n">${fmt(h.total)}<small>個</small></b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>'}</ul>`;
   function daysTab() {
     const t = today_(), row = (x, now) => `<tr class="${now ? 'me' : ''}"><td>${now ? '今日' : String(x.d).slice(5).replace('-', '/')}</td><td>${x.set ? x.set : '？'}</td><td>${fmt(x.spins)}</td><td>${fmt(x.hits)}<small>${rate(x.hits, x.spins)}</small></td><td>${fmt(x.lts)}</td><td>${fmt(x.best)}</td><td class="${pn(x.yen)}">${sign(x.yen)}</td></tr>`;
     const P = G.past || [], sum = (k) => P.reduce((a, x) => a + x[k], t[k]);
