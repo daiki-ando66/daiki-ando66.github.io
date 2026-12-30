@@ -94,6 +94,8 @@
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
     { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
       units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, from: { day: '20270101', center: 27.0 }, min: 23.0, max: 45.0, scale: 1.9 } },
+    { id: 'saopb', title: 'ファントム・バレット', short: 'GGO', path: '/saopb/', color: '#16a34a', img: '/assets/saopb.webp', soon: true,
+      units: [401, 402, 403, 404, 405, 406] },
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
   KA.SOON = LIST.filter(m => m.soon);
