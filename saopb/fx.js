@@ -1,5 +1,5 @@
 // =========================================================================
-// fx.js（p0.16）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
+// fx.js（p0.17）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
 //   ・組（art.js の PARTS）の一部でも欠けていれば、その組は使わず今までの表示にする
 //   ・演出の絵（fx_*）は burst で動かす。動かすのは transform・opacity・filter だけで、形は描かない。絵が無ければ何もしない
 //   ・ブラウザの中には何も保存しない。抽選には関わらない
@@ -29,6 +29,7 @@ const FX = (() => {
     boom: [700, [{ opacity: 1, transform: 'scale(.4)', filter: 'brightness(1.8)' }, { opacity: 1, transform: 'scale(1.2)', filter: 'brightness(1.2)', offset: .35 }, { opacity: 0, transform: 'scale(1.6)', filter: 'brightness(1)' }]],
     shards: [1000, [{ opacity: 1, transform: 'scale(.5) rotate(0deg)' }, { opacity: 1, transform: 'scale(1.3) rotate(12deg)', offset: .45 }, { opacity: 0, transform: 'scale(2) rotate(26deg)' }]],
     beam: [520, [{ transform: 'translate(-110%,30%)' }, { transform: 'translate(110%,-30%)' }]],
+    pfla: [1100, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: .12 }, { opacity: .5, offset: .35 }, { opacity: 1, offset: .5 }, { opacity: 0, transform: 'scale(1.1)' }]],
     flare: [450, [{ opacity: 0, transform: 'scale(.3)', filter: 'brightness(2)' }, { opacity: 1, transform: 'scale(1.25)', filter: 'brightness(1.5)', offset: .3 }, { opacity: 0, transform: 'scale(1)', filter: 'brightness(1)' }]]
   };
   function burst(name, rate = 1) {
