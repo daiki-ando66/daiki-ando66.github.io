@@ -332,10 +332,9 @@ function draw() {
   $('hist').innerHTML = G.hist.length ? G.hist.slice(0, 30).map(h => `<li><span>${fmt(h.at)}回転</span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}</b><span>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}</span><b class="n">${fmt(h.total)}</b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>';
   drawCtl(!!shotDone); drawGraph();
 }
-const HANDLES = () => [$('handleL'), $('handleR')];                        // 左右どちらも同じ働き
 function drawCtl(shot) {
-  const r = phase === 'RUSH'; HANDLES().forEach(h => { h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップ・長押し</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot); });
-  $('aHit').hidden = r; $('aRush').hidden = !r; $('aHit').textContent = autoMode === 'HIT' ? '当りオートを止める' : '当りオート'; $('aRush').textContent = rushAuto ? 'LTオートを止める' : 'LTオート'; $('aRush').classList.toggle('on', rushAuto);
+  const r = phase === 'RUSH', h = $('handle'); h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップ・長押し</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot);
+  $('aHit').hidden = r; $('aRush').hidden = !r; $('aHit').innerHTML = '当りオート' + (autoMode === 'HIT' ? '<small>押すと停止</small>' : ''); $('aRush').innerHTML = 'LTオート' + (rushAuto ? '<small>押すと停止</small>' : ''); $('aRush').classList.toggle('on', rushAuto);
   $('aHit').classList.toggle('on', autoMode === 'HIT');
   $('aHit').disabled = phase !== 'NORMAL';
 }
@@ -427,14 +426,12 @@ function bindPull(el) {
 }
 
 function bind() {
-  let t = null;
+  const h = $('handle'); let t = null;
   const press = () => { S('unlock'); if (!isIdle()) return; oneSpin(); clearTimeout(t); t = setTimeout(() => startAuto('HOLD'), HOLD_DELAY); };   // 押した瞬間に1回転、押し続けると連続
   const up = () => { clearTimeout(t); if (autoMode === 'HOLD') stopAuto(); };
-  HANDLES().forEach(h => {
   h.onpointerdown = (e) => { e.preventDefault(); press(); }; h.onpointerup = up; h.onpointerleave = up; h.onpointercancel = up;
   h.onclick = (e) => { if (shotDone) shotDone(); else if (e.detail === 0) oneSpin(); };
   h.oncontextmenu = (e) => e.preventDefault();
-  });
   $('aHit').onclick = () => autoMode ? stopAuto() : startAuto('HIT');
   $('aRush').onclick = () => { rushAuto = !rushAuto; draw(); if (rushAuto) { if (shotDone) shotDone(); else if (pushDone) pushDone(); } };
   $('push').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (ura) ura(); }; $('lcd').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
