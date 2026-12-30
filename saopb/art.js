@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.20）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.21）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -75,7 +75,7 @@ const one = (t) => t.split(' ').map(n => [n]);
 // 設定示唆の絵。並びは spec.js の HINT.trophy・HINT.coin と同じ
 const TROPHY = ['', 'trophy_bronze', 'trophy_silver', 'trophy_gold', 'trophy_zebra', 'trophy_rainbow'], COIN = ['coin_white', 'coin_blue', 'coin_green', 'coin_purple', 'coin_red', 'coin_black', 'coin_gold'];
 const PARTS = [
-  [seq('sym_', 1, 8), ...one('hold_sinon hold_base ui_meter_empty ui_meter_bar bg_normal frame_main btn_base btn_active btn_lever')],
+  [seq('sym_', 1, 8), ...one('hold_sinon hold_base ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
   [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex cu_glock cu_white cu_red cu_rb cu_lock cu_50 cu_get fx_pfla ui_mash_btn'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_

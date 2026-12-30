@@ -1,5 +1,5 @@
 // =========================================================================
-// adjust.js（p0.20）: 部品の位置と大きさの微調整。表（ADJ）と、スマホで動かして数値をコピーする「位置調整モード」
+// adjust.js（p0.21）: 部品の位置と大きさの微調整。表（ADJ）と、スマホで動かして数値をコピーする「位置調整モード」
 //   ・ADJ の1行＝[横のずれ, 縦のずれ, 大きさの倍率]。ずれは液晶の幅・高さに対する%（右と下が＋）。書いていない部品は動かさない
 //   ・元の位置（index.html・ltui.js・art.js の PLATE）に足すだけ。CSS の translate・scale を使うので、transform の動きとはぶつからない
 //   ・調整モードの値は、その端末のその版でだけ効く（saopb:adj）。版が上がったら使わない（「前の調整」で呼び戻せる）
@@ -13,6 +13,7 @@ const Adjust = (() => {
   // 名前: [表示名, 選ぶ物, 出る場面]
   const T2 = '[src*="res_02"]', ITEMS = {
     reels: ['図柄', '#reels', 'n'], hold: ['保留の並び', '#hold', 'n'], holdNow: ['今の回転の保留', '#hold .now', 'n'], cnt: ['回転数', '#cntBox', 'n'], omi: ['おみくじメーター', '#omi', 'n'],
+    sinon: ['左下のシノン役物', '#sinon', 'nl'],
     rack: ['弾倉ラック', '#ltRack', 'l'], rackN: ['ラックの残り弾数', '#rackN', 'l'], pack: ['3発ユニット', '#ltPack', 'l'], mon1: ['確率 1発目', '#ltPack i:nth-of-type(1)', 'l'], mon2: ['確率 2発目', '#ltPack i:nth-of-type(2)', 'l'], mon3: ['確率 3発目', '#ltPack i:nth-of-type(3)', 'l'],
     unit: ['OPEN ユニット', '#ltUnit', 'l'], pct: ['期待度%', '#uPct', 'l'], ltReels: ['小図柄のパネル', '#ltReels', 'l'], ltDigit: ['小図柄の数字', '#ltReels>div', 'l'], kill: ['KILL SCORE の数字', '#kill', 'y'],
     box: ['獲得・連・コインの帯', '.ltui #rBox', 'l'], coins: ['コイン', '#coins', 'l'], rem: ['残り○発 狙い撃て', '.fx.rem', 'l'], remN: ['残り○発の数字', '.fx.rem .plate>span', 'l'], cus: ['右打ちカスタムのボタン', '#rCus', 'l'],
