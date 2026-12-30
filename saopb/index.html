@@ -8,17 +8,19 @@
 :root{color-scheme:dark;--bg:#17130f;--panel:#241d17;--line:#4a3c30;--ink:#fff4e6;--mute:#c9b49c;--or:#f07f1d}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
-/* 画面の高さ＝ヘッダー＋液晶＋操作。ヘッダーと操作は中身の高さだけ、残りは全部液晶に回す。幅はスマホで100%、PC幅では --w で中央寄せ */
-body{--w:100%;margin:0;height:100vh;height:100dvh;overflow:hidden;overscroll-behavior:none;display:flex;flex-direction:column;align-items:center;background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none}
-@media(min-width:600px){body{--w:min(100%,max(480px,60vh))}}
+/* 骨格は ghoul999 と同じ：貼りつくヘッダー → 筐体（液晶）→ データ欄 → 下の余白。操作の帯は画面の下に固定
+   筐体の形は --cab（幅/高さ）で決める。画面が低い時は --cabMax まで縮めて、データ欄の上を見せる。液晶の窓は筐体に対する%（--lx・--ly・--lw・--lh） */
+html,body{overscroll-behavior-y:none}
+body{--w:min(100%,520px);--cab:10/13;--cabMax:calc(100svh - 132px - env(safe-area-inset-top) - env(safe-area-inset-bottom));--lx:0%;--ly:0%;--lw:100%;--lh:100%;--dy:0px;margin:0;padding-bottom:calc(84px + env(safe-area-inset-bottom));background:var(--bg);color:var(--ink);font:15px/1.6 "Hiragino Sans","Noto Sans JP",sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;font-weight:700;color:var(--ink);background:#33291f;border:1px solid var(--line);border-radius:10px;padding:8px 10px;min-height:44px;touch-action:manipulation}
 button:focus-visible{outline:2px solid #fff;outline-offset:2px}button:disabled{opacity:.4}button.on{background:var(--or);color:#1b0f03;border-color:var(--or)}
-header{flex:none;width:var(--w);display:flex;align-items:center;gap:4px;padding:calc(2px + env(safe-area-inset-top)) 6px 2px 6px}header b{flex:1;font-size:clamp(10px,3.3vw,14px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}header button{flex:none;min-height:36px;font-size:13px;line-height:1.2;padding:4px 8px;border-radius:8px}header small{flex:none;font-size:11px;font-weight:700}
-main{flex:1;min-height:0;width:var(--w);position:relative}
+.kbar{position:sticky;top:0;z-index:50;background:#15110df5;border-bottom:1px solid var(--line)}.kbar>div{width:var(--w);margin:auto;display:flex;align-items:center;gap:4px;padding:calc(4px + env(safe-area-inset-top)) 6px 4px}.kbar b{flex:1;font-size:clamp(10px,3.3vw,14px);line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kbar button{flex:none;min-height:34px;font-size:12px;line-height:1.2;padding:4px 8px;border-radius:10px}.kbar small{flex:none;font-size:11px;font-weight:700}
+main{width:var(--w);margin:auto}
+#cab{position:relative;overflow:hidden;width:100%;aspect-ratio:var(--cab);max-height:var(--cabMax);min-height:calc(min(100vw,520px)*1.1);background:#000}body.leverOn #cab{touch-action:none}
 /* 液晶。中の大きさは cqw・cqh（液晶の幅・高さに対する%）で決める。色の縁は絵の上に重ねるので、液晶は縮まない */
-#lcd{position:absolute;inset:0;overflow:hidden;background:#000;container-type:size}#lcd::after{content:"";position:absolute;inset:0;pointer-events:none}
+#lcd{position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);overflow:hidden;background:#000;container-type:size}#lcd::after{content:"";position:absolute;inset:0;pointer-events:none}
 #lcd.rush::after{box-shadow:inset 0 0 0 2px var(--or)}#lcd.hot::after{box-shadow:inset 0 0 0 4px #ff3b3b}
-#bg,.fx.full{position:absolute;inset:0}.art{width:100%;height:100%;object-fit:cover}
+#bg,.fx.full{position:absolute;inset:0}.fx.full{animation:cut .14s ease-out}@keyframes cut{0%{transform:scale(1.07);filter:brightness(1.9)}}.art{width:100%;height:100%;object-fit:cover}
 .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:7cqh 8px 0;text-align:center;background:#3a2f26;outline:1px dashed #a58c72;outline-offset:-1px}
 .ph small{color:#d9c3a9;font-size:13px}.ph b{font-size:20px;line-height:1.35}
 .ph.cut{background:#4d2f17}.ph.logo{background:#5c3a12}
@@ -32,12 +34,12 @@ main{flex:1;min-height:0;width:var(--w);position:relative}
 #hold,#cntBox,#omi{--mw:min(94cqw,75cqh);--mh:calc(var(--mw)*228/1178)}
 #omi{position:absolute;left:calc(50% - var(--mw)/2);bottom:.5cqh;width:var(--mw);height:var(--mh);display:none}[data-phase=NORMAL] #lcd:not(.rush) #omi{display:block}#omi img{width:100%;height:100%;display:block}
 #omi span{position:absolute;left:10.7%;top:40.4%;width:78.6%;height:28.5%;overflow:hidden}#omiBar{display:block;width:0;height:100%;background:linear-gradient(#bff6ff,#35b8ff 35%,#2468ff);opacity:.85;box-shadow:0 0 8px #4fd8ff;transition:width .15s linear}#omi #omiImg{transition:clip-path .15s linear}
-#omiPop{position:absolute;left:0;right:0;top:6cqh;text-align:center;line-height:1.2;pointer-events:none;display:none}[data-phase=NORMAL] #omiPop.on{display:block;animation:omiin .35s ease-out}#omiPop img{height:min(48cqh,84cqw);display:block;margin:auto;filter:drop-shadow(0 0 18px #6a5cff)}
-#omiPop b{display:inline-block;margin-top:-6cqh;position:relative;background:#0a0c2ee6;border:2px solid #8f86ff;border-radius:10px;padding:6px 16px;font-size:min(6.5cqw,32px);white-space:nowrap}@keyframes omiin{0%{transform:translateY(12cqh) scale(.6);opacity:0}}
+#omiPop{position:absolute;left:0;right:0;top:6cqh;text-align:center;line-height:1.2;pointer-events:none;display:none}[data-phase=NORMAL] #omiPop.on{display:block;animation:omiin .45s cubic-bezier(.15,.9,.3,1)}#omiPop img{height:min(48cqh,84cqw);display:block;margin:auto;filter:drop-shadow(0 0 16px #3fffd2);animation:holo .5s ease-in-out infinite alternate}@keyframes holo{0%{filter:drop-shadow(0 0 10px #38e6ff) brightness(1)}100%{filter:drop-shadow(0 0 24px #4dffb0) brightness(1.3)}}
+#omiPop b{display:inline-block;margin-top:-6cqh;position:relative;background:#04262ce6;border:2px solid #4dffd8;border-radius:10px;padding:6px 16px;font-size:min(6.5cqw,32px);white-space:nowrap}@keyframes omiin{0%{transform:translateY(70cqh);opacity:.2}55%{opacity:1}70%{transform:translateY(-1.5cqh)}}
 /* 保留台：絵の中央の窓（横34.5%・縦57%）に宝石を置く */
 #hold{position:absolute;left:1cqw;bottom:calc(var(--mh) + 1cqh);width:min(62cqw,44cqh);aspect-ratio:1094/737}#hold img{position:absolute;left:34.5%;top:57%;width:17%;transform:translate(-50%,-50%);display:block}#hold .tray{left:0;top:0;width:100%;transform:none}
 #cntBox{position:absolute;right:2cqw;bottom:calc(var(--mh) + 2cqh);background:#000a;padding:0 8px;border-radius:8px;font-size:13px;white-space:nowrap}#cntBox b{font-size:min(7cqw,30px)}#cntBox.purple{background:#7a2bd0}
-#lamp{position:absolute;left:0;right:0;top:0;height:9px}#lamp.on{background:var(--c)}#lamp.rb{background:linear-gradient(90deg,#f33,#fa3,#fe4,#3d7,#3cf,#74f,#f4c)}
+#lamp{position:absolute;left:0;right:0;top:0;height:9px}#lamp.on{background:var(--c)}#lamp.rb{background-size:100% 100%}#lamp.rb:not([style*="url"]){background:linear-gradient(90deg,#f33,#fa3,#fe4,#3d7,#3cf,#74f,#f4c)}
 /* LT中：右上＝予選の札、右の中〜下＝弾数パネルと弾3本、中央下＝モード名・獲得・連・コイン */
 #rTag,#rSide,#rBox{display:none;position:absolute;pointer-events:none;text-shadow:0 0 4px #000,0 0 2px #000}[data-phase=RUSH] .rush :is(#rTag,#rSide,#rBox){display:block}
 #rTag{right:2cqw;top:2cqh;width:min(62cqw,44cqh)}#rTag img{width:100%;display:block}
@@ -46,18 +48,24 @@ main{flex:1;min-height:0;width:var(--w);position:relative}
 #rHead{display:flex;justify-content:center;align-items:center;gap:8px;font-size:13px;font-weight:700}#rAdd img{height:18px;vertical-align:middle}#rTotal{line-height:0}#rTotal img{height:min(9cqw,38px)}#rSub{display:flex;justify-content:center;align-items:center;gap:8px;font-weight:700;font-size:13px}
 .fx.pay{position:absolute;left:0;right:0;top:42cqh;text-align:center;white-space:nowrap}.fx.pay img{height:min(24cqw,16cqh)}.fx.pay.up{top:32cqh;animation:upin .3s}.fx.pay.up img{height:min(25cqw,18cqh)}.upT{display:block;font-size:min(9cqw,40px);color:#fff;-webkit-text-stroke:6px #c22;paint-order:stroke}@keyframes upin{0%{transform:scale(1.9);opacity:0}}[data-aura=zone] #rMode{color:#ffd257}
 .lbtn{position:absolute;left:0;right:0;top:64cqh;text-align:center;line-height:0;transform:translateY(-50%);animation:beat .6s infinite}.lbtn img{height:min(42cqw,27cqh);max-width:88cqw;object-fit:contain}.lbtn.ui_btn_ex img{height:min(66cqw,42cqh)}.lbtn.ui_mash_btn{top:72cqh}.lbtn.ui_mash_btn img{height:min(32cqw,22cqh)}@keyframes beat{50%{transform:translateY(-50%) scale(1.08)}}
-.banner{position:absolute;left:0;right:0;top:36cqh;background:var(--or);color:#1b0f03;text-align:center;font-size:min(6.6cqw,34px);padding:12px 4px;white-space:nowrap}
+.banner{position:absolute;left:0;right:0;top:36cqh;background:var(--or);color:#1b0f03;text-align:center;font-size:min(6.6cqw,34px);padding:12px 4px;white-space:nowrap;animation:cut .14s ease-out}
 .result{position:absolute;left:0;right:0;top:34cqh;text-align:center;white-space:nowrap;line-height:1.35;text-shadow:0 0 6px #000,0 0 3px #000;animation:bang .4s cubic-bezier(.2,1.5,.4,1) both}.result img{height:min(22cqw,15cqh)}.result .bn{font-size:min(7.5cqw,38px);font-weight:700}.result .bn img{height:min(10cqw,7cqh);vertical-align:middle}.result small,.result em{display:block;font-style:normal;font-size:min(4.6cqw,24px);font-weight:700}@keyframes bang{0%{transform:scale(1.9);opacity:0}}
 #next{position:absolute;left:50%;bottom:6%;transform:translateX(-50%);background:var(--or);color:#1b0f03;white-space:nowrap}
-#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .35s}@keyframes fl{0%{opacity:.75}}#flash.dark{background:#000;animation:dk .55s}@keyframes dk{0%,40%{opacity:1}}
-.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:4px 0}.stats div{background:var(--panel);border-radius:10px;padding:2px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.stats i{font-style:normal;color:var(--mute);font-size:13px}.stats b,.n{font-variant-numeric:tabular-nums;text-align:right}.stats small{margin-left:6px;font-size:12px;color:var(--mute);font-weight:400}
+#flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}#flash.go{animation:fl .26s}@keyframes fl{0%{opacity:.75}}#flash.dark{background:#000;animation:dk .38s}@keyframes dk{0%,40%{opacity:1}}
+#statDash{margin:6px 6px 0}.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:4px;margin:4px 0}.stats div{background:var(--panel);border-radius:10px;padding:2px 10px;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.stats i{font-style:normal;color:var(--mute);font-size:13px}.stats b,.n{font-variant-numeric:tabular-nums;text-align:right}.stats small{margin-left:6px;font-size:12px;color:var(--mute);font-weight:400}
 .pos{color:#7fe08a}.neg{color:#ff8f85}
 section{background:var(--panel);border-radius:12px;padding:10px 12px;margin:8px 0}h2{font-size:15px;margin:0 0 6px;display:flex;justify-content:space-between}#graph{width:100%;height:110px;display:block}
 ul{list-style:none;margin:0;padding:0}li{display:grid;grid-template-columns:5em 1fr auto 4em;gap:8px;font-size:13px;padding:5px 0;border-top:1px solid var(--line)}li.none{display:block;color:var(--mute)}
-#dock{flex:none;width:var(--w);background:#0f0c09;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}#dock>div{display:flex;align-items:center;gap:5px}#dock button{height:54px;line-height:1.25;padding:2px 4px}#aSb,#aHit,#aRush{flex:none;width:58px;font-size:13px}#aRush{width:72px}
+#dock{position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:45;width:var(--w);background:#0f0c09;padding:5px 6px calc(5px + env(safe-area-inset-bottom))}#dock>div{display:flex;align-items:center;gap:5px}#dock button{height:54px;line-height:1.25;padding:2px 4px}#aSb,#aHit,#aRush{flex:none;width:58px;font-size:13px}#aRush{width:72px}
 #handle{flex:1;background:#c9e23c;color:#1c2200;border:0;font-size:17px;touch-action:none}#handle small{display:block;font-size:11px;white-space:nowrap}@media(max-width:359px){#handle small{display:none}}#handle.shot{background:var(--or);color:#1b0f03}
-#push{isolation:isolate;flex:none;width:62px;background:none;border:0;opacity:.45}#push.on{opacity:1}#push img{width:100%;display:block}#push{position:relative}#push .sl{position:absolute;inset:0;height:100%;object-fit:contain}#push #btnBase{z-index:-1}#btnActive{opacity:0;transition:opacity .2s}#push.hot #btnActive{opacity:1}#push:not(.lever) #btnLever{display:none}#dock #push{padding:0}
-.modal{position:fixed;inset:0;background:#000b;display:none;z-index:5;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}.modal.on{display:block}.modal>div{max-width:460px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+/* 右下のボタン。せり上がり（.up）とレバー（.lever）は、操作の帯の上へはみ出して液晶の下の端に重なる。レバーの絵が無い間は、いつものボタンを縦に伸ばして見せる */
+#push{position:relative;flex:none;width:62px;background:none;border:0;opacity:.45;transform-origin:100% 100%;transition:transform .2s cubic-bezier(.3,1.7,.5,1),opacity .1s}#dock #push{padding:0}#push:is(.on,.up){opacity:1}
+#push .bi{position:absolute;inset:0;display:block}#push img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}#btnActive{opacity:0;transition:opacity .08s}#push.hot #btnActive{opacity:1}#push.on .bi{animation:pp .5s ease-in-out infinite}@keyframes pp{50%{transform:scale(1.08);filter:brightness(1.35)}}
+#push.up{transform:translateY(-30px) scale(1.55)}#push.up .bi{animation:bz .08s linear infinite;filter:brightness(1.25)}@keyframes bz{0%{transform:translate(-1.5px,1px)}50%{transform:translate(1.5px,-1px)}100%{transform:translate(-1px,-1.5px)}}
+#push.lever{transform:translateY(-34px) scale(1.7,2.1);touch-action:none}#push.lever .bi{animation:lv .6s ease-in-out infinite alternate;transform:translateY(calc(var(--dy)/2))}@keyframes lv{to{filter:brightness(1.4)}}body:not(.pulling) #push .bi{transition:transform .16s cubic-bezier(.3,1.6,.5,1)}
+#btnLever{visibility:hidden}#push.lever #btnLever{visibility:visible;animation:lvin .22s cubic-bezier(.2,1.5,.4,1)}@keyframes lvin{0%{transform:translateY(70%) scaleY(.3)}}#push.lever.hasLever :is(#btnMain,#btnActive){opacity:0}
+#pullT{position:absolute;right:6px;bottom:calc(100% + 92px);display:none;background:#c81e1e;color:#fff;font-weight:700;font-size:14px;line-height:1;padding:6px 10px;border-radius:8px;pointer-events:none}.leverOn #pullT{display:block;animation:hint .7s ease-in-out infinite}@keyframes hint{50%{transform:translateY(8px)}}.leverOn .lbtn img{translate:0 var(--dy)}
+.modal{position:fixed;inset:0;background:#000b;display:none;z-index:60;overflow:auto;padding:calc(14px + env(safe-area-inset-top)) 10px calc(14px + env(safe-area-inset-bottom))}.modal.on{display:block}.modal>div{max-width:460px;margin:auto;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
 .modal h3{margin:0 0 8px;font-size:18px}.modal h4{margin:14px 0 6px;font-size:14px}.modal p{margin:6px 0;font-size:14px;color:var(--mute)}.seg,.tg{display:flex;flex-wrap:wrap;gap:6px}.seg button{flex:1}.tg button{font-size:13px}
 table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;border-top:1px solid var(--line);text-align:left;vertical-align:top}th{color:var(--mute);font-weight:400;white-space:nowrap}th.g{color:var(--or);font-weight:700}td small{display:block;color:var(--mute);font-size:13px}td:last-child{white-space:nowrap}#specT td{white-space:normal}
 .close{width:100%;margin-top:14px}input[type=range]{width:100%;accent-color:var(--or)}
@@ -76,21 +84,26 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 .gauge.big .pc{right:auto;left:4cqw;top:12cqh}.gauge.big .pc img{height:min(24cqw,16cqh)}
 /* 演出の絵（fx_*）。黒い所が消えるよう screen で重ねる。動きは fx.js の MOVE */
 .ov{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;pointer-events:none}.ov.flare{object-fit:contain}
-.mono :is(#bg,#reels,#hold,#cntBox,#omi,.fx.full){filter:grayscale(1) contrast(1.35)}.cutin{animation:cutin .35s ease-out}@keyframes cutin{0%{transform:scale(1.3)}}
-/* 枠の絵（frame_main）。状態の色は filter で付ける。枠が置かれたら、線だけの仮の縁は消す */
-#frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;transition:filter .25s}#lcd.framed::after{box-shadow:none}
-[data-aura=sb] #frame{filter:sepia(1) saturate(5) hue-rotate(150deg) brightness(1.2)}[data-aura=hot] #frame{filter:sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.15)}[data-aura=rush] #frame{filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15)}[data-aura=finals] #frame{filter:sepia(1) saturate(6) hue-rotate(-28deg) brightness(1.3)}[data-aura=zone] #frame{filter:sepia(1) saturate(5) hue-rotate(230deg) brightness(1.25)}
+.mono :is(#bg,#reels,#hold,#cntBox,#omi,.fx.full){filter:grayscale(1) contrast(1.35)}.fx.cutin{animation:cutin .35s ease-out}@keyframes cutin{0%{transform:scale(1.3)}}
+/* 枠の絵。筐体いっぱいに重ねる。色違いの枠（#frames）があればそちらを光らせ、frame_main だけの時は filter で色を付ける。枠が置かれたら、線だけの仮の縁は消す */
+#frame,#frames,#frames img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}#lcd.framed::after{box-shadow:none}#frames img{animation:glow .5s ease-in-out infinite}@keyframes glow{50%{opacity:.45}}
+[data-aura=rb] #frames img{animation:rb1 .9s linear infinite}[data-aura=rb] #frames img:nth-child(1){animation:none}[data-aura=rb] #frames img:nth-child(3){animation-name:rb2}@keyframes rb1{0%,100%{opacity:0}33%,66%{opacity:1}}@keyframes rb2{0%,33%,100%{opacity:0}66%{opacity:1}}
+#cab:not(.colored)[data-aura=sb] #frame{filter:sepia(1) saturate(5) hue-rotate(150deg) brightness(1.2)}#cab:not(.colored)[data-aura=hot] #frame{filter:sepia(1) saturate(7) hue-rotate(-45deg) brightness(1.15)}#cab:not(.colored)[data-aura=rb] #frame{filter:brightness(1.5)}[data-aura=rush] #frame{filter:sepia(1) saturate(4) hue-rotate(-10deg) brightness(1.15)}#cab:not(.colored)[data-aura=finals] #frame{filter:sepia(1) saturate(6) hue-rotate(-28deg) brightness(1.3)}#cab:not(.colored)[data-aura=zone] #frame{filter:sepia(1) saturate(5) hue-rotate(230deg) brightness(1.25)}
+/* 発射の前の Reload → START（残り1発は LAST） */
+.fx.reload{position:absolute;left:0;right:0;top:24cqh;text-align:center;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none}.reload .w{line-height:1;animation:cut .14s ease-out}.reload .w b{font-size:min(17cqw,14cqh);font-style:italic;color:#7fe9ff}.reload .w img{height:16cqh;max-width:90cqw;object-fit:contain}.reload.last .w b{color:#ff4a3d}.reload.st .w{animation:st .16s ease-out}.reload.st .w b{color:#fff}@keyframes st{0%{transform:scale(1.5)}}.reload .p{display:flex;justify-content:center;align-items:flex-end;margin-top:1.5cqh}.reload .p img{height:min(13cqw,10cqh)}.reload .p i{font-size:min(12cqw,9cqh);line-height:1;font-weight:700;color:#7fe9ff}
+/* BoB FINALS：配置は予選と同じまま、下の枠と弾数パネルを金に寄せる */
+[data-aura=finals] #rBox{background:#2b1a00c0;outline:2px solid #ffc94a}[data-aura=finals] :is(#rMode,#rChain){color:#ffd86b}[data-aura=finals] #rSide .plate>img{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.1)}
 /* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
 .fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
-#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:9;width:max-content;max-width:90%}#toast.on{display:block}
+#toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--or);color:#1b0f03;font-weight:700;border-radius:10px;padding:8px 14px;display:none;z-index:70;width:max-content;max-width:90%}#toast.on{display:block}
 #tTag{display:none;color:#ff8f85;margin-left:4px}.testing #tTag{display:inline}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
 </head>
 <body>
-<header><button id="bHome" aria-label="ホールへ戻る" onclick="location.href='/'">‹ 🏠</button><b>ファントム・バレット</b><small id="tTag">テスト中</small><button data-open="mData">データ</button><button data-open="mHow">遊び方</button><button data-open="mSet">設定</button></header>
+<header class="kbar"><div><button id="bHome" aria-label="ホールへ戻る" onclick="location.href='/'">‹ 🏠</button><b>ファントム・バレット</b><small id="tTag">テスト中</small><button data-open="mHow">遊び方</button><button id="bData">データ</button><button data-open="mSet">設定</button></div></header>
 <main>
-  <div id="lcd">
+  <div id="cab"><div id="lcd">
     <div id="bg"></div>
     <div id="reels"><div id="r0"></div><div id="r1"></div><div id="r2"></div></div>
     <div id="omi" hidden><img src="img/ui_meter_empty.webp" alt="おみくじメーター"><span><i id="omiBar"></i><img id="omiImg" alt="" hidden></span></div>
@@ -98,12 +111,10 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
     <div id="fxl"></div><div id="lamp"></div><div id="six"></div><div id="note"></div><div id="omiPop"><img src="img/ui_meter_base.webp" alt="ホロおみくじ"><b id="omiRes"></b></div>
     <div id="rTag"></div><div id="rSide"><div id="rLeft"></div></div>
     <div id="rBox"><div id="rHead"><span id="rMode"></span><span id="rAdd"></span></div><div id="rTotal"></div><div id="rSub"><span id="rChain"></span><span id="coins"></span></div></div>
-    <div id="ovl"></div><img id="frame" alt="" hidden>
+    <div id="ovl"></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
-  </div>
-</main>
-<div id="dock"><div><button id="handle"></button><button id="aSb">先バレ<br>オート</button><button id="aHit">当り<br>オート</button><button id="aRush" hidden></button><button id="push" aria-label="PUSH"><img id="btnBase" class="sl" alt="" hidden><img src="img/btn_push.webp" alt=""><img id="btnActive" class="sl" alt="" hidden><img id="btnLever" class="sl" alt="" hidden></button></div></div>
-<div class="modal" id="mData"><div><h3>データ</h3>
+  </div><img id="frame" alt="" hidden><div id="frames"></div></div>
+  <div id="statDash">
   <div class="stats">
     <div><i>現在</i><b><span id="dCur"></span><small id="dTot"></small></b></div><div><i>収支</i><b id="dBal"></b></div>
     <div><i>総投資</i><b id="dInv"></b></div><div><i>持ち玉</i><b id="dBalls"></b></div>
@@ -112,8 +123,10 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   </div>
   <section><h2>差玉グラフ <span id="gTop"></span></h2><canvas id="graph"></canvas></section>
   <section><h2>大当たり履歴</h2><ul id="hist"></ul></section>
-  <button class="close" data-close>閉じる</button></div></div>
-<div class="modal" id="mHow"><div><h3>遊び方</h3><p>ハンドルをタップすると1回転、長押しで連続です。PUSHが出たら右下のボタンか液晶を押します。LT中は弾丸を1発ずつ撃ちます。</p><table id="specT"></table><h4>設定とモードの示唆（右は出た回数）</h4><table id="hintT"></table><h4>演出の信頼度（解析サイトの値）</h4><table id="relT"></table><button class="close" data-close>閉じる</button></div></div>
+  </div>
+</main>
+<div id="dock"><div><button id="handle"></button><button id="aSb">先バレ<br>オート</button><button id="aHit">当り<br>オート</button><button id="aRush" hidden></button><button id="push" aria-label="PUSH"><span class="bi"><img id="btnBase" alt="" hidden><img id="btnMain" src="img/btn_push.webp" alt=""><img id="btnActive" alt="" hidden><img id="btnLever" alt="" hidden></span></button><span id="pullT">▼ 引く</span></div></div>
+<div class="modal" id="mHow"><div><h3>遊び方</h3><p>ハンドルをタップすると1回転、長押しで連続です。PUSHが出たら右下のボタンか液晶を押します。ボタンがレバーに変わったら、レバーか台のどこかを下に引いて離します（タップでも決まります）。LT中は弾丸を1発ずつ撃ちます。</p><table id="specT"></table><h4>設定とモードの示唆（右は出た回数）</h4><table id="hintT"></table><h4>演出の信頼度（解析サイトの値）</h4><table id="relT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mArt"><div><h3>必要な絵</h3><p>仮の枠の番号と同じです。届いた絵から順に入れ替えます。</p><table id="artT"></table><button class="close" data-close>閉じる</button></div></div>
 <div class="modal" id="mSet"><div><h3>設定</h3>
   <h4>ボタン</h4><div class="seg"><button data-auto="0">自分で押す</button><button data-auto="3000">3秒で自動</button><button data-auto="1000">1秒で自動</button></div>
@@ -125,6 +138,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.14"></script><script src="art.js?v=p0.14"></script><script src="studio.js?v=p0.14"></script><script src="sound.js?v=p0.14"></script><script src="fx.js?v=p0.14"></script><script src="game.js?v=p0.14"></script>
+<script src="spec.js?v=p0.15"></script><script src="art.js?v=p0.15"></script><script src="studio.js?v=p0.15"></script><script src="sound.js?v=p0.15"></script><script src="fx.js?v=p0.15"></script><script src="game.js?v=p0.15"></script>
 </body>
 </html>

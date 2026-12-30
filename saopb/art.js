@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.14）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.15）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -64,16 +64,18 @@ const Art = (() => {
 })();
 
 const BULLET = 'ui_ic_1_h';                               // LT の残り弾数に使う絵（弾数パネルの下に3本重ねる）
-// ---- 部品の画像（img/ に置いた静的な WebP）。1行＝1組。組の全部が読めた時だけ使い、欠けていれば今までの表示のまま ----
+// ---- 部品の画像（img/ に置いた静的な WebP）。[ ] の1つ＝1組。組の全部が読めた時だけ使い、欠けていれば今までの表示のまま ----
 const seq = (p, a, b) => Array.from({ length: b - a + 1 }, (_, i) => p + (a + i));
 //   まだ読まない絵（使う時にここへ足す）：sym_9（使わない）、ui_ic_1・ui_ic_1_v（弾の斜め・縦向き）、ui_meter_full（枠とゲージ量が空の絵と合わない）
+//   読む順番（段）：0＝開いてすぐ、1＝通常時の予告・リーチ、2＝当たり、3＝LT。当たったら 2・3 を急いで読む（fx.js の boost）
+//   まだ無い絵も書いてある。置いたら自動で有効になり、無い間は何も描かない（README の表）
+const one = (t) => t.split(' ').map(n => [n]);
 const PARTS = [
-  seq('sym_', 1, 8), seq('nr_', 0, 9), seq('nc_', 0, 9),
-  ['ui_cnt_panel'], ['ui_rem_base'], ['ui_mash_btn'], ['ui_btn_ex'], ['ui_tray'], ['ui_stage_tag'], [BULLET], ['ui_meter_empty'], ['ui_meter_base'], ['bg_sp1'], ['bg_sp2'], ['ui_ic_10'], ['nc_pct'],
-  ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'], ['tx_end_t', 'tx_end_b', 'tx_end_all'],
-  // ここから下は、置いたら自動で有効になる絵。無い間は何も描かない
-  ...'frame_main bg_normal bg_bob_y bg_bob_f bg_result ui_meter_bar btn_base btn_active btn_lever'.split(' ').map(n => [n]),
-  ...'fx_lines_warm fx_lines_purple fx_band_red fx_boom_green fx_shards_green fx_beam_wipe fx_flare_red fx_flare_purple fx_flare_green'.split(' ').map(n => [n])
+  [seq('sym_', 1, 8), ...one('ui_tray hold_white ui_meter_empty ui_meter_bar bg_normal frame_main btn_base btn_active btn_lever')],
+  [...one('hold_blue hold_green hold_purple hold_red hold_rb lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
+    ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
+  [seq('nr_', 0, 9), ...one('fx_boom_green fx_shards_green'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
+  [...one('ui_cnt_panel ui_rem_base ui_stage_tag ui_mash_btn'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_purple fx_flare_green bg_sp2 bg_result hint_rb hint_zebra')]
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };
