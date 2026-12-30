@@ -1,0 +1,220 @@
+// =========================================================================
+// hall-link.js（ファントム・バレット）：KingAndoサウザンド（ホール）とのつなぎ。共通部品は /common/kingando.js
+//   ・game.js のあとに読む。台に座って開いた時（KA.unit がある時）だけ動く。準備中や試作で開いた時は、何もしない
+//   ・game.js は直さず、関数を包んで差し替える：spend・save・newDay・bonus・rush・Data.hist・Data.draw。名前を変えた時は、ここも直す
+//   ・くじ（rnd）を引く回数と順番は変えない。spend は game.js と同じ計算に、10万円勝負の1行を足しただけ
+//   ・持ち玉はホール共通の財布。収支・回転は、前に見た時との差を足していく（acc）
+//   ・台の設定は、台番号と日付で決まる（全員同じ。画面には出さない）。割合は game.js の DIST
+//   ・ランキング：/saopb/rush・/saopb/bal（グール999 と同じ形。n6000＝1500個の回数）。Firebase のルールに saopb が要る
+// =========================================================================
+'use strict';
+const Hall = (() => {
+  if (!(window.KA && KA.unit)) return { on: false };
+  const MID = 'saopb', KEY = MID + ':records', BAK = KEY + ':bak', NO = KA.unit, ALL_MIN = 10000, DAYS_KEEP = 180;
+  const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
+  const n0 = (v) => (Number.isFinite(+v) ? Math.round(+v) : 0), pad = (n) => String(n).padStart(2, '0');
+  const dayOf = () => KA.jst().d, dash = (d) => `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}`;
+  const prevDay = (d) => new Date(Date.UTC(+d.slice(0, 4), +d.slice(4, 6) - 1, +d.slice(6) - 1)).toISOString().slice(0, 10).replace(/-/g, '');
+  const blank = () => ({ spins: 0, hits: 0, rushes: 0, invest: 0, profit: 0, used: 0, disp: 0, rushHits: 0, loops: 0, maxTotal: 0, maxHama: 0, mc: 0, pk: 0, tr: 0 });
+  let ready = false, hold_ = false, dead = false, ref = null, used = 0, lastSp = 0, sumAt = 0, balAt = 0, balSig = '', savedAt = 0, flushing = false;
+  const live = () => ready && !hold_ && !dead && !testMode;
+
+  // ---- 台の設定（台番号×日付） ----
+  const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
+  const dice = (s) => { let a = (hash(s) + 0x6D2B79F5) >>> 0, t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  function setOf(no, d) { const w = distOf(dash(d)); let r = dice(`saopb:set:${no}:${d}`) * 100; for (let i = 0; i < 5; i++) if ((r -= w[i]) < 0) return SETS5[i]; return 1; }
+
+  // ---- 記録 ----
+  const readLS = (k) => { try { return JSON.parse(localStorage.getItem(k) || 'null'); } catch (e) { return null; } };
+  const R = (() => {
+    let o = readLS(KEY); if (!o || !o.life) { const b = readLS(BAK); if (b && b.life) o = b; }
+    const d = Object.assign({ app: MID, day: '', units: {}, past: [], outbox: [], open: null }, o), L = d.life = Object.assign({ days: {}, months: {} }, d.life);
+    L.all = Object.assign(blank(), L.all); d.set = Object.assign({ online: true, autoPush: 0 }, d.set); d.graph = Object.assign({ day: '', p: [], prev: null }, d.graph); return d;
+  })();
+  function buckets(t) {
+    const k = KA.jst(t), L = R.life;
+    if (!L.days[k.d]) { L.days[k.d] = blank(); const ks = Object.keys(L.days).sort(); while (ks.length > DAYS_KEEP) delete L.days[ks.shift()]; }
+    if (!L.months[k.m]) L.months[k.m] = blank();
+    return [L.all, L.days[k.d], L.months[k.m]];
+  }
+  const add = (f, v, t) => buckets(t).forEach(b => { b[f] = (b[f] || 0) + v; if (f === 'profit') { b.pk = Math.max(b.pk || 0, b.profit); b.tr = Math.min(b.tr || 0, b.profit); } });
+  const max = (f, v, t) => buckets(t).forEach(b => { b[f] = Math.max(b[f] || 0, v); });
+  const mark = () => { ref = { p: profit(), inv: G.invest, s: G.spins }; used = 0; };
+  // 前に見た時から増えた分を、記録に足す
+  function acc() {
+    if (!live()) return; const p = profit(), dp = p - ref.p, di = G.invest - ref.inv, ds = G.spins - ref.s;
+    if (dp) add('profit', dp * SP.YEN_PER_BALL); if (di > 0) add('invest', di); if (ds > 0) add('spins', ds); if (used) add('used', used); if (ds > 0) max('maxHama', G.cur); mark();
+  }
+  // 今日の収支の線：[0時からの分, 今日の収支(円)]
+  function sample() {
+    const g = R.graph, d = dayOf(), now = Date.now(), mm = Math.floor(((now + 9 * 3600e3) % 864e5) / 60000);
+    if (g.day !== d) { g.prev = g.day && g.p.length > 1 ? { day: g.day, p: g.p } : null; g.day = d; g.p = []; g.t = 0; }
+    const b = R.life.days[d]; if (!b) return; const v = Math.round(b.profit), l = g.p[g.p.length - 1];
+    if (!l) { g.p.push([mm, 0]); if (!v) return; } else if (l[1] === v) return;
+    if (g.p.length > 1 && now - (g.t || 0) < 15000) { const x = g.p[g.p.length - 1]; x[0] = mm; x[1] = v; } else { g.p.push([mm, v]); g.t = now; }
+    if (g.p.length > 400) g.p = g.p.filter((x, i) => i % 2 === 0 || i === g.p.length - 1);
+  }
+  const pack = () => { const { past, ...g } = G; return { G: g, set: M.setting }; };
+  function write(copy) {
+    if (!live()) return; savedAt = Date.now(); sample(); R.past = G.past || []; R.units[NO] = pack(); R.set.autoPush = autoPush; R.open = openLT ? { no: NO, ts: Date.now(), o: openLT } : null;
+    try { if (copy) { const p = localStorage.getItem(KEY); if (p && p.includes('"life"')) localStorage.setItem(BAK, p); } R.savedAt = Date.now(); localStorage.setItem(KEY, JSON.stringify(R)); } catch (e) {}
+  }
+
+  // ---- その日・その台を開く ----
+  // 前の日までの分を、日別の表にまとめる（台ごとに1行。設定もここで分かる）
+  function closeDays() {
+    if (R.day === dayOf()) return; const keep = { G, M, secret };
+    Object.keys(R.units).sort().forEach(no => { const u = R.units[no]; if (!u || !u.G) return; G = Object.assign(zero(), u.G, { past: R.past }); M = SaoSpec.make(u.set); secret = true; const last = R.past[0]; Data.close(); R.past = G.past; if (R.past[0] !== last) R.past[0].d = `${G.day} ${no}番`; });
+    G = keep.G; M = keep.M; secret = keep.secret; R.units = {}; R.day = dayOf();
+  }
+  function openUnit() {
+    closeDays(); const d = R.day, set = setOf(NO, d), u = R.units[NO], b = KA.wallet.balls; secret = true; M = SaoSpec.make(set);
+    if (u && u.G && u.set === set && u.G.day === dash(d)) {      // 今日もう打った台：差玉グラフや設定推測は、続きから
+      G = Object.assign(zero(), u.G); const x = b - G.balls; G.balls = b; if (G.base) G.base.balls += x; ['pts', 'top'].forEach(k => { if (G[k]) G[k] = G[k].map(v => v + x); }); G.pts0 = (G.pts0 || 0) + x;
+    } else {
+      G = zero(); G.balls = b; G.day = dash(d); G.changed = set !== setOf(NO, prevDay(d));                       // 前の日と設定が違えばラムクリア（PHANTOMモードから）
+      G.phantom = G.changed || dice(`saopb:ph:${NO}:${d}`) < .26; Data.begin();                                   // 据え置きは、前の日に滞在していた割合
+    }
+    G.past = R.past; G.best = R.life.all.maxTotal; G.chain = R.life.all.mc; purple = false; costAcc = 0; openLT = null; KA.wallet.resetRef(G.invest); lastSp = R.life.all.spins; mark();
+  }
+  // LT の途中で閉じた分：出た所までを、その日の記録とランキングに入れる
+  function late() {
+    const p = R.open; R.open = null; if (!p || !p.o || !p.o.total) return; const o = p.o, t = +p.ts || Date.now(), same = KA.jst(t).d === dayOf() && +p.no === NO;
+    if (same) { hist0(Object.assign({}, o, { cut: 1 })); G.phantom = false; }
+    add('disp', o.total, t); if (!o.chain) return;
+    max('maxTotal', o.total, t); max('mc', o.chain, t); G.best = R.life.all.maxTotal; G.chain = R.life.all.mc;
+    if (same) KA.track('rush', o.total, { chains: o.chain, ud: 0, d: [] }); queueRush(o.total, o.chain, 0, t, +p.no);
+  }
+  function onDayEnd() {                       // 日付が変わった：財布は共通部品が精算済み
+    hold_ = true; try { stopAuto(); R.units[NO] = pack(); omiEnd(); openUnit(); } catch (e) {} finally { hold_ = false; }
+    mark(); write(true); draw(); toast('日付が変わったので精算しました');
+  }
+
+  // ---- game.js の関数を包む ----
+  const hist0 = Data.hist, draw0 = Data.draw, bonus0 = bonus, rush0 = rush, load0 = localStorage.getItem('saopb:save');
+  spend = () => {
+    const rate = SP.RATE + (rnd() - .5) * 2; costAcc += SP.BALLS_PER_1K / rate; const c = Math.floor(costAcc); costAcc -= c;
+    if (live()) { KA.daySpend(c, G.balls, G.invest); used += c; }      // 10万円勝負（玉を減らす前に）
+    while (G.balls < c) { G.balls += 125; G.invest += 500; }
+    G.balls -= c;
+  };
+  save = () => { if (!live()) return; acc(); KA.wallet.sync(G.balls, G.invest); write(); };
+  newDay = () => false;                       // 日付の切り替えは、共通部品（onDayEnd）から
+  AUTO[null] = [60, 0];                       // 当りオートの途中で打ち切りになって止まった時、そこで回すのをやめる
+  bonus = async (s) => {
+    if (live()) { acc(); add('hits', 1); KA.track('hit', 1, { feed: false }); }
+    await bonus0(s); if (live() && !s.next) KA.feedSingle();
+  };
+  rush = async (...a) => { if (live()) { add('rushes', 1); summary(); } return rush0(...a); };
+  Data.hist = (h) => {
+    hist0(h); if (!live()) return; add('disp', h.total); if (!h.chain) return;
+    const p = h.p || {}, big = p[1500] || 0; max('maxTotal', h.total); max('mc', h.chain); add('rushHits', h.chain); add('loops', big);
+    acc(); KA.wallet.sync(G.balls, G.invest); KA.track('rush', h.total, { chains: h.chain, ud: big, d: [big, p[300] || 0, p[450] || 0, h.p0 === 1500 ? 1 : 0] });      // d：一撃キングの内訳（kingando.js の rushDet と順番をそろえる）
+    queueRush(h.total, h.chain, big, Date.now(), NO); setTimeout(() => { flush(); pushBal(true); }, 1500);
+  };
+
+  // ---- まとめ・財布・ランキング ----
+  function net(path, opt) { const ac = new AbortController(), tm = setTimeout(() => ac.abort(), 9000); return fetch(FB + path, Object.assign({ signal: ac.signal, cache: 'no-store' }, opt)).finally(() => clearTimeout(tm)); }
+  const patch = (body, keep) => net('/.json', { method: 'PATCH', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const onlineOn = () => R.set.online !== false, nameOf = () => (KA.player && KA.player.name) || '';
+  function summary() { if (live()) KA.summary({ ver: APP_VERSION, all: R.life.all, days: R.life.days, months: R.life.months }); }
+  function sync() {
+    if (!ready || hold_ || dead) return;
+    if (live()) {
+      acc(); KA.wallet.sync(G.balls, G.invest); const sp = R.life.all.spins; if (sp > lastSp) KA.track('spin', sp - lastSp); lastSp = sp;
+      if (Date.now() - savedAt > 3000 && !(autoMode && Date.now() - savedAt < 6000)) write();
+      if (Date.now() - sumAt > 10000) { sumAt = Date.now(); summary(); } if (Date.now() - balAt > 45000) pushBal(false);
+    }
+    KA.busy(!testMode && (phase === 'BONUS' || phase === 'RUSH'));
+  }
+  function queueRush(total, chains, loops, ts, no) {
+    if (!onlineOn() || !(total > 0)) return;
+    R.outbox.push({ id: 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7), p: { disp: n0(total), chains: Math.max(1, n0(chains)), n6000: n0(loops), ts, no } }); R.outbox = R.outbox.slice(-60);
+  }
+  async function flush() {
+    if (flushing || !onlineOn() || !live() || !R.outbox.length || !nameOf()) return; flushing = true;      // 名前が決まるまでは、送信待ちに残す
+    try {
+      for (const it of R.outbox.slice()) {
+        const p = it.p, k = KA.jst(p.ts), v = { name: nameOf(), disp: p.disp, chains: p.chains, n6000: p.n6000, wed: 0, ts: p.ts, no: p.no }, b = {};
+        b[`${MID}/rush/day/${k.d}/${it.id}`] = v; b[`${MID}/rush/month/${k.m}/${it.id}`] = v; if (p.disp >= ALL_MIN) b[`${MID}/rush/all/${it.id}`] = v;
+        let r; try { r = await patch(b); } catch (e) { break; }
+        // 断られた時（ルールがまだ・送信済み）は、3回までは送信待ちに残して、あとで送り直す
+        if (r.ok || (r.status >= 400 && r.status < 500 && (it.n = (it.n || 0) + 1) >= 3)) R.outbox = R.outbox.filter(x => x.id !== it.id); else break;
+      }
+    } finally { flushing = false; }
+  }
+  function trendOf(kind) {
+    const L = R.life, g = R.graph; let a = [], t = 0;
+    if (kind === 'day') a = g.day === dayOf() ? g.p.map(x => x[1]) : []; else a = Object.keys(L.days).sort().filter(k => kind !== 'month' || k.slice(0, 6) === dayOf().slice(0, 6)).slice(-60).map(k => (t += L.days[k].profit));
+    if (a.length > 48) { const o = []; for (let i = 0; i < 48; i++) o.push(a[Math.round(i * (a.length - 1) / 47)]); a = o; }
+    const s = a.map(n0).join(','); return s.length <= 600 ? s : '';
+  }
+  function entryOf(b, kind) {
+    const spins = n0(b.spins), o = { name: nameOf(), profit: n0(b.profit), spins, hits: Math.min(n0(b.hits), spins), rushes: n0(b.rushes), disp: n0(b.disp), maxDisp: n0(b.maxTotal), n6000: n0(b.loops), wed: 0, maxHama: n0(b.maxHama), ts: Date.now() };
+    if (b.used >= 500 && spins >= 30) o.rot = Math.min(100, Math.round(spins / (b.used / 250) * 100) / 100); if (b.pk > 0) o.pk = n0(b.pk); if (b.tr < 0) o.tr = n0(b.tr); if (b.mc > 0) o.mc = Math.min(n0(b.mc), 3000);
+    const t = trendOf(kind); if (t) o.trend = t; return o;
+  }
+  async function pushBal(force) {
+    if (!onlineOn() || !live() || !nameOf()) return; const pid = KA.player.pid, L = R.life; if (!/^[A-Za-z0-9]{8,24}$/.test(pid || '') || !(L.all.spins >= 1)) return;
+    const sig = `${L.all.spins}:${Math.round(L.all.profit)}:${L.all.rushes}:${nameOf()}`; balAt = Date.now(); if (!force && sig === balSig) return;
+    const k = KA.jst(), body = { [`${MID}/bal/all/${pid}`]: entryOf(L.all, 'all') };
+    if (L.months[k.m] && L.months[k.m].spins >= 1) body[`${MID}/bal/month/${k.m}/${pid}`] = entryOf(L.months[k.m], 'month'); if (L.days[k.d] && L.days[k.d].spins >= 1) body[`${MID}/bal/day/${k.d}/${pid}`] = entryOf(L.days[k.d], 'day');
+    try { const r = await patch(body, true); if (r.ok) balSig = sig; } catch (e) {}
+  }
+
+  // ---- 画面：データ欄に「マイデータ・ランキング・ホール」を足す ----
+  const MY = [['my', 'マイデータ'], ['rank', 'ランキング'], ['hall', 'ホール']], PER = { d: '今日', y: '昨日', m: '今月', a: '通算' };
+  let mine = '', per = 'd';
+  function tabs() {
+    const T = $('dTabs'); if (!T.querySelector('[data-ht]')) T.insertAdjacentHTML('beforeend', MY.map(([k, n]) => `<button data-ht="${k}">${n}</button>`).join(''));
+    T.querySelectorAll('button').forEach(b => b.classList.toggle('on', mine ? b.dataset.ht === mine : b.dataset.dt === Data.tab)); $('dPane').hidden = !!mine; $('hPane').hidden = !mine;
+  }
+  Data.draw = (f) => { draw0(f); tabs(); };
+  function pane() {
+    const el = $('hPane'); if (mine === 'rank') { el.innerHTML = `<div class="ka-wrap ka-th-${MID}"></div>`; KA.renderRanking(el.firstChild, { machine: MID }); } else if (mine === 'hall') { el.innerHTML = '<div></div>'; KA.mountHallPane(el.firstChild); } else if (mine === 'my') my(el);
+  }
+  const keyOf = (p) => p === 'd' ? dayOf() : p === 'y' ? KA.jst(Date.now() - 864e5).d : KA.jst().m;
+  function my(el) {
+    acc(); const L = R.life, b = per === 'a' ? L.all : per === 'm' ? L.months[keyOf('m')] : L.days[keyOf(per)], f = (n) => n0(n).toLocaleString(), t = (k, v, c = '') => `<div class="dc"><i>${k}</i><b class="${c}">${v}</b></div>`, pn = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '', cnt = (c) => `${f(c)}回<small>${c ? '1/' + (b.spins / c).toFixed(1) : '—'}</small>`;
+    let h = `<p class="none">${PER[per]}の記録は、まだありません</p>`;
+    if (b && b.spins > 0) {
+      const g = R.graph, mi = KA.MACHINES.findIndex(m => m.id === MID); let c;
+      if (per === 'd' || per === 'y') { const k = keyOf(per), p = g.day === k ? g.p : g.prev && g.prev.day === k ? g.prev.p : []; c = KA.dayLine(p.map(x => [mi, x[1], x[0]]), PER[per] + 'の収支推移'); }
+      else { const ks = Object.keys(L.days).sort().filter(k => (per === 'a' || k.slice(0, 6) === keyOf('m')) && (L.days[k].spins || L.days[k].profit)); let s = per === 'a' ? b.profit - ks.reduce((x, k) => x + L.days[k].profit, 0) : 0; c = KA.cumChart(ks.map(k => ({ k, day: n0(L.days[k].profit), cum: n0(s += L.days[k].profit) })), PER[per] + 'の収支推移', 'その日'); }
+      h = `<div class="dgrid"><div class="dw"><div class="dc big"><i>${PER[per]}の収支（等価）</i><b class="${pn(b.profit)}">${KA.yen(b.profit)}</b></div></div></div><div class="ka-wrap ka-th-${MID}">${c}</div><div class="dgrid">${t('総回転', f(b.spins) + '回')}${t('初当たり', cnt(b.hits))}${t('LT突入', cnt(b.rushes))}${t('1500個の回数', f(b.loops) + '回')}${t('最高出玉', f(b.maxTotal) + '個')}${t('総獲得出玉', f(b.disp) + '個')}${t('最大連チャン', b.mc ? b.mc + '連' : '—')}${t('平均連チャン', b.rushes ? (b.rushHits / b.rushes).toFixed(1) + '連' : '—')}${t('最大ハマり', f(b.maxHama) + '回転')}${t('総投資', f(b.invest) + '円')}${t('瞬間最高', KA.yen(b.pk || 0), 'pos')}${t('瞬間最低', KA.yen(b.tr || 0), 'neg')}</div>`;
+    }
+    el.innerHTML = `<div class="seg" style="margin-bottom:6px">${Object.keys(PER).map(k => `<button data-per="${k}" class="${k === per ? 'on' : ''}">${PER[k]}</button>`).join('')}</div>${h}<p>この台（401〜406番）で打った分の合計です。テスト中の分は入りません。</p>`;
+    el.querySelectorAll('[data-per]').forEach(x => x.onclick = () => { per = x.dataset.per; my(el); });
+  }
+  function mountUI() {
+    const st = document.createElement('style'), hide = (el) => { if (el) el.style.display = 'none'; };
+    st.textContent = '#dTabs{flex-wrap:wrap!important}#dTabs button{flex:1 1 22%}#hPane{font-size:13px}#hPane>p{color:var(--mute);margin:6px 0}#hPane[hidden]{display:none}.hIn{display:flex;gap:6px}.hIn input{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0006;color:var(--ink);font-size:16px}'; document.head.appendChild(st);
+    $('dPane').insertAdjacentHTML('afterend', '<section id="hPane" hidden></section>');
+    $('dTabs').addEventListener('click', (e) => { const h = e.target.dataset.ht; if (h) { mine = h; tabs(); pane(); } else if (e.target.dataset.dt) { mine = ''; tabs(); } });
+    $('bHome').onclick = () => KA.leave(); $('bHome').parentNode.querySelector('b').textContent = `${NO}番 ファントム・バレット`;
+    // 設定の画面：台の設定は選べない・見えない。テストはパスワードのあと
+    const seg = document.querySelector('[data-setting="1"]').parentNode; hide(seg); hide($('ans').parentNode); hide($('setInfo')); hide($('setInfo').nextElementSibling);
+    seg.previousElementSibling.textContent = '台の設定（実機の設定1〜6。3は無し）'; $('distT').nextElementSibling.textContent = '401〜406番台は、毎朝この割合で台ごとに設定が決まります。全員同じ設定で、中身は次の日に「日別」で分かります。回転率はどの台も1,000円18回転です。';
+    const w = $('wipe'); w.previousElementSibling.textContent = '記録はこの端末に残り、生涯収支とランキングに入ります。'; hide(w);
+    document.querySelector('#mSet h4').insertAdjacentHTML('beforebegin', '<h4>名前（ホールと全部の台で共通）</h4><div class="hIn"><input id="hName" maxlength="10" placeholder="10文字まで"><button id="hOk">決定</button></div><p><label><input type="checkbox" id="hOn"> ランキングに参加する</label></p>');
+    $('hName').value = nameOf(); $('hOn').checked = onlineOn();
+    $('hOk').onclick = () => { const n = $('hName').value.trim(); if (!n) return toast('名前を入れてください'); KA.setName(n); $('hName').value = nameOf(); flush(); pushBal(true); toast('名前を決めました'); };
+    $('hOn').onchange = () => { R.set.online = $('hOn').checked; write(); if (onlineOn()) { flush(); pushBal(true); } };
+    const on = $('tOn'); hide(on); on.insertAdjacentHTML('beforebegin', '<div class="hIn" id="hGate"><input id="hPw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button id="hPwOk">開く</button></div>');
+    $('hPwOk').onclick = () => { const ok = $('hPw').value === '0218'; $('hPw').value = ''; if (!ok) return toast('パスワードが違います'); hide($('hGate')); on.style.display = ''; };
+  }
+
+  function init() {
+    KA.init({ machine: MID, isTest: () => testMode, isIdle, onDayEnd, onCap: () => stopAuto(),
+      onSave: () => { if (!live()) return; save(); summary(); pushBal(true); },
+      onLost: () => { hold_ = true; dead = true; try { stopAuto(); } catch (e) {} } });
+    openUnit(); late(); ready = true; autoPush = +R.set.autoPush || 0;
+    mountUI(); mark(); write(true); drawSet(); settle(); Data.draw(true); draw(); summary();
+    setInterval(sync, 1000); setTimeout(() => { flush(); pushBal(false); }, 3000);
+    // game.js の「閉じる時の保存」は、包む前の save を覚えている。試作の記録（saopb:save）を上書きしないよう、元に戻す
+    addEventListener('pagehide', () => { try { if (load0 == null) localStorage.removeItem('saopb:save'); else localStorage.setItem('saopb:save', load0); } catch (e) {} });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && live()) { save(); summary(); pushBal(true); } });
+  }
+  init();
+  return { on: true, setOf, rec: R, sync, acc };
+})();

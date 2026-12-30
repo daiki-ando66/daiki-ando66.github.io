@@ -15,6 +15,7 @@
 //   ka2.5：グール999の詳細で、初当たりを図柄揃いとCHARGEに分けて出す
 //   ka2.6：台が KA.track('hit', n, { feed: false }) で数だけ数え、単発が決まった所で KA.feedSingle() を呼べるように（CHARGE・チンアナゴを履歴に載せない。続けて当たっても抜けない）
 //   ka2.2：グール999の回転率（scale）・ランキング・色を用意。開店は台の一覧の soon: true を消すだけ
+//   ka2.13：ファントム・バレット（saopb）を用意。開店日は台の一覧の SAO_OPEN（1月1日）。その前は、お試し中だけ座れる
 //   ka2.1：準備中の台の一覧（KA.SOON）。ホールに消灯で並べるだけで、座れない・データにも出ない
 // =========================================================================
 (function () {
@@ -78,7 +79,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.12' };
+  const KA = window.KA = { VER: 'ka2.13' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -86,6 +87,8 @@
   // ---- 台の一覧（新しい台はここに1行足す） ----
   //   soon: true … 準備中。ホールに消灯で並べるだけで、座れない・記録しない・データやランキングにも出ない（KA.SOON に入る）
   //   台の順番は、収支の線の記録（台の番号）に使っているので入れ替えない
+  const pad = (n) => String(n).padStart(2, '0');
+  const SAO_OPEN = '20270101';  // ファントム・バレットの開店日（この日の0時から。空にすると準備中のまま。お試し中は開いている）
   const LIST = [
     { id: 'rezero', title: 'Re:ゼロ 鬼がかり', short: 'リゼロ', path: '/re-zero-2/', color: '#c8102e', img: '/assets/rezero.webp',
       units: [101, 102, 103, 104, 105, 106, 107, 108], rate: { center: 15.0, from: { day: '20270101', center: 14.2 }, min: 12.0, max: 24.0 } },
@@ -94,8 +97,8 @@
     // グール999：ボーダー 30.3（リゼロの約1.9倍）なので、中心・揺れ（scale）・下限・上限を約1.9倍に
     { id: 'ghoul999', title: '東京喰種（グール999）', short: '喰種', path: '/ghoul999/', color: '#8b5cf6', img: '/assets/ghoul999.webp',
       units: [301, 302, 303, 304, 305, 306], rate: { center: 28.5, from: { day: '20270101', center: 27.0 }, min: 23.0, max: 45.0, scale: 1.9 } },
-    { id: 'saopb', title: 'ファントム・バレット', short: 'GGO', path: '/saopb/', color: '#16a34a', img: '/assets/saopb.webp', soon: true,
-      units: [401, 402, 403, 404, 405, 406] },
+    { id: 'saopb', title: 'ファントム・バレット', short: 'GGO', path: '/saopb/', color: '#16a34a', img: '/assets/saopb.webp', soon: !(TRY || (SAO_OPEN && jst().d >= SAO_OPEN)),
+      units: [401, 402, 403, 404, 405, 406] },      // 回転率はどの台も同じ（rate なし）。台ごとの違いは設定（saopb/hall-link.js の setOf）
   ];
   KA.MACHINES = LIST.filter(m => !m.soon);
   KA.SOON = LIST.filter(m => m.soon);
@@ -104,7 +107,6 @@
   KA.machineOfUnit = machineOfUnit; KA.machine = M;
 
   // ---- 小物 ----
-  const pad = (n) => String(n).padStart(2, '0');
   function jst(t) {
     const d = new Date((t == null ? Date.now() : t) + 9 * 3600e3), y = d.getUTCFullYear(), mo = d.getUTCMonth() + 1, da = d.getUTCDate();
     return { y, mo, da, d: `${y}${pad(mo)}${pad(da)}`, m: `${y}${pad(mo)}`, label: `${mo}/${da}`, dow: '日月火水木金土'[d.getUTCDay()] };
@@ -217,7 +219,7 @@
   function capBest(v, o) { const c = o && o.chains; if (!mine()) return; const d = capAll()[W.day]; if (!d || d.f || !(d.u > 0) || !(v > num(d.x && d.x.v))) return; d.x = { v: Math.round(v), c: Math.round(num(c)), x: ((o && o.d) || []).slice(0, 6).map(n => Math.min(999999, Math.max(0, Math.round(num(n))))), i: KA.MACHINES.findIndex(m => m.id === opts.machine) + 1 }; capSave(); }
   // オスイチ：その日の勝負の1回転目で当たり（CHARGE・チンアナゴ止まりは数えない）。1日1回だけなので、台を移ってもやり直せない
   //   d.o = 機種の番号（1から）。送り先は m.cap5os（spins＝機種の番号）。割合は 初当たりの確率（リコリコはチンアナゴ止まり、グールは CHARGE 止まりを除く）
-  const CAP_OS = CAP_ID + 'os', OS_N = { rezero: 350, lycoreco: 325, ghoul999: 990 };
+  const CAP_OS = CAP_ID + 'os', OS_N = { rezero: 350, lycoreco: 325, ghoul999: 990, saopb: 220 };
   function capOs() {
     if (isTest() || !mine()) return; const d = capAll()[W.day]; if (!d || d.f || d.o || !d.m || Object.values(d.m).reduce((t, x) => t + num(x.n), 0) !== 1) return;
     d.o = KA.MACHINES.findIndex(m => m.id === opts.machine) + 1; capSave(); KA.toast(`オスイチ達成！ 今日の1回転目で当たりました（${osTxt(opts.machine)}）`, 5000);
@@ -403,7 +405,7 @@
   KA.isZoro = (t) => { const k = jst(t); return k.mo === k.da || k.da === 11 || k.da === 22; };
   const rateMemo = {};
   function machineRates(mid, dayKey) {
-    const m = M(mid); if (!m) return {};
+    const m = M(mid); if (!m || !m.rate) return {};
     let st = rateMemo[mid];
     if (!st) st = rateMemo[mid] = { i: -1, base: {}, ev: {}, prevEv: false, out: {} };
     if (st.out[dayKey]) return st.out[dayKey];
@@ -719,6 +721,7 @@
 .ka-dgn{font-size:10px;color:var(--t-mute,#d9b3b3);margin-top:3px}.ka-dgn .lg.l{color:var(--t-gold,#ffb81c)}.ka-dgn .lg.p{color:#34d399}.ka-dgn .lg.n{color:#fb7185}
 .ka-det .ka-tbl{margin-top:6px}
 .ka-th-rezero{--t-card:#2a1209;--t-line:#7c3a1280;--t-ink:#fdecc8;--t-mute:#e7b97a;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#9f1239,#c2410c);--t-on-ink:#fff7e0;--t-on-line:#fcd34d;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#4a2510}
+.ka-th-saopb{--t-card:#241d17;--t-line:#5a4a3a;--t-ink:#fff4e6;--t-mute:#d2bfa8;--t-gold:#ffb04a;--t-on:#f07f1d;--t-on-ink:#1b0f03;--t-on-line:#ffc58a;--t-pos:#7fe08a;--t-neg:#ff8f85;--t-me:#3a2c1f}
 .ka-th-ghoul999{--t-card:#1a0d28;--t-line:#4c2a7280;--t-ink:#f6f0ff;--t-mute:#b7a6d6;--t-gold:#fbbf24;--t-on:linear-gradient(90deg,#6d28d9,#be123c);--t-on-ink:#fff;--t-on-line:#c4b5fd;--t-pos:#34d399;--t-neg:#fb7185;--t-me:#2e1747}
 .ka-th-lycoreco{--t-card:#0b1534;--t-line:#2b3d80;--t-ink:#f5f7ff;--t-mute:#97a3cf;--t-gold:#ffd54a;--t-on:#1d3a8f;--t-on-ink:#fff;--t-on-line:#9fc0ff;--t-pos:#34d399;--t-neg:#ff4d63;--t-me:#1a2a5e}
 .ka-legend{display:flex;gap:12px;font-size:11px;color:#6a4a4a;margin-top:4px}
@@ -812,12 +815,13 @@
   // 珍しい記録の称号：オスイチのほかは、10万円分の1日で1,000日に1回くらいの物だけ（3台を100万日ずつ計算）。増やす時はここに足す
   //   爆勝ち 38万円 1/1,300・1/1,300・1/720　怪物RUSH 8万発 1/1,400・1/1,770・1/850　RUSH祭り 1/1,750・1/1,930・1/1,400（喰種・リゼロ・リコリコ）
   //   1回も当たらない日（MAX負け）は リゼロ 1/58・リコリコ 1/286・喰種 1/2,155 で珍しくないので、1日の称号にはしない。週に2日あったら 爆負け（awardOf）
-  const RUSH_FES = { rezero: 9, lycoreco: 10, ghoul999: 7 };
+  //   ファントム・バレットは出玉の波が大きいので、別の線にする（爆勝ち 48万円 1/1,300、怪物RUSH 9万発 1/1,100、RUSH祭り 13回 1/1,900。MAX負けは 1/3,300）
+  const RUSH_FES = { rezero: 9, lycoreco: 10, ghoul999: 7, saopb: 13 };
   function rareOf(r) {
     const c = r && r.m && r.m[CAP_ID]; if (!c) return [];
     const out = [], full = num(c.spins) >= CAP - 30, p = num(c.profit), b = bestOf(r), L = KA.MACHINES.filter(m => r.m[CAP_ID + m.id]);
-    if (full && p >= 380000) out.push({ t: '爆勝ち', v: yen(p), l: luckOf(c).txt });
-    if (b && b.v >= 80000) out.push({ t: '怪物RUSH', v: `${b.v.toLocaleString()}発`, l: '約1,300日に1回' });
+    if (full && p >= (L.some(m => m.id === 'saopb') ? 480000 : 380000)) out.push({ t: '爆勝ち', v: yen(p), l: luckOf(c).txt });
+    if (b && b.v >= (b.m && b.m.id === 'saopb' ? 90000 : 80000)) out.push({ t: '怪物RUSH', v: `${b.v.toLocaleString()}発`, l: '約1,300日に1回' });
     const os = r.m[CAP_OS], om = os && KA.MACHINES[num(os.spins) - 1]; if (om) out.push({ t: 'オスイチ', v: '1回転目で当たり', l: `${om.short}で${osTxt(om.id)}` });
     if (L.length === 1 && RUSH_FES[L[0].id]) { const n = num(r.m[CAP_ID + L[0].id].rushes); if (n >= RUSH_FES[L[0].id]) out.push({ t: 'RUSH祭り', v: `RUSH ${n}回`, l: '約1,700日に1回' }); }
     return out;
@@ -874,7 +878,9 @@
     const n = (i) => num(x && x[i]), c = (i, t) => n(i) ? `${t}×${n(i)}` : '', f = (v) => v.toLocaleString();
     const L = mid === 'rezero' ? [n(5) ? '3000スタート' : '', c(0, '6000'), c(1, '1500'), c(2, '300'), c(3, 'Re:Start'), c(4, 'ウェディング')]      // 6000・1500・300・Re:Start・ウェディング・3000で始まったか
       : mid === 'lycoreco' ? [c(0, 'UD'), n(1) ? `UD合計 ${f(n(1))}個` : '', n(0) > 1 ? `UD最大 ${f(n(2))}個` : '', c(3, '3000'), c(4, '750')]      // UD回数・合計・最大・3000・750
-      : mid === 'ghoul999' ? [c(0, '上乗せ'), n(1) ? `1回の最大 ${f(n(1))}発` : ''] : [];                // 上乗せの回数・1回の当たりの最大
+      : mid === 'ghoul999' ? [c(0, '上乗せ'), n(1) ? `1回の最大 ${f(n(1))}発` : '']
+      : mid === 'saopb' ? [n(3) ? '1500スタート' : '', c(0, '1500'), c(2, '450'), c(1, '300')] : [];      // 1500・300・450の回数・1500で始まったか
+                   // 上乗せの回数・1回の当たりの最大
     return L.filter(Boolean);
   }
   const rushChips = (mid, x) => { const L = rushDet(mid, x); return L.length ? `<div class="ka-rd">${L.map(t => `<span>${t}</span>`).join('')}</div>` : ''; };
@@ -936,8 +942,8 @@ ${a.rare.length ? `<h5>珍しい記録</h5>${a.rare.map(x => row('t', x.d ? 'day
   const RK = { mach: 'all', met: 'rush', per: 'd', oth: 'spins', worst: false, open: '' };
   const balPath = (mid) => mid === 'all' ? '/life' : mid === 'rezero' ? '/bal' : `/${mid === 'lycoreco' ? 'lyco' : mid}/bal`;
   const rushPath = (mid) => mid === 'rezero' ? '/rush' : `/${mid === 'lycoreco' ? 'lyco' : mid}/rush`;
-  const n6Lab = (mid) => mid === 'rezero' ? '6000回数' : mid === 'ghoul999' ? '上乗せ回数' : 'UD回数';
-  const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', n6Lab(mid)]].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : mid === 'ghoul999' ? [['maxHama', 'ハマり']] : []);
+  const n6Lab = (mid) => mid === 'rezero' ? '6000回数' : mid === 'ghoul999' ? '上乗せ回数' : mid === 'saopb' ? '1500個の回数' : 'UD回数';
+  const OTHERS = (mid) => [['spins', '回転数'], ['rushes', 'RUSH回数'], ['mc', '最大連チャン'], ['n6000', n6Lab(mid)]].concat(mid === 'rezero' ? [['wed', 'ウェディング'], ['hama', 'ハマり']] : mid === 'ghoul999' || mid === 'saopb' ? [['maxHama', 'ハマり']] : []);
   const shortYen = (v) => Math.abs(v) >= 10000 ? `${v < 0 ? '−' : ''}${(Math.round(Math.abs(v) / 1000) / 10)}万` : `${Math.round(v)}`;
   function dtile(l, v, cls) { return `<div class="ka-dt"><i>${l}</i><b class="${cls || ''}">${v}</b></div>`; }
   // ka1.5：リゼロのマイデータと同じグラフ（累計の線＋日ごと／月ごとの棒。棒を押すとその日の金額）
