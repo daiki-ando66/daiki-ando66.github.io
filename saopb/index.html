@@ -76,8 +76,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
 .close{width:100%;margin-top:14px}input[type=range]{width:100%;accent-color:var(--or)}
 #six{position:absolute;left:0;top:22%;width:14px;height:26%;border-radius:0 8px 8px 0;opacity:0}#six.on{opacity:1;box-shadow:0 0 18px #fff}
 #note{position:absolute;right:8px;top:16px;max-width:75%;background:#000c;border:2px solid #fff;border-radius:8px;padding:4px 10px;font-size:14px;font-weight:700;display:none}#note.on{display:block}
-#coins{line-height:0;display:flex;align-items:center;gap:3px}#coins i{flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #fff}#coins img{flex:none;width:20px;height:20px}#coins img+img{margin-left:-10px}
-.banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy.pic{left:2cqw;right:auto;top:2cqh;animation:bang .35s ease-out both}#fxl:has([src*="res_02"]) .trophy.pic{left:auto;right:2cqw}.trophy.pic img{height:24cqh;filter:drop-shadow(0 0 8px #000)}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
+#coins{line-height:0;display:flex;align-items:center;gap:3px}#coins i{flex:none;width:11px;height:11px;border-radius:50%;border:1px solid #fff}#coins img{flex:none;width:26px;height:26px}#coins img+img{margin-left:-13px}
+.banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy.pic{left:2cqw;right:auto;top:2cqh;animation:bang .35s ease-out both}#fxl:has([src*="res_02"]) .trophy.pic{left:auto;right:1cqw;top:1cqh}#fxl:has([src*="res_02"]) .trophy.pic img{height:20cqh}.trophy.pic img{height:24cqh;filter:drop-shadow(0 0 8px #000)}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
 li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
 /* 部品の画像 */
 .ph.on{background:none;outline:0;text-shadow:0 0 6px #000,0 0 3px #000}
@@ -114,8 +114,11 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 #lcd.rush #bg .art{object-position:50% 0}
 #kill{--iw:max(100cqw,calc(100cqh*1170/1521));position:absolute;left:calc(50cqw + (var(--x) - .5)*var(--iw));top:calc(var(--y)*var(--iw)*1521/1170);transform:translateY(-50%);font:italic 700 min(4cqw,16px)/1 sans-serif;color:#fff;text-shadow:0 0 3px #000,0 0 3px #000}
 /* 部品を出している間の、ほかの物の置き場所。右の列を空け、獲得・連・コインは小図柄の上へ */
-.ltui #rBox{left:2cqw;transform:none;bottom:calc(min(64cqw,52cqh)*.536 + 2cqh);max-width:62cqw;padding:1px 8px 3px}.ltui #rHead:not(:has(span:not(:empty))){display:none}.ltui #coins{max-width:36cqw;overflow:hidden;justify-content:flex-end}.ltui :is(.fx.rem,.fx.reload){right:19cqw}.ltui .fx.scope{left:3cqw;width:74cqw;top:14cqh;height:min(70cqw,40cqh)}
+.ltui #rBox{left:2cqw;transform:none;bottom:calc(min(64cqw,52cqh)*.536 + 2cqh);max-width:62cqw;padding:1px 8px 3px}.ltui #rHead:not(:has(span:not(:empty))){display:none}.ltui #coins{max-width:44cqw;overflow:hidden;justify-content:flex-end}.ltui :is(.fx.rem,.fx.reload){right:19cqw}.ltui .fx.rem{top:16cqh}.ltui .fx.scope{left:3cqw;width:74cqw;top:14cqh;height:min(70cqw,40cqh)}
 .rush .lbtn{top:40cqh}.rush .lbtn.ui_mash_btn{top:46cqh}.rush .lbtn.ui_mash_btn img{height:min(26cqw,20cqh)}
+/* 位置調整モード（adjust.js） */
+#adjLay,#adjP{display:none}.adj #adjLay{display:block;position:absolute;left:var(--lx);top:var(--ly);width:var(--lw);height:var(--lh);touch-action:none;z-index:3}#adjBox{position:absolute;outline:2px dashed #ffe14a;outline-offset:2px;pointer-events:none;box-shadow:0 0 0 1px #000}
+.adj #adjP{display:block;position:fixed;left:50%;bottom:0;transform:translateX(-50%);z-index:55;width:var(--w);background:#0f0c09f2;border-top:1px solid var(--line);padding:5px 6px calc(5px + env(safe-area-inset-bottom))}#adjP>div{display:flex;gap:4px;margin-top:4px}#adjP select{flex:1;min-width:0;height:36px;font-size:16px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px}#adjP button{flex:1;min-height:36px;padding:2px;font-size:13px;line-height:1.2}#adjP .k button{font-size:16px}#adjV{margin:3px 2px 0;font-size:12px;line-height:1.3;text-align:center}#adjT{width:100%;height:84px;margin-top:4px;font:12px/1.4 monospace;-webkit-user-select:text;user-select:text}body.adj{padding-bottom:260px}.adj #toast{bottom:auto;top:calc(60px + env(safe-area-inset-top))}
 /* カスタム（custom.js）。絵が無い間は文字だけ */
 .fx.say{position:absolute;left:0;right:0;top:26cqh;text-align:center;pointer-events:none;animation:cut .14s ease-out;white-space:nowrap}.say img{height:26cqh;max-width:94cqw;object-fit:contain}.say b{font-size:min(16cqw,14cqh);line-height:1.2;font-style:italic;text-shadow:0 0 8px #000,0 0 4px #000}.say.red b{color:#ff4a3d}.say.gold b{color:#ffd257}.say.blue b{color:#5cc8ff}.say.g b{color:#c9e23c}.say.rb b{color:#ff8bf0}
 #push.vibe .bi{animation:bz .06s linear infinite;filter:brightness(1.5)}#push.vibe:not(.up,.lever){opacity:1;transform:translateY(-14px) scale(1.25)}
@@ -171,10 +174,10 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>台の設定（実機の設定1〜6。3は無し）</h4><div class="seg"><button data-setting="1">1</button><button data-setting="2">2</button><button data-setting="4">4</button><button data-setting="5">5</button><button data-setting="6">6</button></div><div class="seg" style="margin-top:6px"><button data-setting="x">おまかせ（設定を隠す）</button><button id="ans" hidden>答えを見る</button></div><p id="setInfo"></p><p>選ぶと設定変更になり、PHANTOMモードから始まります。</p>
   <h4>記録</h4><p>記録はこのブラウザの中だけに残ります。</p><button id="wipe">記録を消す</button>
   <h4>テスト</h4><p>テスト中の当たりは、終わると持ち玉と履歴から消えます。</p><button id="tOn"></button>
-  <div id="tBody" hidden><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
+  <div id="tBody" hidden><h4>位置の調整</h4><button id="adjOpen">位置調整モードを開く</button><p>部品を指で動かし、数値をコピーしてチャットに貼れます。動かした位置は、この端末でそのまま遊んで確かめられます。</p><h4>早送り</h4><div class="seg"><button data-sp="1">×1</button><button data-sp="2">×2</button><button data-sp="4">×4</button></div><div id="tList"></div></div>
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.19"></script><script src="art.js?v=p0.19"></script><script src="studio.js?v=p0.19"></script><script src="sound.js?v=p0.19"></script><script src="fx.js?v=p0.19"></script><script src="gsound.js?v=p0.19"></script><script src="yaku.js?v=p0.19"></script><script src="ltui.js?v=p0.19"></script><script src="custom.js?v=p0.19"></script><script src="game.js?v=p0.19"></script>
+<script src="spec.js?v=p0.20"></script><script src="art.js?v=p0.20"></script><script src="studio.js?v=p0.20"></script><script src="sound.js?v=p0.20"></script><script src="fx.js?v=p0.20"></script><script src="gsound.js?v=p0.20"></script><script src="yaku.js?v=p0.20"></script><script src="ltui.js?v=p0.20"></script><script src="custom.js?v=p0.20"></script><script src="adjust.js?v=p0.20"></script><script src="game.js?v=p0.20"></script>
 </body>
 </html>
