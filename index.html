@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.17">
+<meta name="app-version" content="hall1.21">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -48,6 +48,8 @@ button{font-family:inherit;cursor:pointer}
 /* hall1.3：準備中の台（消灯・押せない） */
 .unit.soon{cursor:default}
 .unit.soon img{filter:grayscale(1) brightness(.38)}
+[id^=soon-] .ih b{font-size:15px;white-space:nowrap}[id^=soon-] .pillar{white-space:nowrap}
+.unit.soon .plate small{display:block;font-size:17px;letter-spacing:0;margin-bottom:4px;color:#c8102e}
 .unit.soon .no{background:#3a3a3a;color:#aaa}
 .unit.soon .plate{position:absolute;left:8px;right:8px;top:62px;background:#fff;color:#2a0a0a;border:2px solid #c8102e;border-radius:4px;text-align:center;font-weight:900;font-size:14px;line-height:1;padding:7px 0;letter-spacing:.08em;box-shadow:0 2px 6px #000a}
 .tabs{position:fixed;bottom:0;left:0;right:0;height:calc(62px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);background:#0b0b0b;display:grid;grid-template-columns:repeat(3,1fr);text-align:center;border-top:1px solid #333;z-index:50}
@@ -171,6 +173,8 @@ KA.initHall();
 // ---- hall1.5：新台の宣伝。until を過ぎると自動で消え、島も元の並び（番号順）に戻る ----
 //   ファントム・バレットが開いたら、そちらが新台になる（img を消すと、宣伝の絵と開店演出は出さず、「新台」の札と並び順だけ）。w：横長の絵。切らずに全部見せる
 const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'assets/ad_saopb.webp?v=2', led: '登場！', w: 1 } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
+// 開店前の予告（準備中の間だけ。開いたら自動で消える）
+const PRE = { mid: 'saopb', img: 'assets/ad_saopb.webp?v=2', when: '1/1 0:00', led: '1月1日 0:00 新台 SAO ファントムバレット 実装！' }, preM = (KA.SOON || []).find(m => m.id === PRE.mid);
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
 // ---- 開店演出（その日最初だけ） ----
@@ -190,7 +194,7 @@ const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NE
 //   d：出し始める日（その日の0時から出る）。t：見出し（15文字くらいまで）。x：本文（短く）。img：絵。no：台の番号（「台を見る」が付く）。tag：札の字
 const NEWS = [
   KA.machine('saopb') ? { d: '20270101', t: 'SAO ファントムバレット登場', x: '401〜406番で打てます。回転率はどの台も同じで、台ごとに設定が違います。設定は毎朝変わります。', img: 'assets/saopb.webp', no: 401, tag: '新台' }
-    : { d: '20261231', t: 'SAO ファントムバレット', x: '次の新台です。ただいま準備中。401〜406番に入ります。', img: 'assets/saopb.webp', tag: '近日登場' },
+    : { d: '20261231', t: 'SAO ファントムバレット', x: '次の新台です。1月1日 0:00 に、401〜406番に入ります。', img: 'assets/saopb.webp', tag: '近日登場' },
   { d: '20270101', t: '10万円勝負スタート', x: '全員同じ10万円分で、その日の収支を競います。週の表彰は月曜、月の表彰は1日です。', tag: 'イベント' },
   { d: '20270101', t: 'ホールをリニューアル', x: '名前は右上の歯車から変えられます。生涯収支とランキングには「今年・去年」が付きました。', tag: 'お知らせ' },
   { d: '20261226', t: '東京喰種（グール999）', x: '301〜306番で打てます。', img: 'assets/ghoul999.webp', no: 301, tag: NEW.mid === 'ghoul999' ? '新台' : '稼働中' },
@@ -214,7 +218,7 @@ function ledText() {
   if (KA.isZoro()) ev.push('ゾロ目の日'); if (k.da % 10 === 7) ev.push('7のつく日');
   let best = null; Object.keys(UY).forEach(no => { if (UY[no].m > 0 && (!best || UY[no].m > best.m)) best = { no, m: UY[no].m }; });
   const bm = best && KA.machineOfUnit(best.no);
-  return [`本日 ${k.mo}月${k.da}日（${k.dow}）`, ev.length ? ev.join('・') : '', isNew() ? `新台 ${KA.machine(NEW.mid).title} ${NEW.led}` : '', '全台 4円等価', '日付が変わると自動で精算します',
+  return [`本日 ${k.mo}月${k.da}日（${k.dow}）`, preM ? PRE.led : '', preM ? '1月1日 0:00 10万円勝負スタート！' : '', ev.length ? ev.join('・') : '', isNew() ? `新台 ${KA.machine(NEW.mid).title} ${NEW.led}` : '', '全台 4円等価', '日付が変わると自動で精算します',
     bm ? `昨日の最高出玉：${bm.short} ${best.no}番 ${best.m.toLocaleString()}発` : ''].filter(Boolean).map(s => '★ ' + s).join(' ') + ' ★';
 }
 function picks() {
@@ -232,12 +236,12 @@ function home() {
   const pick = (x, tag, line) => x ? `<button class="pick" data-no="${x.no}"><img src="${x.m.img.slice(1)}" alt=""><div><span class="tag">${tag}</span><b>${x.no}番</b>${line(x)}</div></button>` : '';
   const pk = [pick(p.tBest, '今日いちばん出てる', x => `当たり ${x.t.h}回・RUSH ${x.t.r}回`), pick(p.yBest, '昨日よく出た', x => `昨日 RUSH ${x.y.r}回・当たり ${x.y.h}回`), pick(p.eRand, '今日まだ誰も', () => '総回転 0')].join('');
   const nw = isNew(), nm9 = nw && KA.machine(NEW.mid), list = nw ? [nm9, ...KA.MACHINES.filter(m => m !== nm9)] : KA.MACHINES;     // 新台の間は、その島をいちばん上に
-  const adv = nw && NEW.img ? `<button class="adv" id="adv"><img src="${NEW.img}" alt="${esc(nm9.title)} ${NEW.led}"${NEW.w ? ' style="aspect-ratio:16/9"' : ''}><div><span>${nm9.units[0]}〜${nm9.units[nm9.units.length - 1]}番台</span><i>空いている台へ</i></div></button>` : '';
+  const adv = preM ? `<button class="adv" id="pre"><img src="${PRE.img}" alt="${PRE.led}" style="aspect-ratio:16/9"><div><span>${esc(preM.title)}</span><i>${PRE.when} 実装</i></div></button>` : nw && NEW.img ? `<button class="adv" id="adv"><img src="${NEW.img}" alt="${esc(nm9.title)} ${NEW.led}"${NEW.w ? ' style="aspect-ratio:16/9"' : ''}><div><span>${nm9.units[0]}〜${nm9.units[nm9.units.length - 1]}番台</span><i>空いている台へ</i></div></button>` : '';
   const islands = list.map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b>${m === nm9 ? '<i class="new">新台</i>' : '<small>→ 横にスクロール</small>'}</div><div class="row">${m.units.map(no => {
     const t = U[no] || { h: 0, r: 0, s: 0 }, hot = p.tBest && p.tBest.no === no ? '今日◎' : p.yBest && p.yBest.no === no ? '昨日◎' : '';
     return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
   }).join('')}</div></div>`).join('');
-  const soon = (KA.SOON || []).map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b><small>準備中</small></div><div class="row">${m.units.map(no => `<div class="unit soon"><img src="${m.img.slice(1)}" alt="" loading="lazy"><div class="plate">準備中</div><div class="no">${no}</div></div>`).join('')}</div></div>`).join('');
+  const soon = (KA.SOON || []).map(m => `<div class="island" id="soon-${m.id}" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b>${m === preM ? `<i class="new">${PRE.when}</i>` : '<small>準備中</small>'}</div><div class="row">${m.units.map(no => `<div class="unit soon"><img src="${m.img.slice(1)}" alt="" loading="lazy"><div class="plate">${m === preM ? `<small>${PRE.when}</small>実装` : '準備中'}</div><div class="no">${no}</div></div>`).join('')}</div></div>`).join('');
   app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><button class="gear" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button></div>
 <div class="led"><span>${esc(ledText())}</span></div>
 ${newsBar()}
@@ -250,6 +254,7 @@ ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータか�
 ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
   bindFeed(); KA.mountCap($('#cap')); $('#race').onclick = () => KA.onCapRank();
   const nb = $('#news'); if (nb) nb.onclick = newsOpen;
+  if ($('#pre')) $('#pre').onclick = () => $('#soon-' + PRE.mid).scrollIntoView({ behavior: 'smooth', block: 'center' });
   if ($('#adv')) $('#adv').onclick = () => { const a = nm9.units; detail(a.find(no => !(U[no] && U[no].s)) || a[0]); };
   app.querySelectorAll('[data-no]').forEach(b => b.onclick = () => detail(+b.dataset.no));
   const bs = $('#btnSettle'); let armed = 0;
