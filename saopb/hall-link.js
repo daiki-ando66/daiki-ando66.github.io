@@ -177,8 +177,16 @@ const Hall = (() => {
     if (!$('sBal')) return; const t = Data.today(), y = $('sBal'), now = Date.now(); y.textContent = KA.yen(t.yen); y.className = t.yen > 0 ? 'pos' : t.yen < 0 ? 'neg' : ''; $('sInv').textContent = fmt(t.invest) + '円'; $('sBalls').textContent = fmt(G.balls) + '発';
     if (!force && now - dashAt < 1000 && !isIdle()) return; dashAt = now; drawGraph();
     const z = G.pts0 || 0, v = (G.pts || []).concat(G.top || []).map(p => p - z); $('sTop').textContent = `最大 ${t.chain}連 / ${fmt(t.best)}個`; $('sPeak').textContent = `最高 ${sign(Math.max(0, ...v))} / 最低 ${sign(Math.min(0, ...v))}`;
+    guessBox(t);
     const sig = `${t.hits}:${t.H[0] ? t.H[0].t : ''}`; if (sig === dashSig) return; dashSig = sig;
     $('sHist').innerHTML = t.H.slice(0, 10).map(h => `<div class="hr${h.chain ? ' lt' : ''}"><span>${fmt(h.at)}回転</span><b>${h.chain ? `LT ${h.chain}連` : 'LTなし'}</b><span>${fmt(h.total)}個</span></div>`).join('') || '<div class="empty">まだ大当たりがありません</div>';
+  }
+  // 設定推測（data.js の計算）を、棒5本で見せる。示唆だけで残った設定があれば、右上に「◯以上 濃厚」
+  function guessBox(t) {
+    const g = Data.guess(), live_ = g.n || t.hits, top = Math.max(...g.all), ok = SETS5.filter((s, i) => g.hint[i] > 1e-9), no4 = !ok.includes(4) && ok.includes(1), lo = ok[0];
+    $('sBars').innerHTML = SETS5.map((s, i) => `<div class="${live_ && g.all[i] === top ? 'top' : ''}"><b>${g.all[i] < .0005 ? '0' : g.all[i] < .01 ? '1未満' : Math.round(g.all[i] * 100)}<small>%</small></b><u><s style="height:${Math.max(2, g.all[i] * 100).toFixed(0)}%"></s></u><i>設定${s}</i></div>`).join('');
+    $('sSure').textContent = lo === 6 ? '設定6 濃厚' : lo > 1 ? `設定${lo}以上 濃厚` : no4 ? '設定4ではない 濃厚' : '';
+    const e = (G.log || []).find(x => HINT[x.k].list[x.i][1] !== 'base'); $('sHint').textContent = e ? `最新のヒント：${HINT[e.k].list[e.i][0]}（${SaoSpec.MEAN[HINT[e.k].list[e.i][1]]}）` : live_ ? 'ヒントはまだ出ていません' : '当たりやヒントが出ると、動きます';
   }
   const shut = () => $('mData').classList.remove('on');
   function openData(g) {
@@ -192,14 +200,16 @@ const Hall = (() => {
     bar.querySelector('b').innerHTML = 'ファントム・<br>バレット'; how.textContent = '📖'; how.setAttribute('aria-label', '遊び方'); set.textContent = '⚙️'; set.setAttribute('aria-label', '設定');
     dt.textContent = '📊 台データ'; dt.classList.add('hot'); dt.insertAdjacentHTML('afterend', '<button class="tOff hot" id="bMy">💰 マイデータ</button>'); dt.onclick = () => openData('unit'); $('bMy').onclick = () => openData('my');
     $('mHow').querySelector('h3').firstChild.data = '📖 遊び方';
-    // 台の画面：番号 → 残りと回転率 → 4つの数字 → 差玉グラフ → 大当たり履歴
+    // 台の画面：番号 → 残りと回転率 → 4つの数字 → 差玉グラフ → 設定推測 → 大当たり履歴
     const sd = $('statDash'), old = sd.querySelector('.mini');
     document.body.insertAdjacentHTML('beforeend', '<div class="modal" id="mData"><div><h3><span id="dataT"></span><button class="mx" aria-label="閉じる">✕</button></h3></div></div>');
     const box = $('mData').firstChild; box.append($('dTabs'), $('dPane'), $('hPane')); box.querySelector('.mx').onclick = shut;
     sd.insertAdjacentHTML('beforebegin', `<div id="unitLbl">${NO}番台　KingAndoサウザンド</div>`);
     sd.insertAdjacentHTML('afterbegin', '<div class="sg"><div class="sc"><i>現在 / 総回転</i><b id="sCur"></b></div><div class="sc"><i>収支</i><b id="sBal"></b></div><div class="sc"><i>総投資</i><b id="sInv" class="neg"></b></div><div class="sc"><i>持ち玉</i><b id="sBalls"></b></div></div>'
       + '<div class="sCard"><div class="sh"><span>📈 差玉グラフ　<span id="gTop"></span></span><span id="sTop"></span></div><canvas id="graph"></canvas><div class="sf"><span>今日のこの台（日付が変わると0から）</span><span id="sPeak"></span></div></div>'
+      + '<button class="sCard" id="sSet"><div class="sh"><span>🔍 設定推測</span><span id="sSure"></span></div><div id="sBars"></div><div class="sf"><span id="sHint"></span><span>くわしく ›</span></div></button>'
       + '<div class="sCard"><div class="sh"><span>📜 大当たり履歴</span></div><div id="sHist"></div></div>');
+    $('sSet').onclick = () => { mine = ''; Data.tab = 'set'; openData('unit'); };
     $('sCur').append($('dCur'), $('dTot')); old.style.display = 'none';      // 初当たり・LT・差玉は、台データの窓で見る
   }
   function pane() {
@@ -225,7 +235,8 @@ const Hall = (() => {
     st.textContent = '#dock :is(#handle,#aHit,#aRush){font-size:min(17px,4.3vw);white-space:nowrap}#dTabs button{flex:1 1 auto!important;font-size:11px!important;white-space:nowrap}#dTabs[data-g=my] button:not([data-g=my]),#dTabs[data-g=unit] [data-g=my]{display:none}#mData section{background:none;padding:0}#mData>div{padding-bottom:20px}\
 .kbar>div{padding:calc(6px + env(safe-area-inset-top)) 6px 6px}.kbar button{height:32px;min-height:32px;padding:0 7px;font-size:11px;line-height:1;font-weight:900;white-space:nowrap}.kbar #bHome{font-size:13px}.kbar b{font-size:10.5px;font-weight:900;line-height:1.2;margin-left:2px;text-overflow:clip}.kbar .hot{color:#fff;border-color:#ffc58a;background:linear-gradient(180deg,#f07f1d,#a83a0c)}@media (max-width:385px){.kbar>div{gap:3px}}@media (max-width:350px){.kbar b{font-size:0}}\
 #unitLbl{text-align:center;font-size:11px;color:var(--mute);margin:4px 0 0}.sg{display:grid;grid-template-columns:1fr 1fr;gap:6px}.sc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:7px 10px;display:flex;justify-content:space-between;align-items:center;gap:6px;line-height:1.35;min-height:44px}.sc i{font-style:normal;font-size:11px;color:var(--mute);font-weight:700;white-space:nowrap}.sc b{font-size:16px;font-weight:900;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}.sc small{display:block;font-size:10.5px;color:#e0c48a;font-weight:700}#sBalls{color:#d4f54a}\
-.sCard{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.sh,.sf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800}.sf{font-size:10.5px;color:var(--mute);font-weight:700}.sCard #graph{height:112px;margin:6px 0 4px;border-radius:10px;background:#0007;border:1px solid var(--line)}\
+.sCard{margin-top:8px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:8px 10px}.sh,.sf{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:12px;font-weight:800}.sf{font-size:10.5px;color:var(--mute);font-weight:700}#sSet{display:block;width:calc(100%);text-align:left;font:inherit;color:inherit}#sSure{color:#ffd257}#sHint{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#sSet .sf span:last-child{flex:none;color:#ffb04a}#sBars{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:6px 0}#sBars div{text-align:center;line-height:1.3}#sBars b{display:block;font-size:14px;font-variant-numeric:tabular-nums;white-space:nowrap}#sBars b small{font-size:10px}#sBars u{display:flex;align-items:flex-end;height:46px;border-radius:6px;background:#0007;overflow:hidden;text-decoration:none}#sBars s{display:block;width:100%;background:#8d7b68}#sBars i{font-style:normal;font-size:11px;color:var(--mute)}#sBars .top s{background:var(--or)}#sBars .top :is(b,i){color:#ffb04a}\
+.sCard #graph{height:112px;margin:6px 0 4px;border-radius:10px;background:#0007;border:1px solid var(--line)}\
 #sHist{margin-top:6px;display:flex;flex-direction:column;gap:4px}#sHist .hr{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;font-size:12px;padding:5px 8px;border-radius:8px;background:#0004}#sHist span:last-child{text-align:right}#sHist b{font-size:11px;padding:1px 8px;border-radius:99px;background:#444}#sHist .lt b{background:#c2410c}#sHist .empty{font-size:12px;color:var(--mute);text-align:center;padding:8px}#hPane{font-size:13px}#hPane>p{color:var(--mute);margin:6px 0}#hPane[hidden]{display:none}.hIn{display:flex;gap:6px}.hIn input{flex:1;min-width:0;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:#0006;color:var(--ink);font-size:16px}'; document.head.appendChild(st);
     $('dPane').insertAdjacentHTML('afterend', '<section id="hPane" hidden></section>');
     $('dTabs').addEventListener('click', (e) => { const h = e.target.dataset.ht; if (h) { mine = h; tabs(); pane(); } else if (e.target.dataset.dt) { mine = ''; tabs(); } });
