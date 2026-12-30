@@ -1,5 +1,5 @@
 // =========================================================================
-// yaku.js（p0.23）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.3秒
+// yaku.js（p0.24）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.3秒
 //   ・見せ方だけ。抽選・出玉・当たり外れには関わらない（結果は受け取らない）
 //   ・動かすのは画像の transform・opacity・filter・clip-path と screen 合成だけ。光や破片の形は描かない
 //   ・時刻 t から全部の見た目を決める（draw）。コマが落ちても、音や着地とずれない
@@ -43,7 +43,7 @@ const Yaku = (() => {
     for (const k in ART) {
       const [n, w, h, v = ''] = ART[k], p = el[k]; p.innerHTML = ''; p._v = {};
       const base = FX.ok(n) ? mk('img', '', p) : mk('div', 'ykPh', p);
-      if (FX.ok(n)) { base.src = FX.img(n); base.alt = ''; } else base.innerHTML = `<b>${n}.webp</b><small>${w}×${h}</small>`;
+      if (FX.ok(n)) { base.src = FX.img(n); base.alt = ''; } else if (k.startsWith('eye') && FX.ok('s_total')) { base.className = 'ykEye ' + k; base.style.backgroundImage = `url(${FX.img('s_total')})`; } else base.innerHTML = `<b>${n}.webp</b><small>${w}×${h}</small>`;
       p._v[''] = base; for (const c of v) if (FX.ok(n) && FX.ok(n + '_' + c)) { const i = mk('img', '', p); i.src = FX.img(n + '_' + c); i.alt = ''; p._v[c] = i; }
       p._k = null; look(p, '');
     }

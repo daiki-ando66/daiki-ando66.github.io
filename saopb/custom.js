@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.23）: カスタム（先バレ4種・BoB JUDGE 2種・右打ち3種）と P-フラ・バイブ
+// custom.js（p0.24）: カスタム（先バレ4種・BoB JUDGE 2種・右打ち3種）と P-フラ・バイブ
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、カスタムを変えても抽選の並びは変わらない
 //   ・割合は全部こちらで決めた値（推定）。出た時の当たる割合は、先バレの出た回転の約39%が当たり（どの設定でも同じ）を元にした計算
@@ -36,7 +36,7 @@ async function pflash() {
   const a = auraNow; if (!GS.play('pfla')) S('pokyun', true); aura('rb', true); lamp('l_rb'); FX.burst('fx_pfla', speed()); flash(); buzz([200, 60, 200, 60, 500]);
   await wait(420); flash(); FX.shake($('lcd'), 10); await wait(780); lamp(null); aura(a);
 }
-async function vibe(ms = 900) { const p = $('push').classList; p.add('vibe'); SX('vibe', 'heart'); buzz(Array(6).fill([90, 40]).flat()); await wait(ms); p.remove('vibe'); }
+async function vibe(ms = 900) { Show.rumble('r', ms); await wait(ms); }      // 赤いレバブル＝当たり濃厚
 const vibeHit = (hit, lt) => hit && vrnd() < RATE[lt ? 'vbLT' : 'vb'][CU.vb];
 
 // ---- 通常時：強い先バレ（疾走以外の保留、緑以上のランプ）の時だけ ----
@@ -48,7 +48,7 @@ async function sakiCustom(s) {
 }
 async function cusGlock(s) {
   const r = drawOne(RATE.glock[s.hit ? 'hit' : 'miss']), c = r === 'rb' && !s.next ? 'red' : r;      // 虹はLTに入る時だけ
-  const d = say('cu_glock', '入賞', 'g'); flash(); buzz([60]); await wait(450); await waitPush('push', false, 5000); d.remove();
+  const d = say('cu_glock', '入賞', 'g'); flash(); buzz([60]); await wait(450); await waitPush(false, 5000); d.remove();
   if (c === 'none') { S('pushNg'); return wait(400); }
   if (c === 'rb') { lamp('l_rb'); aura('rb', true); } flash(); SX('glock_' + c, c === 'white' ? 'chance' : 'kyuin');
   say('cu_' + c, { white: 'CHANCE', red: '激熱', rb: 'LT濃厚' }[c], c); await wait(1100); lamp(s.lamp);
@@ -60,7 +60,7 @@ async function cusMp7(s) {
 async function cusHecate(s) {
   if (vrnd() >= RATE.hecate[s.hit ? 'hit' : 'miss']) return;
   const get = s.hit && vrnd() < RATE.hecate.get, d = say('cu_lock', 'LOCK ON', 'red'); aura('hot', true); flash(); SX('lock_on', 'vin'); await wait(650);
-  await waitPush('ui_btn_ex', true, 5000); d.remove();
+  await waitPush(true, 5000); d.remove();
   if (get) { aura('rb', true); lamp('l_rb'); SX('bonus_get', 'kyuin'); say('cu_get', 'BONUS GET', 'gold'); await wait(1300); lamp(s.lamp); } else { SX('hec_50', 'chance'); say('cu_50', '50%', 'blue'); await wait(900); }
 }
 
@@ -68,7 +68,7 @@ async function cusHecate(s) {
 async function judgeShow(win) {
   if (CU.j === 'check6') return checkSix(win);
   const g = gauge(true); await waitMash(g, judgeP()); await wait(450); if (g) g.el.remove();      // 装填
-  await bulletJudge(); await tx('fin'); aura('hot', true); await waitPush('ui_btn_ex', true); await tx('go'); aura();
+  await bulletJudge(); await tx('fin'); aura('hot', true); await waitPush(true);                              // このあとすぐ結果（game.js の bonus）
 }
 // CHECK-SIX：10秒の時計。成功なら途中で止まる。押す操作は無い。自動で押す設定の時は3倍の速さ
 async function checkSix(win) {
@@ -76,8 +76,7 @@ async function checkSix(win) {
   const put = (ms) => { const t = Math.ceil(ms / 10); String(t).padStart(4, '0').split('').forEach((c, i) => { if (was[i] !== c) { was[i] = c; el[i].src = FX.img('nr_' + c, `img/ng_${c}.webp`); el[i].alt = c; } }); };
   aura('reach'); put(10000); S('heart'); await wait(600);
   await new Promise(res => { const t0 = performance.now(); let sec = 10; const iv = setInterval(() => { const m = Math.max(stop, 10000 - (performance.now() - t0) * rate); put(m); const n = Math.ceil(m / 1000); if (n < sec && m > stop) { sec = n; S(n <= 3 ? 'heart' : 'tick'); } if (m <= stop) { clearInterval(iv); res(); } }, 40); });
-  if (win) { d.classList.add('win'); aura('rb', false); lamp('l_rb'); flash(); FX.shake($('lcd'), 14); SX('check6', 'kyuin'); buzz([150, 40, 300]); await wait(1300); lamp(null); } else { d.classList.add('off'); S('pushNg'); await wait(900); }
-  aura();
+  if (win) { d.classList.add('win'); aura('rb', false); lamp('l_rb'); flash(); FX.shake($('lcd'), 14); SX('check6', 'kyuin'); buzz([150, 40, 300]); await wait(500); } else { d.classList.add('off'); await wait(350); }
 }
 
 // ---- 右打ち（特化の間は無し） ----
@@ -117,5 +116,5 @@ function loadCustom(o) { if (!o) return; for (const k of ['n', 'j', 'r']) if (CU
 const CUTEST = (() => { const coin = () => vrnd() < .5, keep = async (r, fn) => { const o = RATE.hecate; if (r) RATE.hecate = r; try { await fn(); } finally { RATE.hecate = o; } }; return [
   ['P-フラ', () => demo(pflash)], ['バイブ', () => demo(vibe)], ['グロック（ランプ告知）', () => demo(() => { const hit = coin(); return cusGlock({ hit, next: hit && coin() ? 'YOSEN' : null, yokoku: [] }); })], ['MP7（連打で期待度）', () => demo(() => cusMp7({ hold: 'h_ghost', yokoku: [] }))],
   ['ヘカートII（レバー2択）', () => demo(() => keep({ hit: 1, miss: 1, get: .5 }, () => cusHecate({ hit: true, yokoku: [] })))],
-  ['BoB JUDGE（CHECK-SIX）', () => demo(async () => { const w = coin(); await checkSix(w); if (w) { GS.play('gg'); await tx('gg'); } })]
+  ['BoB JUDGE（CHECK-SIX）', () => demo(async () => { const w = coin(); await checkSix(w); if (w) { await Show.win(false); Show.winEnd(); GS.play('gg'); await tx('gg'); } else await Show.miss(2, clearFx); })]
 ]; })();
