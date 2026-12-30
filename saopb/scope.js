@@ -1,14 +1,14 @@
 // =========================================================================
-// scope.js（p0.27）: 右側の役物「スコープ」。上から降りて画面の上を動き、中の弾が回る。照準を合わせて撃つと、弾が画面に刺さる
+// scope.js（p0.29）: 右側の役物「スコープ」。上から降りて画面の上を動き、中の弾が回る。照準を合わせて撃つと、弾が画面に刺さる
 //   ・見せ方だけ。動く道は vrnd（抽選と別の乱数）で選び、結果は fire(当たり) を呼ぶ時まで受け取らない
-//   ・動かすのは画像の transform・opacity だけ。絵（ui_scope・ui_ic_1_v・ui_bullet_f）が無ければ何もしない
+//   ・動かすのは画像の transform・opacity だけ。絵（ui_scope・ui_bullet_gold・ui_bullet_f）が無ければ何もしない
 //   ふだんは液晶の上にしまってあり、下のふちだけ見える（#stow）。落ちたら信頼度アップ、LT の当たりのあとに落ちたら1500個
 //   Scope.on([x,y]) 降りる ／ roam(ms, [最後のx,y]) 画面の上を動く ／ kick() 弾を速く回す ／ lock() 弾がこちらを向く ／ fire(刺すか) 撃つ ／ off() 上へ戻る ／ clear() すぐ消す
 //   場所は、輪の中心を液晶に対する % で書く
 // =========================================================================
 'use strict';
 const Scope = (() => {
-  const NEED = ['ui_scope', 'ui_ic_1_v', 'ui_bullet_f'], HOME = [50, 42], TOP = -40, SPIN = 620;      // SPIN＝弾が1回転する長さ
+  const NEED = ['ui_scope', 'ui_bullet_gold', 'ui_bullet_f'], HOME = [50, 42], TOP = -40, SPIN = 620;      // SPIN＝弾が1回転する長さ
   const AREA = [[34, 62], [26, 50]];                                                                    // 動き回る範囲 [左, 右] と [上, 下]
   let e = null, at = HOME, spin = null, idle = null;
   const box = () => $('scope'), ms = (t) => t / speed(), calm = matchMedia('(prefers-reduced-motion:reduce)');
@@ -17,7 +17,7 @@ const Scope = (() => {
   function go(to, t, ease = 'cubic-bezier(.5,0,.3,1)') { const from = tf(at); at = to; if (idle) idle.cancel(); idle = null; return e.animate([{ transform: from }, { transform: tf(to) }], { duration: ms(calm.matches ? 1 : t), easing: ease, fill: 'both' }); }
   function on(to = HOME) {
     clear(); if (!NEED.every(FX.ok)) return false;
-    box().innerHTML = `<div class="sco"><img class="ring" src="${FX.img('ui_scope')}" alt=""><i class="bv"><img src="${FX.img('ui_ic_1_v')}" alt=""></i><img class="bf" src="${FX.img('ui_bullet_f')}" alt=""></div>`;
+    box().innerHTML = `<div class="sco"><img class="ring" src="${FX.img('ui_scope')}" alt=""><i class="bv"><img src="${FX.img('ui_bullet_gold')}" alt=""></i><img class="bf" src="${FX.img('ui_bullet_f')}" alt=""></div>`;
     e = box().firstChild; at = [to[0], TOP]; go(to, 300, 'cubic-bezier(.2,1.35,.5,1)'); SX('cut', 'slash');
     if (!calm.matches) spin = e.querySelector('.bv').animate([{ transform: 'rotate(0)' }, { transform: 'rotate(360deg)' }], { duration: ms(SPIN), iterations: Infinity });
     return true;
