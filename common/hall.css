@@ -11,16 +11,16 @@ html.hall{background:#24040a}
 .hall .bgfix{background:#24040a url(../assets/interior.webp) center 100%/auto 230vh;filter:saturate(1.05) brightness(.42)}.hall .bgfix:after{display:none}
 
 /* 入口 */
-.hall .hero{height:calc(350px + env(safe-area-inset-top));margin-bottom:0;background-position:center 58%;background-size:cover;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
+.hall .hero{height:calc(290px + env(safe-area-inset-top));margin-bottom:0;background-position:center 58%;background-size:cover;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
 .hall .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(#24040acc,#24040a33 38%,#0000 60%)}
 .hall .sign{position:relative;width:132px;height:132px;border:3px solid var(--gold);box-shadow:0 0 0 6px #7a0718,0 0 0 8px var(--gold),0 18px 40px #000c}
 .hall .sub{top:calc(176px + env(safe-area-inset-top));font-family:var(--h);font-size:20px;color:#ffe7bd;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 14px #000,0 2px 4px #000}
 .hall .gear{z-index:1;border-color:#f0c97d99;color:var(--gold)}
-.hall .led{display:none}
+.hall .led{margin-top:0;height:34px;line-height:32px;background:#120205;border-top:1px solid var(--gold);border-bottom:1px solid var(--gold);color:var(--gold);font-family:var(--n);font-size:15px;font-weight:700;letter-spacing:.04em}
 
 /* 金の二重枠の板 */
 .hall .wallet,.hall #race,.hall .feed,.hall .ka-cap,.hall .namebox,.hall .rep,.hall .welcome .box,.hall .ka-ov .box{background:var(--wine);color:var(--ink);border:1px solid var(--gold);outline:1px solid #f0c97d55;outline-offset:-6px;border-radius:4px;padding:18px;box-shadow:0 14px 34px #0009}
-.hall .wallet{position:relative;margin-top:-6px;gap:18px}
+.hall .wallet{position:relative;margin-top:12px;gap:18px}
 .hall #race,.hall .feed{margin-top:14px}.hall .ka-cap{margin-bottom:0}.hall #cap{margin-top:14px!important}
 .hall .wallet .l,.hall .fr .t,.hall .fr .w small,.hall .fr .v.h,.hall .fempty,.hall .ka-cap p,.hall .ka-cap .t span{color:var(--mute)}
 .hall .wallet .v,.hall .rr em,.hall .fr .v,.hall .ka-big,.hall .ka-val,.hall .ka-aw strong{font-family:var(--n);font-variant-numeric:tabular-nums lining-nums}
@@ -125,3 +125,15 @@ html.hall{background:#24040a}
 .hall .ru ul li:before{display:none}
 
 .hall .ka-tbl td.r{font-family:var(--n);font-variant-numeric:tabular-nums}
+
+/* hall1.17：お知らせ */
+.hall .news{display:flex;align-items:center;gap:10px;width:calc(100% - 24px);min-height:48px;margin:12px 12px 0;padding:0 14px;background:var(--wine);border:1px solid #f0c97d99;border-radius:4px;color:var(--ink);text-align:left}
+.hall .news b,.hall .nw p b{flex:none;background:var(--lacq);border:1px solid var(--gold);border-radius:2px;color:#ffe9c0;font-family:var(--h);font-weight:800;font-size:12px;line-height:20px;padding:0 8px}
+.hall .news span{flex:1;min-width:0;font-size:15px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hall .news i{flex:none;min-width:20px;height:20px;border-radius:10px;background:#e0193c;color:#fff;font:900 13px/20px var(--n);text-align:center;padding:0 5px}
+.hall .news u{flex:none;width:8px;height:8px;border:solid var(--gold);border-width:2px 2px 0 0;transform:rotate(45deg)}
+.hall .nw h4{font-family:var(--h);font-size:22px;color:var(--gold);margin-bottom:6px}
+.hall .nw section{display:flex;gap:14px;border-top:1px solid var(--line);padding:16px 0;clear:both}.hall .nw section>div{flex:1;min-width:0}.hall .nw section img{width:78px;height:112px;object-fit:cover;object-position:top;border:1px solid var(--gold);border-radius:3px}
+.hall .nw p{display:flex;align-items:center;gap:8px}.hall .nw small{font-size:13px;color:var(--mute)}.hall .nw em{font:900 12px/1 var(--n);color:#ff8d9f}
+.hall .nw h5{font-family:var(--h);font-size:19px;margin:6px 0 4px}.hall .nw span{display:block;font-size:14px;line-height:1.6;color:var(--mute)}
+.hall .nw .sb{min-height:44px;margin-top:10px;padding:0 18px;background:none;color:var(--gold);border:1px solid #f0c97d99;border-radius:3px;font-family:var(--h);font-weight:800;font-size:14px}
