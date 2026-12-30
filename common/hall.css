@@ -1,0 +1,105 @@
+/* hall1.12：ホールの見た目「レッドカーペット」。index.html だけが読む（台の画面には効かない）。
+   配置は index.html、ここは色・金の枠・文字。.hall は <html> に付く（index.html の look()。1/1 0時から、またはお試し中）。全部 .hall の下に書く（index.html と kingando.js の指定より強くするため） */
+/* ＋−± は飾り文字だと細くて見えないので、太い普通の字（Roboto の4文字だけ）にする */
+@font-face{font-family:"KaSign";src:url(data:font/woff2;base64,d09GMgABAAAAAANYAA4AAAAABpQAAAMCAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAGx4cNAZgP1NUQVRaAFQRDAqCAIFRCw4AATYCJAMYBCAFhHQHIBtiBcgEHnhd7v0kFfHULVVBVO6uFk58w2Rz31pW2GBjwidRz8A5dUkQJT6lyEeURhT9wAc7WAVV4O2Ex9sX2R2BWnQdAgglndsievsnzyYYBcZhGK5co9dQo4JfyVzltQ2RarKtGSR1aIVjhFRIH/y8opyWVQIg4GBALYgsnyVfZ62EYEtM3UMkYzrqImpQ05vHTZs2jk7UnNhA/qPmtUEHJVTEsR6DzQGjkP0yAkEwMhDv1pYhuVc7zCIfP+g2mR2iCGFxrBgSNUjkkEggl5WQRNFmhM5pRJWsppOSKGR1jTAzZVChFItHodMfTjC/T0GllHLGcmK32ZvaYzwy7hp3jFn3vnTpMXSBi4MJNgyi8sZAvj4ciADqsHkxzKrUBSTE1COKUe8nUoR5Q/1R4nNeIoXfE+r3+sK8filatgeHh7jze4gW9sDwIC/R8baqPaPadi2NgFGNmK/624XTp23Xis4szk9wNOMIAQ71U10baqOeR21Zn1eQx7U3X/u/0n7q0t/df2dNGYsZyz0d+938nY6eXkHdyROyfDc+8MruZVGt34LTgosSVz/GVPhbn+2aLv9u+Hc75GiwHZtDrh0QPwsa+h8OIYd+N/wvDzkajPF6oLyT1eI/KDOokZezWZnKXMXMzslmC+QCCbgI2mfpvAIRnAztSggNXxSqSglUASURyWdKRuPysFJPBVDAXioQFRcZiUZnmcgnFA1ThYRTAhahmf4qYnkJG2vO/NAEHKxgCAur6MOj6jb+nW50hljNPNZgwYQZB1PRsTEM1OfxydU4MJc+5mAddpqppBKddaxhhLWKPoKlQYVc0s4aKrrXm5iJzkp0bpxO+ZTg3KQNO5YB/q1SSwVVVFNPCyo1VFGDVrK8cUxjGuNoGRacOd2EkyFWYANyqcaezUS92I5Amvp71VSjMhsza1AH8E/HhvUBalwFDXbhPCZh25PtqBQdWNCEpXafk5VUsAqd4ZJuHR0TQ6w5yqCdyoF7NmdctQmj/aCCqyj+LXjRbQz8IIMMAA==) format("woff2");unicode-range:U+2B,U+2D,U+B1,U+2212;font-weight:400 900}
+.hall{--wine:#2b050d;--wine2:#3a0a14;--ink:#fff3e2;--mute:#dcbb9f;--line:#e8b86a3d;--gold:#f0c97d;--gold2:#c8913b;--red:#b80f2b;
+--pos:#ffcf7a;--neg:#9fc3ff;--foil:linear-gradient(#f7dda2,#c8913b);--lacq:linear-gradient(#d3183a,#8d0a20);
+--h:"Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif;--n:"KaSign","Bodoni Moda","Shippori Mincho","Hiragino Mincho ProN","Noto Serif JP",serif}
+html.hall{background:#24040a}
+.hall body{background:none;color:var(--ink);
+--t-card:#2b050dee;--t-line:#e8b86a3d;--t-ink:#fff3e2;--t-mute:#dcbb9f;--t-gold:#f0c97d;--t-on:linear-gradient(#d3183a,#8d0a20);--t-on-ink:#ffefcf;--t-on-line:#f0c97d;--t-pos:#ffcf7a;--t-neg:#9fc3ff;--t-me:#f0c97d1f}
+.hall .bgfix{background:#24040a url(../assets/interior.webp) center 100%/auto 230vh;filter:saturate(1.05) brightness(.42)}.hall .bgfix:after{display:none}
+
+/* 入口 */
+.hall .hero{height:calc(350px + env(safe-area-inset-top));margin-bottom:0;background-position:center 58%;background-size:cover;-webkit-mask:linear-gradient(#000 80%,#0000);mask:linear-gradient(#000 80%,#0000)}
+.hall .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(#24040acc,#24040a33 38%,#0000 60%)}
+.hall .sign{position:relative;width:132px;height:132px;border:3px solid var(--gold);box-shadow:0 0 0 6px #7a0718,0 0 0 8px var(--gold),0 18px 40px #000c}
+.hall .sub{top:calc(176px + env(safe-area-inset-top));font-family:var(--h);font-size:20px;color:#ffe7bd;letter-spacing:.42em;text-indent:.42em;text-shadow:0 0 14px #000,0 2px 4px #000}
+.hall .gear{z-index:1;border-color:#f0c97d99;color:var(--gold)}
+.hall .led{display:none}
+
+/* 金の二重枠の板 */
+.hall .wallet,.hall #race,.hall .feed,.hall .ka-cap,.hall .namebox,.hall .rep,.hall .welcome .box,.hall .ka-ov .box{background:var(--wine);color:var(--ink);border:1px solid var(--gold);outline:1px solid #f0c97d55;outline-offset:-6px;border-radius:4px;padding:18px;box-shadow:0 14px 34px #0009}
+.hall .wallet{position:relative;margin-top:-6px;gap:18px}
+.hall #race,.hall .feed{margin-top:14px}.hall .ka-cap{margin-bottom:0}.hall #cap{margin-top:14px!important}
+.hall .wallet .l,.hall .fr .t,.hall .fr .w small,.hall .fr .v.h,.hall .fempty,.hall .ka-cap p,.hall .ka-cap .t span{color:var(--mute)}
+.hall .wallet .v,.hall .rr em,.hall .fr .v,.hall .ka-big,.hall .ka-val,.hall .ka-aw strong{font-family:var(--n);font-variant-numeric:tabular-nums lining-nums}
+.hall .wallet .v{font-size:26px;line-height:1.25;white-space:nowrap}.hall .wallet .v[style]{color:var(--pos)!important}.hall .wallet .v.m{color:var(--neg)!important}
+.hall #race h3,.hall .feed h3,.hall .sec h3,.hall .page h2{display:flex;align-items:center;justify-content:center;gap:12px;font-family:var(--h);font-size:22px;letter-spacing:.06em;color:var(--gold);margin-bottom:10px}
+.hall #race h3 small,.hall .feed h3 small,.hall .sec h3 small{display:none}
+.hall .sec{margin-top:26px}.hall .sec h3,.hall .page h2{text-shadow:0 2px 10px #000}
+.hall .sec h3:before,.hall .sec h3:after,.hall .page h2:before,.hall .page h2:after{content:"";height:1px;flex:1;background:var(--gold)}
+.hall .page{padding-top:calc(24px + env(safe-area-inset-top))}.hall .page h2{font-size:26px;margin-bottom:18px}
+
+/* ボタン */
+.hall .btn{background:var(--foil);color:#3b0b06;border-radius:3px;font-family:var(--h);font-weight:800;letter-spacing:.06em}.hall .btn.arm{background:var(--lacq);color:#ffefcf}
+.hall .ka-btn,.hall .ka-cap button.go,.hall .btn.sit,.hall .chal .ft .btn{background:var(--lacq);color:#ffefcf;border:1px solid var(--gold);border-radius:3px;font-family:var(--h);font-weight:800;letter-spacing:.06em}
+.hall .ka-cap button,.hall .ka-btn.ka-alt,.hall .set .sb{background:none;color:var(--gold);border:1px solid #f0c97d99;border-radius:3px;font-family:var(--h);font-weight:800}
+.hall #race .more,.hall .fmore{color:var(--gold);border-color:var(--line)}
+.hall .ka-cap .t b:first-child{font-family:var(--h);font-size:17px}.hall .ka-cap .g,.hall .ka-race{background:#ffffff24}.hall .ka-cap .g i{background:var(--red)}
+
+/* レース・履歴 */
+.hall .rr,.hall .fr,.hall .fempty{border-color:var(--line)}.hall .rr{padding:10px 0}.hall .rr.me{background:linear-gradient(90deg,#0000,#f0c97d21 12%,#f0c97d21 88%,#0000)}
+.hall .rr>b{font-family:var(--n);color:var(--gold)}.hall .fr .v.big{color:var(--pos)}
+.hall .fchips button{background:none;color:var(--mute);border-color:#f0c97d59;border-radius:3px}.hall .fchips button.on{background:var(--red);color:#fff;border-color:var(--gold)}
+
+/* 注目台・看板 */
+.hall .pick{background:var(--wine);color:var(--ink);border:1px solid #f0c97d88;border-radius:4px}.hall .pick .tag{background:none;color:var(--gold);padding:0;font-size:11px}.hall .pick b{font-size:15px}
+.hall .pick img,.hall .unit img,.hall .sheet .top img{clip-path:inset(1.4% 3%)}
+.hall .adv{margin-top:14px;border:1px solid var(--gold);border-radius:4px;background:var(--wine);font-family:var(--h)}.hall .adv i{background:var(--lacq);border-radius:3px;border:1px solid #f0c97d99}
+
+/* 島 */
+.hall .island{background:none;color:var(--ink);margin-top:30px;padding:0}
+.hall .ih{flex-direction:column;gap:2px;margin-bottom:14px}.hall .ih b{font-family:var(--h);font-size:24px;letter-spacing:.04em;text-shadow:0 2px 12px #000}
+.hall .pillar{order:1;background:none;border:0;padding:0;color:var(--gold);font-family:var(--n);font-size:15px;text-shadow:0 1px 6px #000}
+.hall .ih .new{order:-1;margin:0;background:none;color:var(--gold);font-family:var(--h);font-size:13px;letter-spacing:.3em;text-indent:.3em}.hall .ih small{display:none}
+.hall .row{padding-bottom:24px}
+.hall .unit{flex-basis:118px;border:1px solid var(--gold);border-radius:3px;box-shadow:0 18px 18px -6px #000c}.hall .unit img{height:180px}
+.hall .lamp{background:#160205;color:#ffd694}.hall .lamp span{color:#c79d83}
+.hall .no{background:var(--foil);color:#3b0b06;font-family:var(--n);font-size:17px}
+.hall .hot{background:var(--red);color:#fff;border-radius:2px}
+.hall .unit.soon{border-color:#f0c97d55}.hall .unit.soon .no{background:#3b2a22;color:#c9b096}.hall .unit.soon .plate{top:78px;background:var(--wine);color:var(--gold);border:1px solid var(--gold);border-radius:2px;font-family:var(--h)}
+
+/* 下のタブ */
+.hall .tabs{background:#1a0307;border-color:#f0c97d66}.hall .tabs button{color:var(--mute)}.hall .tabs .on{color:var(--gold)}
+
+/* 台の詳細・設定（下から出る板） */
+.hall .sheet{background:var(--wine);color:var(--ink);border-top:1px solid var(--gold);border-radius:6px 6px 0 0;box-shadow:0 -14px 34px #000a}
+.hall .close{background:var(--wine2);border-color:#f0c97d99;color:var(--gold)}
+.hall .kv h4,.hall .set h4{font-family:var(--h);color:var(--gold)}.hall .kv h4 small{color:var(--mute)!important}
+.hall .kv .r{border-color:var(--line)}.hall .kv .r b{font-family:var(--n);font-size:17px}
+.hall .yest{background:#ffffff0f;color:var(--mute);border-radius:4px}
+.hall .ka-ug{background:#160205;border-color:var(--line);border-radius:4px}.hall .ka-ug .h,.hall .ka-ug .e{color:var(--mute)}.hall .ka-ug text{fill:var(--mute)}.hall .ka-ug line{stroke:#f0c97d40}.hall .ka-ug .h b{color:var(--pos)!important}.hall .ka-ug .h b.m{color:var(--neg)!important}
+.hall .set section{border-color:var(--line)}.hall .set .h{color:var(--mute)}
+.hall .set .tl{background:var(--wine2);color:var(--ink);border-color:#f0c97d59;border-radius:4px}.hall .set .tl span{color:var(--mute)}
+.hall input{background:#160205;color:var(--ink);border:1px solid #f0c97d88!important;border-radius:3px!important}.hall input::placeholder{color:#b8957d}
+
+/* 名前・報告 */
+.hall .welcome .box{padding:22px 20px 16px}.hall .welcome .sign{width:96px;height:96px}.hall .welcome h2{font-family:var(--h);color:var(--gold);font-size:19px}.hall .welcome p,.hall .welcome .later{color:var(--mute)}
+.hall .counter .lg{border-color:var(--gold)}.hall .rep h3{font-family:var(--h);font-size:20px;color:var(--gold)}
+.hall .open .txt{font-family:var(--h);font-weight:800;color:#ffe7bd;font-size:26px}
+
+/* 5万発勝負（ルール・台選び） */
+.hall .chal{background:#24040a;color:var(--ink)}.hall .chal h2{font-family:var(--h);color:var(--gold);letter-spacing:.04em}
+.hall .chal li:before{background:var(--foil);color:#3b0b06;font-family:var(--n)}.hall .chal li b{font-family:var(--h)}.hall .chal li span,.hall .chal .dn,.hall .chal .us .l,.hall .chal .later{color:var(--mute)}
+.hall .chal .rl{color:var(--gold)}
+.hall .chal .ms button,.hall .chal .us button{background:var(--wine2);color:var(--ink);border-color:#f0c97d40;border-radius:4px}
+.hall .chal .ms .on,.hall .chal .us .on{border-color:var(--gold)}.hall .chal .us .on{box-shadow:0 0 0 1px var(--gold);background:#5a0d1c}
+.hall .chal .us{--c:var(--gold)!important}.hall .chal .us .l i{color:var(--ink)}.hall .chal .us .t b{font-family:var(--h)}.hall .chal .us .t em{color:var(--pos)!important}.hall .chal .us .t em.m{color:var(--neg)!important}.hall .chal .us .t em.z{color:var(--mute)!important}
+.hall .chal .ds button{background:none;color:var(--mute);border-color:#f0c97d59;border-radius:3px}.hall .chal .ds .on{background:var(--red);border-color:var(--gold);color:#fff}
+.hall .chal .ft{border-color:var(--line)}.hall .chal .ft .btn:disabled{background:#4a2a2c;color:#c9a893;border-color:#f0c97d40}
+
+/* 結果発表などの箱 */
+.hall .ka-ov .box{padding:24px 22px;scrollbar-width:none}.hall .ka-ov h3{font-family:var(--h);font-size:24px!important;color:var(--gold);text-align:center;letter-spacing:.04em}
+.hall .ka-ov h3+div{color:var(--mute)!important;text-align:center}.hall .ka-ov .box>.ka-btn:last-child{box-shadow:0 16px 0 var(--wine)}
+.hall .ka-ov .ka-aw{--t-card:#3a0a14;--t-line:#e8b86a3d;--t-ink:#fff3e2;--t-mute:#dcbb9f;--t-gold:#f0c97d}.hall .ka-ov .ka-dg{background:#160205}
+.hall .ka-aw>.p{border-color:var(--line)}.hall .ka-aw h5{font-family:var(--h);font-size:14px}
+.hall .ka-pos{color:var(--pos)}.hall .ka-neg{color:var(--neg)}.hall .ka-note{color:var(--mute)}.hall .ka-tbl td{border-color:var(--line)}
+.hall .ka-legend{color:var(--mute)}
+.hall .rep>div[style],.hall .rep .ka-lbl,.hall .rep .ka-sub{color:var(--mute)}.hall .rep .ka-big{color:var(--pos)}.hall .rep .ka-big.ka-neg{color:var(--neg)}.hall .rep>div[style*="8a5a5a"]{color:var(--mute)!important}
+
+/* ランキング・生涯収支 */
+.hall .ka-seg,.hall .ka-seg button,.hall .ka-pills button,.hall .ka-more{border-radius:3px}.hall .ka-seg button.on{font-family:var(--h)}
+.hall .ka-card,.hall .ka-awc,.hall .ka-det,.hall .ka-empty{border-radius:4px;border-color:#f0c97d73}.hall .ka-row,.hall .ka-dt,.hall .ka-dg{border-radius:4px}
+.hall .ka-h,.hall .ka-awc h4{font-family:var(--h);font-size:16px}.hall .ka-rk{background:#2b050dee;border:1px solid #f0c97d73;border-radius:4px;padding:6px}
+.hall .ka-rank{font-family:var(--n);border-radius:3px}

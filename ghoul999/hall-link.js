@@ -50,10 +50,10 @@ const Hall = (() => {
   function single() { if (on && ready && !testMode && KA.feedSingle) KA.feedSingle(); }      // 図柄揃いで RUSH に入らなかった時（3000）
 
   // ---- ランキング ----
-  function rushDone(total, chains, loops) {
+  function rushDone(total, chains, loops, best) {
     if (!on || !ready || testMode) return;
     R.max('mc', n0(chains)); R.add('rushDisp', n0(total)); R.add('loops', n0(loops));
-    KA.track('rush', total, { chains: n0(chains), ud: n0(loops) });
+    KA.track('rush', total, { chains: n0(chains), ud: n0(loops), d: [n0(loops), n0(best)] });      // d：一撃王の内訳（kingando.js の rushDet と順番をそろえる）
     if (!onlineOn() || !(total > 0)) return;
     queueRush(total, chains, loops, Date.now(), KA.unit);
     setTimeout(() => { flush(); pushBal(true); }, 1500);
