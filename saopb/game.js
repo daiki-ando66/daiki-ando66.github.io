@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.30）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.31）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.30';
+const APP_VERSION = 'p0.31';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -127,13 +127,12 @@ async function tx(key) {
 }
 function lamp(id) { const l = $('lamp'), e = id && ALL[id]; l.className = e ? 'on' + (e.col === 'rb' ? ' rb' : '') : ''; l.style.backgroundImage = e && e.col === 'rb' && FX.ok('lamp_rb') ? `url(${FX.img('lamp_rb')})` : ''; l.style.setProperty('--c', e && e.col !== 'rb' ? e.col : '#fff'); }
 // 保留（通常時）：左から待機の4つ、右の端が今の回転（当該）。当該はいつもはシノン保留、変化した時はその保留の絵
-//   絵（hold_*）が無い変化は、色の玉に短い名前で出す。当たりのあとは、次に回すまで引っ込めて台座だけにする
-const HOLD = { h_run: '疾走', h_photon: 'フォトン', h_kirito: 'キリト', h_sinon: 'シノン', h_glock: 'グロック', h_behe: 'ベヒモス', h_ghost: '幻影', h_hecate: 'ヘカート' };
+//   絵（hold_*）がまだ読めていない時は、シノン保留を変化の色で光らせる（文字では出さない）。当たりのあとは、次に回すまで引っ込めて台座だけにする
 const HCOL = { white: '#dfeaf2', blue: '#3f9bff', green: '#35d889', purple: '#b266ff', red: '#ff4438' };
 let holdOut = false;
 function hold(id) {
-  const n = 'hold_' + (id || 'h_sinon').slice(2), base = `<i class="ped">${FX.ok('hold_base') ? `<img src="${FX.img('hold_base')}" alt="">` : ''}</i>`, col = HCOL[id ? ALL[id].col : 'blue'];
-  const now = holdOut ? '' : FX.ok(n) ? `<img class="card" src="${FX.img(n)}" alt="${id ? ALL[id].name : '保留'}">` : id ? `<b class="orb">${HOLD[id]}</b>` : '';
+  const n0 = 'hold_' + (id || 'h_sinon').slice(2), n = FX.ok(n0) ? n0 : 'hold_sinon', base = `<i class="ped">${FX.ok('hold_base') ? `<img src="${FX.img('hold_base')}" alt="">` : ''}</i>`, col = HCOL[id ? ALL[id].col : 'blue'];
+  const now = holdOut ? '' : FX.ok(n) ? `<img class="card" src="${FX.img(n)}" alt="${id ? ALL[id].name : '保留'}">` : '';
   $('hold').innerHTML = base.repeat(4) + `<span class="now${id ? ' chg' : ''}${id === 'h_sinon' ? ' strong' : ''}" style="--c:${col}">${base}${now}</span>`;
 }
 
@@ -193,7 +192,7 @@ function trophyBox(i) { if (!i) return; const [n, , c] = HINT.trophy.list[i]; if
 function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return void Data.none('first'); told('first', i); return HINT.first.list[i][0]; }
 function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => { const r = $('r' + i), e = r.firstChild; if (r.className || !e || e.alt !== String(d)) setReel(i, d); }); }      // もう止まっている図柄は作り直さない（弾みが出るため）
 async function present(s) {
-  spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await Promise.all([FX.need(1), FX.need(Art.uses(s.reach))]); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); if (!s.hit) { aura(); lamp(null); } if (s.hit) holdOut = true; hold(null); draw();
+  spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await Promise.all([FX.need(1), FX.need(Art.uses(s.reach))]); if (s.hold) await FX.need(['hold_' + s.hold.slice(2)]); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); if (!s.hit) { aura(); lamp(null); } if (s.hit) holdOut = true; hold(null); draw();
   if (s.hit) { stopAuto(); await bonus(s); }
   spinning = false; phase = 'NORMAL'; draw(); omiShow(); if (autoMode) runAuto();
 }
@@ -316,7 +315,8 @@ const VSLOGO = { KIRITO: 'lg_vs_kirito', DEATH: 'lg_vs_death', END: 'lg_vs_end' 
 async function enter(mode, back, red) {
   const zone = !SP.MODES[mode].hit;
   if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', FX.ok(VSLOGO[mode]) ? `<img class="vsl" src="${FX.img(VSLOGO[mode])}" alt="${NAME[mode]}">` : NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1100, NAME.FINALS)) return;
-  if (mode === 'YOSEN' && !red && await logo('tx_yosen', 1100, 'BoB予選')) return;      // 赤いタイトルの示唆が出た時は、見分けられるように今までの赤い帯
+  if (mode === 'YOSEN' && red && FX.ok('tx_yosen2')) { FX.burst('fx_lines_warm', speed()); FX.shake($('lcd'), 8); }      // 赤いタイトルの示唆：炎と一緒に、大きな「予選」の2文字だけを出す
+  if (mode === 'YOSEN' && await logo(red ? 'tx_yosen2' : 'tx_yosen', 1100, red ? '予選（赤タイトル）' : 'BoB予選')) return;
   await banner(zone ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : '');
 }
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1100); d.remove(); }
