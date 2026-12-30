@@ -1,5 +1,5 @@
 // =========================================================================
-// yaku.js（p0.21）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.3秒
+// yaku.js（p0.22）: BULLET JUDGE の役物演出（シノン・ヘカートII・金ロゴ）。約7.3秒
 //   ・見せ方だけ。抽選・出玉・当たり外れには関わらない（結果は受け取らない）
 //   ・動かすのは画像の transform・opacity・filter・clip-path と screen 合成だけ。光や破片の形は描かない
 //   ・時刻 t から全部の見た目を決める（draw）。コマが落ちても、音や着地とずれない
@@ -14,9 +14,10 @@ const Yaku = (() => {
   const ART = { eyeG: ['ch_eye_g', 1170, 520], eyeR: ['ch_eye_r', 1170, 520], sinon: ['yk_sinon', 1000, 1300, 'pmr'], gun: ['yk_hecate', 1300, 620, 'pm'], logo: ['lg_judge', 1080, 620, 'f'] };
   const FILT = { '': '', p: 'brightness(1.3) saturate(1.4)', m: 'grayscale(1) contrast(2.4) brightness(.2)', r: 'grayscale(1) contrast(1.7) brightness(1.05)', f: 'brightness(1.5)' };
   // ---- 時間（ミリ秒） ----
-  const T = { eyeG: 0, eyeR: 420, red: 900, gun: 1000, gunF: 260, sinon: 1180, sinonF: 320, beat: 1900, boom: 4980, logo: 5300, logoF: 260, wipe: 6780, end: 7300 };
+  const T = { eyeG: 0, eyeR: 420, red: 900, sinon: 1000, sinonF: 420, gun: 1420, gunF: 400, beat: 1900, boom: 4980, logo: 5300, logoF: 260, wipe: 6780, end: 7300 };
   // 明暗の並び。だんだん速くする。光る回数は1秒に3回未満に抑える（強い点滅は体調を崩す人がいるため）
   const BEATS = [['p', 420], ['d', 240], ['r', 420], ['d', 240], ['p', 320], ['d', 180], ['r', 320], ['d', 180], ['p', 240], ['d', 140], ['r', 240], ['d', 140]];
+  const GUN_UP = -84, GUN_AIM = -4, LIFT = -4;                              // 銃の角度（銃口が上 → 構え。増えるほど時計回り）と、上がり切った時の高さ（液晶の%。マイナスで下の端を画面の下に隠す）
   let at = T.beat; const BEAT = BEATS.map(([k, ms]) => { const b = { k, at, ms }; at += ms; return b; });
   const SHAKE = { gun: [[0, 9], [-6, -5], [5, 4], [-3, -2], [2, 1], [0, 0]], sinon: [[0, 16], [-11, -9], [9, 7], [-6, -5], [4, 3], [-2, -1], [0, 0]], logo: [[0, 20], [-13, -11], [11, 8], [-7, -6], [5, 4], [-3, -2], [1, 1], [0, 0]] }, SH_MS = 30;
   // 破片：緑の結晶の絵（fx_shards_green）を6つに割り、外へ飛ばす。[切り抜き, 横, 縦, 回転]
@@ -60,10 +61,12 @@ const Yaku = (() => {
     el.bg.style.background = t >= T.red && t < T.red + 160 ? '#e01020' : k === 'p' ? '#35135c' : k === 'r' ? '#6d0b14' : k === 'd' ? '#050507' : '#0a0a12';
     // ① 目元：真ん中から上下に開き、少し寄る
     [['eyeG', T.eyeG, T.eyeR], ['eyeR', T.eyeR, T.red]].forEach(([n, a, z]) => { const u = cl((t - a) / 110), on = t >= a && t < z; show(el[n], on ? 1 : 0, `scale(${L(1.12, 1.02, out(cl((t - a) / (z - a))))})`); el[n].style.clipPath = `inset(${50 - 50 * u}% 0)`; });
-    // ② 銃は右上から、シノンは左下から。着地まで加速する。③ 消灯のたびに反動で跳ねる ④ 爆散で手前へ抜ける
-    const g = easeIn(cl((t - T.gun) / T.gunF)), s = easeIn(cl((t - T.sinon) / T.sinonF)), kick = k === 'd' ? (1 - q) ** 2 : 0, go = easeIn(cl((t - T.boom) / 260)), al = t < T.boom ? 1 : 1 - go;
-    show(el.gun, t >= T.gun ? al : 0, `translate(${L(115, 0, g) + kick * 7}cqw,${L(-30, 0, g) - kick * 3}cqh) rotate(${L(24, -6, g) - kick * 7}deg) scale(${1 + go * .7})`);
-    show(el.sinon, t >= T.sinon ? al : 0, `translate(${L(-105, 0, s) + kick * 3}cqw,${L(28, 0, s) + kick}cqh) rotate(${L(-16, 0, s) + kick * 1.5}deg) scale(${L(1.35, 1, s) + (k && k !== 'd' ? .03 * (1 - q) : 0) + go * .5})`);
+    // ② シノンは、左下に顔だけのぞいた所（#sinon の yk_sinon_idle と同じ位置）から真ん中へせり上がる。銃は銃口を上にして一緒に上がり、手元を軸に時計回りに回って構える
+    //    ③ 消灯のたびに反動で左へ下がり、銃口が跳ねる ④ 爆散で手前へ抜ける
+    const s = easeIn(cl((t - T.sinon) / T.sinonF)), g = easeIn(cl((t - T.gun) / T.gunF)), dn = 1 - s, kick = k === 'd' ? (1 - q) ** 2 : 0, go = easeIn(cl((t - T.boom) / 260)), al = t < T.boom ? 1 : 1 - go;
+    const at = (x, y, low) => `translate(calc((var(--yw)*.3935 - 50cqw)*${dn} + ${x}cqw),calc(var(--yw)*${(.441 + low) * dn} - ${LIFT * s}cqh + ${y}cqh))`;
+    show(el.sinon, t >= T.red ? al : 0, `${at(-kick * 3, kick, 0)} rotate(${-kick * 1.5}deg) scale(${L(.888, 1, s) + (k && k !== 'd' ? .03 * (1 - q) : 0) + go * .5})`);
+    show(el.gun, t >= T.sinon ? al : 0, `${at(-kick * 6, -kick, .9)} rotate(${L(GUN_UP, GUN_AIM, g) - kick * 7}deg) scale(${1 + go * .7})`);
     const c = k === 'd' ? 'm' : k; look(el.gun, c); look(el.sinon, c);
     // ③ 光の絵：明るいビートの頭で強く、終わりへ弱める
     const lit = 1 - q * .55; show(el.lines, k === 'p' ? lit : 0, `scale(${1 + q * .15})`); show(el.flP, k === 'p' ? lit : 0, `scale(${L(.8, 1.25, out(q))})`); show(el.flR, k === 'r' ? lit : 0, `scale(${L(.8, 1.25, out(q))})`); show(el.band, k === 'r' ? lit : 0, `scaleX(${L(1.5, 1, out(cl(q * 3)))})`);
