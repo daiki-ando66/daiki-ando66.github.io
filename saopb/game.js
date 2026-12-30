@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.19）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.20）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.19';
+const APP_VERSION = 'p0.20';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -236,6 +236,8 @@ async function bonus(s) {
 }
 
 // ---- LT（右打ち） ----
+const resultHTML = (chain, total, pays, addAll, at, kind) => `<div class="bn"><div><small>BONUS × ${numHTML(chain)}</small><small>TOTAL</small></div><span>${numHTML(total)}</span></div><em>${Object.keys(pays).sort((a, b) => b - a).map(k => `${k}個×${pays[k]}`).join('　')}</em><em>${addAll ? `上乗せ合計 +${fmt(addAll)}　` : ''}${fmt(at)}回転 ${KIND[kind]}</em>`;
+const coinHTML = (i) => FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`;
 const ALL_RES = PARTS[4].map(g => g[0]);                                   // リザルトの絵。並びは HINT.result と同じ
 async function rush(mode, total, at, kind, who) {
   phase = 'RUSH'; G.lts++; let chain = 1, add = 0;                       // add＝今の上乗せ特化で乗せた合計
@@ -267,7 +269,7 @@ async function rush(mode, total, at, kind, who) {
     if (!b.hit) break;
     chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(FX.dur(big ? 'b_big' : 'b_small', big ? 900 : 500));
     await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; addAll += b.pay; }
-    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`); if (c.children.length > 14) c.firstChild.remove(); }
+    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', coinHTML(i)); if (c.children.length > 14) c.firstChild.remove(); }
     clearFx(); hud(0);
     if (zone && b.next === 'FINALS') await banner(`上乗せ終了 合計 +${fmt(add)}`);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
@@ -275,7 +277,7 @@ async function rush(mode, total, at, kind, who) {
   }
   LT.off(); phase = 'RESULT'; aura(); flash('dark'); draw();
   const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); await FX.need([ALL_RES[rs]]); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
-  fx(`<div class="bn"><div><small>BONUS × ${numHTML(chain)}</small><small>TOTAL</small></div><span>${numHTML(total)}</span></div><em>${Object.keys(pays).sort((a, b) => b - a).map(k => `${k}個×${pays[k]}`).join('　')}</em><em>${addAll ? `上乗せ合計 +${fmt(addAll)}　` : ''}${fmt(at)}回転 ${KIND[kind]}</em>`, 'result');
+  fx(resultHTML(chain, total, pays, addAll, at, kind), 'result');
   G.hist.unshift({ at, kind, total, chain, who }); G.best = Math.max(G.best, total); G.chain = Math.max(G.chain, chain); G.phantom = M.drawPhantom(rnd, true); openLT = null; save(); draw();
   rushAuto = false; await new Promise(res => { $('next').hidden = false; $('next').onclick = () => { $('next').hidden = true; res(); }; });
   clearFx(); $('lcd').classList.remove('rush'); stage('st_normal');
@@ -445,7 +447,7 @@ function bind() {
   $('wipe').onclick = wipe; addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); save(); } });
   addEventListener('resize', drawGraph);
 }
-$('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); Yaku.mount($('yaku')); bind(); draw();
+$('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); Yaku.mount($('yaku')); bind(); Adjust.init(); draw();
 // 部品の絵が読めた組から入れ替える
 FX.preload((g) => {
   $('omi').hidden = !FX.ok('ui_meter_empty'); slot('frame', 'frame_main'); slot('omiImg', 'ui_meter_bar'); slot('btnBase', 'btn_base'); slot('btnActive', 'btn_active'); slot('btnLever', 'btn_lever');
