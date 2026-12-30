@@ -184,14 +184,14 @@ const Hall = (() => {
   function openData(g) {
     document.querySelectorAll('.modal').forEach(m => m.classList.remove('on')); $('dataT').textContent = g === 'my' ? '💰 マイデータ' : '📊 台データ';
     if (g === 'my') { if (mine !== 'my' && mine !== 'rank') mine = 'my'; } else if (mine !== 'hall') mine = '';
-    $('mData').classList.add('on'); $('mData').scrollTop = 0; Data.draw(true); pane();
+    $('mData').classList.add('on'); $('mData').firstChild.scrollTop = 0; Data.draw(true); pane();
   }
   function layout() {
     // 上の帯：‹🏠 → 名前 → 遊び方 → 台データ → マイデータ → 設定
     const bar = document.querySelector('.kbar'), how = bar.querySelector('[data-open="mHow"]'), set = bar.querySelector('[data-open="mSet"]:not(#tJump)'), dt = $('bData');
     bar.querySelector('b').innerHTML = 'ファントム・<br>バレット'; how.textContent = '📖'; how.setAttribute('aria-label', '遊び方'); set.textContent = '⚙️'; set.setAttribute('aria-label', '設定');
     dt.textContent = '📊 台データ'; dt.classList.add('hot'); dt.insertAdjacentHTML('afterend', '<button class="tOff hot" id="bMy">💰 マイデータ</button>'); dt.onclick = () => openData('unit'); $('bMy').onclick = () => openData('my');
-    $('mHow').querySelector('h3').firstChild.data = '📖 遊び方'; $('mSet').querySelector('h3').firstChild.data = '⚙️ 設定';
+    $('mHow').querySelector('h3').firstChild.data = '📖 遊び方';
     // 台の画面：番号 → 残りと回転率 → 4つの数字 → 差玉グラフ → 大当たり履歴
     const sd = $('statDash'), old = sd.querySelector('.mini');
     document.body.insertAdjacentHTML('beforeend', '<div class="modal" id="mData"><div><h3><span id="dataT"></span><button class="mx" aria-label="閉じる">✕</button></h3></div></div>');
@@ -218,6 +218,8 @@ const Hall = (() => {
     el.innerHTML = `<div class="seg" style="margin-bottom:6px">${Object.keys(PER).map(k => `<button data-per="${k}" class="${k === per ? 'on' : ''}">${PER[k]}</button>`).join('')}</div>${h}<p>この台（401〜406番）で打った分の合計です。テスト中の分は入りません。</p>`;
     el.querySelectorAll('[data-per]').forEach(x => x.onclick = () => { per = x.dataset.per; my(el); });
   }
+  // 設定の「更新情報」。新しい物を上に足す
+  const NEWS = [['2027年1月1日', ['ファントム・バレットが開店しました（401〜406番台）']]];
   function mountUI() {
     const st = document.createElement('style'), hide = (el) => { if (el) el.style.display = 'none'; };
     st.textContent = '#dock :is(#handle,#aHit,#aRush){font-size:min(17px,4.3vw);white-space:nowrap}#dTabs button{flex:1 1 auto!important;font-size:11px!important;white-space:nowrap}#dTabs[data-g=my] button:not([data-g=my]),#dTabs[data-g=unit] [data-g=my]{display:none}#mData section{background:none;padding:0}#mData>div{padding-bottom:20px}\
@@ -228,11 +230,12 @@ const Hall = (() => {
     $('dPane').insertAdjacentHTML('afterend', '<section id="hPane" hidden></section>');
     $('dTabs').addEventListener('click', (e) => { const h = e.target.dataset.ht; if (h) { mine = h; tabs(); pane(); } else if (e.target.dataset.dt) { mine = ''; tabs(); } });
     $('bHome').onclick = () => KA.leave(); layout();
-    // 設定の画面：台の設定は選べない・見えない。テストはパスワードのあと
-    const seg = document.querySelector('[data-setting="1"]').parentNode; hide(seg); hide($('ans').parentNode); hide($('setInfo')); hide($('setInfo').nextElementSibling);
-    seg.previousElementSibling.textContent = '台の設定（実機の設定1〜6。3は無し）'; $('distT').nextElementSibling.textContent = '401〜406番台は、毎朝この割合で台ごとに設定が決まります。全員同じ設定で、中身は次の日に「日別」で分かります。回転率はどの台も1,000円18回転です。';
-    const w = $('wipe'); w.previousElementSibling.textContent = '記録はこの端末に残り、生涯収支とランキングに入ります。'; hide(w);
-    document.querySelector('#mSet h4').insertAdjacentHTML('beforebegin', '<h4>名前（ホールと全部の台で共通）</h4><div class="hIn"><input id="hName" maxlength="10" placeholder="10文字まで"><button id="hOk">決定</button></div><p><label><input type="checkbox" id="hOn"> ランキングに参加する</label></p>');
+    // 設定の画面：並びと形はグール999 と同じ。台の設定は選べない・見えない。テストはパスワードのあと
+    hide($('setPick')); $('setNote').textContent = '401〜406番台は、毎朝この割合で台ごとに設定が決まります。全員同じ設定で、中身は次の日に「日別」で分かります。設定3はありません。回転率はどの台も1,000円18回転です。';
+    hide($('wipe')); $('recNote').textContent = '記録はこの端末に残り、生涯収支とランキングに入ります。';
+    $('setBtn').insertAdjacentHTML('afterend', '<div class="set"><h4>👤 名前・ランキング</h4><div class="hIn"><input id="hName" maxlength="10" placeholder="名前（10文字まで）"><button id="hOk">決定</button></div><p><label><input type="checkbox" id="hOn"> ランキングに参加する</label></p></div>');
+    $('setTestBox').insertAdjacentHTML('beforebegin', '<div class="set"><h4>📢 お知らせ</h4><button id="hUpd">更新情報を見る</button></div>');
+    $('hUpd').onclick = () => KA.overlay(`<h3>更新情報</h3><div style="max-height:55vh;overflow:auto;font-size:13px;line-height:1.7">${NEWS.map(([d, l]) => `<b>${d}</b><br>${l.map(x => '・' + x).join('<br>')}`).join('<br><br>')}</div><button class="ka-btn">閉じる</button>`, (ov, close) => ov.querySelector('button').onclick = close);
     $('hName').value = nameOf(); $('hOn').checked = onlineOn();
     $('hOk').onclick = () => { const n = $('hName').value.trim(); if (!n) return toast('名前を入れてください'); KA.setName(n); $('hName').value = nameOf(); flush(); pushBal(true); toast('名前を決めました'); };
     $('hOn').onchange = () => { R.set.online = $('hOn').checked; write(); if (onlineOn()) { flush(); pushBal(true); } };
