@@ -8,7 +8,7 @@
 'use strict';
 const Show = (() => {
   // ---- レバブル：ボタンの震え・音・スマホの振動を、必ずそろえて出す ----
-  //   震えるのは激アツだけ。w＝白（信頼度70%以上の先バレ・予告・リーチ。custom.js の HOT）、r＝赤（当たり濃厚）。LTと上乗せ特化では w を使わず、震えたら必ず当たり、rb＝虹（当たりの告知・復活）
+  //   震えるのは激アツだけ。w＝白（信頼度70%以上の先バレ・予告・リーチ。custom.js の HOT）、r＝赤（当たり濃厚）。BoB JUDGE・LT・上乗せ特化では w を使わず、震えたら必ず当たり、rb＝虹（当たりの告知・復活）
   let rT = 0;
   function rumble(col = 'w', ms = 900) {
     const p = $('push'); p.dataset.v = col; p.classList.add('vibe'); GS.lever(col, ms / 1000 / speed());

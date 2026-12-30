@@ -60,7 +60,7 @@ async function judgeShow(win) {
   scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
   const g = gauge(true), tm = clock(LOAD); if (g) g.el.classList.add('low'); const show = shown(g);
   await wait(300); tm.go(); await openRate(v, LOAD, show); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
-  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= HOT) Show.rumble(v >= 1 ? 'r' : 'w', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
+  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= 1) Show.rumble('r', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
 }
 
 // テストモードの単体確認
