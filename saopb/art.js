@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.23）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.24）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -10,40 +10,40 @@ const ART = [
   { id: 'st_kirito', bg: 'st_kirito', name: 'Phantom BREAK VSキリト', size: 'bg', use: '特化ZONE' },
   { id: 'st_finals', bg: 'bg_bob_f', name: 'BoB FINALS の背景', size: 'bg', use: '上位LT中' },
   { id: 'st_death', bg: 'st_death', name: 'Phantom BREAK VSデス・ガン', size: 'bg', use: '上位特化ZONE' },
-  { id: 'st_end', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
-  { id: 'r_weapon', name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
+  { id: 'st_end', kari: ['st_death'], tone: 'red', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
+  { id: 'r_weapon', kari: ['!r_truth'], name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
   { id: 'r_cowboy', pic: 'r_cowboy', cap: 'レッツチャレンジ', name: 'キリト：レッツチャレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_photon', name: 'キリト：フォトンソードとの出会い', size: 'cut', use: 'リーチ' },
+  { id: 'r_photon', kari: ['st_kirito'], name: 'キリト：フォトンソードとの出会い', size: 'cut', use: 'リーチ' },
   { id: 'r_truth', pic: 'r_truth', cap: '真実の探求者', name: 'キリト：真実の探求者', size: 'cut', use: 'リーチ' },
-  { id: 'r_dungeon', name: 'シノン：地下ダンジョン', size: 'cut', use: 'リーチ' },
-  { id: 'r_long', bg: 'bg_sp1', name: 'シノン：集団戦ロングレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_ice', bg: 'bg_sp1', name: 'シノン：氷の狙撃手', size: 'cut', use: 'リーチ' },
-  { id: 'r_short', name: 'シノン：集団戦ショートレンジ', size: 'cut', use: 'リーチ' },
-  { id: 'r_death', name: 'デス・ガン：死銃', size: 'cut', use: 'リーチ' },
-  { id: 'r_world', name: '銃の世界', size: 'cut', use: 'リーチ' },
-  { id: 'r_check6', name: 'CHECK-SIX', size: 'cut', use: '出たら当たり' },
-  { id: 'r_crimson', name: '紅の記憶', size: 'cut', use: 'リーチ（当たればLT）' },
-  { id: 'r_entry', name: 'BoBエントリーリーチ', size: 'cut', use: 'リーチ（当たればLT）' },
-  { id: 'r_trauma', name: 'トラウマ全回転', size: 'cut', use: 'EPILOGUE BONUS' },
-  { id: 'y_next', name: '入賞時次回予告', size: 'cut', use: '予告' },
-  { id: 'y_target', name: '狙われるシノン', size: 'cut', use: '予告' },
-  { id: 'y_strong', name: '最強の証明', size: 'cut', use: '予告' },
-  { id: 'y_scope', name: 'スコープ（赤）', size: 'cut', use: '予告' },
-  { id: 'y_kill', name: '全員殺してやるムービー', size: 'cut', use: '予告' },
-  { id: 'y_one', name: '残り1％ムービー', size: 'cut', use: '予告' },
-  { id: 'y_dive', name: 'DIVE', size: 'cut', use: '予告' },
-  { id: 'b_epi', name: 'EPILOGUE BONUS', size: 'logo', use: '1500個の当たり' },
-  { id: 'b_bob', logo: 'b_bob', bg: 'bg_normal', name: 'BoB BONUS', size: 'logo', use: '300個か450個の当たり' },
-  { id: 'b_phantom', name: 'PHANTOM BONUS', size: 'logo', use: 'FINALSへ直行する当たり' },
+  { id: 'r_dungeon', kari: ['bg_normal', 'yk_sinon'], name: 'シノン：地下ダンジョン', size: 'cut', use: 'リーチ' },
+  { id: 'r_long', kari: ['bg_sp1', 'yk_hecate'], bg: 'bg_sp1', name: 'シノン：集団戦ロングレンジ', size: 'cut', use: 'リーチ' },
+  { id: 'r_ice', kari: ['bg_sp1', 'yk_sinon'], bg: 'bg_sp1', name: 'シノン：氷の狙撃手', size: 'cut', use: 'リーチ' },
+  { id: 'r_short', kari: ['bg_bob_y', 'yk_sinon', 'yk_hecate'], name: 'シノン：集団戦ショートレンジ', size: 'cut', use: 'リーチ' },
+  { id: 'r_death', kari: ['st_death'], name: 'デス・ガン：死銃', size: 'cut', use: 'リーチ' },
+  { id: 'r_world', kari: ['bg_bob_y', 'yk_hecate'], name: '銃の世界', size: 'cut', use: 'リーチ' },
+  { id: 'r_check6', kari: ['bg_normal', 'yk_sinon', 'yk_hecate'], name: 'CHECK-SIX', size: 'cut', use: '出たら当たり' },
+  { id: 'r_crimson', kari: ['!r_truth'], tone: 'red', name: '紅の記憶', size: 'cut', use: 'リーチ（当たればLT）' },
+  { id: 'r_entry', kari: ['bg_bob_y'], name: 'BoBエントリーリーチ', size: 'cut', use: 'リーチ（当たればLT）' },
+  { id: 'r_trauma', kari: ['st_death'], tone: 'mono2', name: 'トラウマ全回転', size: 'cut', use: 'EPILOGUE BONUS' },
+  { id: 'y_next', kari: ['fx_lines_purple'], name: '入賞時次回予告', size: 'cut', use: '予告' },
+  { id: 'y_target', kari: ['bg_normal', 'yk_sinon'], tone: 'red', name: '狙われるシノン', size: 'cut', use: '予告' },
+  { id: 'y_strong', kari: ['r_truth'], name: '最強の証明', size: 'cut', use: '予告' },
+  { id: 'y_scope', kari: ['bg_normal'], tone: 'red', name: 'スコープ（赤）', size: 'cut', use: '予告' },
+  { id: 'y_kill', kari: ['st_death'], name: '全員殺してやるムービー', size: 'cut', use: '予告' },
+  { id: 'y_one', kari: ['bg_bob_y'], tone: 'red', name: '残り1％ムービー', size: 'cut', use: '予告' },
+  { id: 'y_dive', kari: ['fx_lines_purple'], name: 'DIVE', size: 'cut', use: '予告' },
+  { id: 'b_epi', kari: ['fx_pfla'], name: 'EPILOGUE BONUS', size: 'logo', use: '1500個の当たり' },
+  { id: 'b_bob', logo: 'b_bob', bg: 'fx_lines_warm', name: 'BoB BONUS', size: 'logo', use: '300個か450個の当たり' },
+  { id: 'b_phantom', kari: ['fx_lines_purple'], name: 'PHANTOM BONUS', size: 'logo', use: 'FINALSへ直行する当たり' },
   { id: 'b_judge', pic: 'b_judge', name: 'BoB JUDGE', size: 'cut', use: 'LTに入るかの勝負' },
   { id: 'b_win', pic: 'b_win', cap: 'LT突入', name: 'JUDGE 成功', size: 'cut', use: 'LT突入' },
-  { id: 'b_lose', name: 'JUDGE 失敗', size: 'cut', use: '通常時へ' },
-  { id: 'b_big', name: 'BIG BONUS', size: 'logo', use: 'LT中の1500個' },
+  { id: 'b_lose', kari: ['bg_normal'], tone: 'mono2', name: 'JUDGE 失敗', size: 'cut', use: '通常時へ' },
+  { id: 'b_big', pic: 's_total', tot: 1, name: 'BIG BONUS', size: 'logo', use: 'LT中の1500個' },
   { id: 'b_small', name: 'LT中の300個', size: 'logo', use: 'LT中の300個' },
   { id: 's_aim', see: 2, name: '弾丸を撃つ構え', size: 'cut', use: 'LT中の1発' },
-  { id: 's_hit', see: 1, name: '命中', size: 'cut', use: 'LT中の当たり' },
-  { id: 's_miss', see: 1, name: '外れ', size: 'cut', use: 'LT中のハズレ' },
-  { id: 's_revive', name: '復活（シノンの顔アップ）', size: 'cut', use: '3発目のあとの復活' },
+  { id: 's_hit', see: 2, name: '命中', size: 'cut', use: 'LT中の当たり' },
+  { id: 's_miss', see: 2, name: '外れ', size: 'cut', use: 'LT中のハズレ' },
+  { id: 's_revive', pic: 's_revive', name: '復活（シノンの顔アップ）', size: 'cut', use: '3発目のあとの復活' },
   { id: 'e_result', pic: 'res_01_sk1', bg: 'bg_result', name: 'リザルト：シノン＆キリト①', size: 'cut', use: 'LTの終わり（設定示唆）' },
   { id: 'p_frame', name: '筐体の枠と役物', size: 'part', use: '画面のまわり' },
   { id: 'p_logo', name: '台のロゴ', size: 'logo', use: '上の帯とホール' },
@@ -60,10 +60,14 @@ const Art = (() => {
   const by = {}; ART.forEach((a, i) => { a.no = i + 1; by[a.id] = a; });
   // pic がある場面は、その絵があれば絵だけを出す。cap があれば、場面の名前を重ねる
   // logo がある場面は、透明のロゴを、暗くした bg の上に出す
+  // kari がある場面は、専用の絵が届くまで、今ある絵の組み合わせで見せる（1枚目＝背景、! をつけると左右反転、yk_ ＝手前の人物と銃）。tone＝色味。題名は名前の「：」の後ろ
+  const kari = (a) => `<div class="cutp ${a.tone || ''}">${a.kari.map(n => { const f = n[0] === '!', k = f ? n.slice(1) : n; return `<img class="${k.startsWith('yk_') ? 'fig ' + k : 'art'}${f ? ' flip' : ''}" src="${FX.img(k)}" alt="">`; }).join('')}</div>${a.size === 'bg' ? '' : `<b class="cap mid">${a.name.split('：').pop()}</b>`}`;
+  // その場面で使う絵の名前（使う前に読み終わるのを待つため）
+  const uses = (id) => { const a = by[id]; return a ? [a.pic, a.logo, a.bg, ...(a.kari || []).map(n => n.replace('!', ''))].filter(Boolean) : []; };
   // see がある場面（LT の1発ごと）は、背景の絵が見えるように枠を敷かない。2＝名前も出さない
   // bg がある場面は、専用の絵が届くまでSP背景の上に番号と名前だけを重ねる
-  const html = (id) => { const a = by[id]; if (a.see && FX.ok('bg_bob_y')) return `<div class="ph on">${a.see === 2 ? '' : `<b>${a.name}</b>`}</div>`; if (a.pic && FX.ok(a.pic)) return `<img class="art top" src="${FX.img(a.pic)}" alt="${a.name}">${a.cap ? `<b class="cap ${id}">${a.cap}</b>` : ''}`; if (a.logo && FX.ok(a.logo)) return `${FX.ok(a.bg) ? `<img class="art dim" src="${FX.img(a.bg)}" alt="">` : ''}<img class="bLogo" src="${FX.img(a.logo)}" alt="${a.name}">`; if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
-  return { by, html, missing: () => ART.filter(a => !a.file) };
+  const html = (id) => { const a = by[id]; if (a.see && FX.ok('bg_bob_y')) return `<div class="ph on">${a.see === 2 ? '' : `<b>${a.name}</b>`}</div>`; if (a.pic && FX.ok(a.pic)) return `<div class="cutp"><img class="art top" src="${FX.img(a.pic)}" alt="${a.name}"></div>${a.tot ? '<span class="tot"></span>' : ''}${a.cap ? `<b class="cap ${id}">${a.cap}</b>` : ''}`; if (a.logo && FX.ok(a.logo)) return `${FX.ok(a.bg) ? `<img class="art dim zoom" src="${FX.img(a.bg)}" alt="">` : ''}${FX.ok('yk_sinon') && FX.ok('yk_hecate') ? `<img class="fig yk_sinon" src="${FX.img('yk_sinon')}" alt=""><img class="fig yk_hecate" src="${FX.img('yk_hecate')}" alt="">` : ''}<img class="bLogo" src="${FX.img(a.logo)}" alt="${a.name}">`; if (a.kari && a.kari.every(n => FX.ok(n.replace('!', '')))) return kari(a); if (a.size === 'bg' && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt="${a.name}">`; if (!a.file && a.bg && FX.ok(a.bg)) return `<img class="art" src="${FX.img(a.bg)}" alt=""><div class="ph on"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; return a.file ? `<img class="art" src="img/${a.file}" alt="${a.name}">` : `<div class="ph ${a.size}"><small>仮の枠 No.${a.no}</small><b>${a.name}</b></div>`; };
+  return { by, html, uses, missing: () => ART.filter(a => !a.file) };
 })();
 
 const BULLET = 'ui_ic_1_h';                               // LT の残り弾数に使う絵（弾数パネルの下に3本重ねる）
@@ -76,12 +80,12 @@ const one = (t) => t.split(' ').map(n => [n]);
 // 設定示唆の絵。並びは spec.js の HINT.trophy・HINT.coin と同じ
 const TROPHY = ['', 'trophy_bronze', 'trophy_silver', 'trophy_gold', 'trophy_zebra', 'trophy_rainbow'], COIN = ['coin_white', 'coin_blue', 'coin_green', 'coin_purple', 'coin_red', 'coin_black', 'coin_gold'];
 const PARTS = [
-  [seq('sym_', 1, 8), ...one('hold_sinon hold_base ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
-  [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex cu_glock cu_white cu_red cu_rb cu_lock cu_50 cu_get fx_pfla ui_mash_btn r_cowboy r_truth'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
+  [seq('sym_', 1, 8), ...one('hold_sinon hold_base fx_glass ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
+  [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 yk_sinon yk_hecate cu_glock cu_white cu_red cu_rb cu_lock cu_50 cu_get fx_pfla r_cowboy r_truth'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_
-  [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon yk_sinon_p yk_sinon_m yk_sinon_r yk_hecate yk_hecate_p yk_hecate_m lg_judge lg_judge_f fx_flare_purple ui_clock'), ...one('fx_boom_green fx_shards_green b_bob b_judge b_win'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
-  [...one('ui_lt_reels ui_bullet_rack ui_bullet_3pack ui_open_unit ui_cnt_panel ui_rem_base ui_stage_tag ui_gren ui_scope fx_smoke'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra tx_ready tx_right tx_finals tx_cont tx_pbreak st_kirito st_death'), ...one(COIN.join(' ')), ...one(TROPHY.slice(1).join(' '))],
+  [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon_p yk_sinon_m yk_sinon_r yk_hecate_p yk_hecate_m lg_judge lg_judge_f fx_flare_purple ui_clock'), ...one('fx_boom_green fx_shards_green frame_gold s_total s_revive b_bob b_judge b_win'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
+  [...one('ui_lt_reels ui_bullet_rack ui_bullet_3pack ui_open_unit ui_cnt_panel ui_rem_base ui_stage_tag ui_gren ui_scope fx_smoke'), [BULLET], ...one('bg_bob_y bg_bob_f frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra tx_ready tx_right tx_finals tx_cont tx_pbreak st_kirito st_death'), ...one(COIN.join(' ')), ...one(TROPHY.slice(1).join(' '))],
   // 4＝リザルトの絵。大きいので最後に読む
   one('res_01_sk1 res_02_sk2 res_03_sinon res_04_shino res_05_rest res_06_asuna res_07_festival')
 ];

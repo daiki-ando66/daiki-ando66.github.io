@@ -1,5 +1,5 @@
 // =========================================================================
-// gsound.js（p0.23）: 録音した音（snd/*.mp3）。置いた物だけ使い、無い音は sound.js の合成音で鳴らす
+// gsound.js（p0.24）: 録音した音（snd/*.mp3）。置いた物だけ使い、無い音は sound.js の合成音で鳴らす
 //   ・頭の無音を飛ばして出だしをそろえる ／ 端末の出力の遅れを引いて予約する（着地とぴったり合わせる）
 //   ・先バレは単独で聞かせる（ほかの音を止め、鳴っている間も下げる）
 //   ・最強告知（GG・ジ・エンド・P-フラ）は専用の道で出し、ほかの音を下げる。先バレでも止めない
@@ -8,12 +8,14 @@
 'use strict';
 const GS = (() => {
   // 名前: [大きさ, 山の位置（秒）, 種類]。山＝音の中で着地に合わせたい所（出だしから数える）。saki＝先バレ、top＝最強告知
+  //   いま snd/ にある音は、グール999 で作った音の写し（仮）。同じ名前で置き直せば入れ替わる
   const FILES = {
+    glass: [.35, 0], impact: [.9, 0], slam: [.5, 0], cut: [.3, 0],
     saki_hold: [1.2, 0, 'saki'], saki_lamp: [1.2, 0, 'saki'], gg: [1.2, 0, 'top'], end: [1.2, 0, 'top'], pfla: [1.2, 0, 'top'],
-    yokoku: [.5, 0], reach: [.5, 0], heart: [.4, 0], push_wait: [.4, 0], push_ok: [.7, 0], push_ng: [.5, 0], lever_on: [.7, 0], lever_pull: [.8, 0], hit: [1, 0], judge: [.7, 0], bonus: [.8, 0], coin: [.3, 0], omikuji: [.6, 0],
-    glock_white: [.7, 0], glock_red: [.9, 0], glock_rb: [1, 0], lock_on: [.8, 0], hec_50: [.7, 0], bonus_get: [1.2, 0, 'top'], check6: [1.2, 0, 'top'], vibe: [.7, 0], gren: [.7, 0], scope: [.5, 0],
+    yokoku: [.5, 0], reach: [.5, 0], heart: [.25, 0], push_wait: [.4, 0], push_ok: [.7, 0], push_ng: [.5, 0], lever_on: [.7, 0], lever_pull: [.8, 0], hit: [1, 0, 'top'], judge: [.4, 0], bonus: [.8, 0], coin: [.3, 0], omikuji: [.6, 0],
+    glock_white: [.7, 0], glock_red: [.9, 0], glock_rb: [1, 0], lock_on: [.8, 0], hec_50: [.7, 0], bonus_get: [.6, 0, 'top'], check6: [.6, 0, 'top'], vibe: [.7, 0], gren: [.7, 0], scope: [.5, 0],
     lt_start: [.9, 0], reload: [.5, 0], start: [.6, 0], shot: [.7, 0], revive: [.8, 0], win_300: [.7, 0], win_1500: [1, 0], up: [.9, 0], result: [.8, 0],
-    yk_eye: [.6, 0], yk_shu: [.6, 0], yk_ban: [.9, 0], yk_beat_p: [.6, 0], yk_beat_d: [.6, 0], yk_beat_r: [.6, 0], yk_boom: [.9, 0], yk_logo: [1, 0], yk_wipe: [.6, 0]
+    yk_eye: [.3, 0], yk_shu: [.5, 0], yk_ban: [.6, 0], yk_beat_p: [.6, 0], yk_beat_d: [.6, 0], yk_beat_r: [.6, 0], yk_boom: [.9, 0], yk_logo: [.5, 0], yk_wipe: [.6, 0]
   };
   // 今までの合成音の名前（game.js の S）→ 録音の名前
   const MAP = { holdUp: 'saki_hold', lamp: 'saki_lamp', chance: 'yokoku', reach: 'reach', heart: 'heart', pushWait: 'push_wait', pushOk: 'push_ok', pushNg: 'push_ng', kyuin: 'lever_on', hit: 'hit', judge: 'judge', jingle: 'bonus', coin: 'coin', rushStart: 'lt_start', crack: 'start', shot: 'shot', puchun: 'revive', stHit: 'win_300', j3000: 'win_1500', fanfare: 'up', result: 'result' };
@@ -52,6 +54,16 @@ const GS = (() => {
     a.connect(kind ? topBus : bus); const t = at - mark - lag(); n.start(now() + Math.max(0, t), s.head + (at > 0 || mark ? Math.max(0, -t) : 0));      // 間に合わない分は、音の頭を飛ばして山を合わせる
     if (kind) duck(DUCK[kind], kind === 'saki' ? Math.min(1.2, s.len) : s.len); return true;
   }
+  // レバブル：グール999 と同じ合成音。w＝白「ブブブ」、r＝赤（強く、サイレンつき）、rb＝虹（赤の上に、かけ上がる高い音）。sec＝震えている長さ
+  function tone(type, f, to, at, len, g) { const o = ctx.createOscillator(), a = ctx.createGain(); o.type = type; o.frequency.setValueAtTime(f, at); o.frequency.exponentialRampToValueAtTime(to, at + len * .6); a.gain.setValueAtTime(.0001, at); a.gain.exponentialRampToValueAtTime(g, at + .04); a.gain.exponentialRampToValueAtTime(.0001, at + len); o.connect(a); a.connect(bus); o.start(at); o.stop(at + len + .05); }
+  function lever(col = 'w', sec = .9) {
+    if (!ready()) return; const hot = col !== 'w', t = now() + .01, end = t + Math.max(.25, sec), o = ctx.createOscillator(), g = ctx.createGain(), am = ctx.createOscillator(), amg = ctx.createGain(), lp = ctx.createBiquadFilter();
+    o.type = 'square'; o.frequency.value = hot ? 72 : 58; am.frequency.value = hot ? 34 : 26; amg.gain.value = .3; lp.type = 'lowpass'; lp.frequency.value = 900; am.connect(amg); amg.connect(g.gain);
+    g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(.32, t + .02); g.gain.setValueAtTime(.32, end - .1); g.gain.exponentialRampToValueAtTime(.0001, end); amg.gain.setValueAtTime(.3, end - .1); amg.gain.linearRampToValueAtTime(0, end);
+    o.connect(lp); lp.connect(g); g.connect(bus); o.start(t); am.start(t); o.stop(end + .05); am.stop(end + .05);
+    if (hot) { tone('sawtooth', 880, 1320, t + .05, sec, .06); tone('sawtooth', 660, 990, t + .05, sec, .05); }
+    if (col === 'rb') [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone('sine', f, f, t + i * .07, .7, .08));
+  }
   // 無音の合図：鳴っている音を止め、sec 秒だけ何も鳴らさない（最強告知は止めない）
   function quiet(sec) { if (ctx) { hush(); duck(0, sec); } else { try { LySound.duck(0, sec); } catch (e) {} } }
   const se = (fn) => !!MAP[fn] && play(MAP[fn]);
@@ -61,5 +73,5 @@ const GS = (() => {
   const unlock = () => { if (init() && ctx.state === 'suspended') ctx.resume(); };
   addEventListener('pointerdown', unlock, { passive: true }); addEventListener('keydown', unlock); document.addEventListener('visibilitychange', () => { if (document.hidden && ctx) hush(true); });
   if (typeof fetch === 'function') { if (document.readyState === 'complete') fetchAll(); else addEventListener('load', fetchAll, { once: true }); }
-  return { se, play, fall, hush, quiet, has, unlock, FILES, MAP };
+  return { se, play, lever, fall, hush, quiet, has, unlock, FILES, MAP };
 })();
