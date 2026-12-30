@@ -11,7 +11,7 @@
 const APP_VERSION = 'g3.12';
 const CHANGELOG = [
   { v: 'g3.12', d: '2026-12-30', items: ['RUSHのモードを、レバーや左下の札で選べなくなっていたのを直しました'] },
-  { v: 'g3.11', d: '2026-12-30', items: ['1月1日から「1日5万発勝負」が始まります。全員同じ5万発で、その日の収支を競います。残りの玉は画面に出ます'] },
+  { v: 'g3.11', d: '2026-12-30', items: ['1月1日から「1日10万円勝負」が始まります。全員同じ10万円分で、その日の収支を競います。残りは画面に出ます'] },
   { v: 'g3.10', d: '2026-12-30', items: ['回転率は、台の画面の数字パネルの上に出るようになりました（今日その台で自分が打った分の実測）'] },
   { v: 'g3.0', d: '2026-12-26', items: ['東京喰種（グール999）、開店しました'] }
 ];
@@ -287,7 +287,7 @@ function pay(disp) {
   graphPoint(true);
 }
 function spend(cost) {
-  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 5万発勝負（玉を減らす前に）
+  if (window.KA && KA.daySpend) KA.daySpend(cost, G.balls, G.invest);      // 10万円勝負（玉を減らす前に）
   costAcc += cost; cost = Math.floor(costAcc); costAcc -= cost;
   while (G.balls < cost) { G.invest += 500; G.balls += 125; R.add('invest', 500); }
   G.balls -= cost; G.used += cost; R.add('used', cost);
@@ -911,7 +911,7 @@ function afterBonus() {
 // =========================================================================
 // HYPER喰種RUSH：5回転のST。当たりは 3000個＋喰MAXループ
 // =========================================================================
-const RS = { left: 0, chains: 0, total: 0, loops: 0, best: 0 };      // best：1回の当たりの最大（5万発勝負の一撃王の内訳）
+const RS = { left: 0, chains: 0, total: 0, loops: 0, best: 0 };      // best：1回の当たりの最大（10万円勝負の一撃王の内訳）
 // RUSH の途中で閉じても記録を残す：ここまでの獲得を控えておき（毎秒の保存に入る）、次に開いた時に履歴・ランキングへ入れる
 //   閉じる瞬間の知らせが来ない端末でも残るように、閉じる時ではなく開いた時に入れる
 function keepRush(disp, chains, loops) { if (!testMode && !SOLO) R.data.openRush = { total: disp, chains, loops, kind: HIST_UP ? 'up' : 'rush', spin: hitSpin, at: Date.now(), no: KA.unit }; }

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.13">
+<meta name="app-version" content="hall1.14">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -126,7 +126,7 @@ button{font-family:inherit;cursor:pointer}
 #race{margin:0 12px;background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px 4px}#race h3{font-size:15px;font-weight:900;margin-bottom:4px}#race h3 small{font-weight:400;font-size:11px;color:#6a4a4a}
 .rr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #f1e4e4;font-size:14px}.rr>b{width:20px;text-align:center;font-size:16px}.rr>div{flex:1;min-width:0}.rr span{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr em{font-style:normal;font-weight:900;font-family:ui-monospace,monospace}.rr.me{background:#fff6dc}
 #race .more{display:block;width:100%;min-height:40px;background:none;border:0;border-top:1px solid #f1e4e4;color:#c8102e;font-weight:700;font-size:13px}
-/* hall1.7：5万発勝負（ルール → 1台目を選ぶ） */
+/* hall1.7：10万円勝負（ルール → 1台目を選ぶ） */
 .chal{position:fixed;inset:0;z-index:80;background:#fff;color:#2a0a0a;display:flex;flex-direction:column}
 .chal .in{flex:1;overflow-y:auto;width:100%;max-width:520px;margin:0 auto;padding:calc(22px + env(safe-area-inset-top)) 16px 16px}
 .chal h2{font-size:28px;font-weight:900;line-height:1.2;color:#c8102e}
@@ -149,14 +149,14 @@ button{font-family:inherit;cursor:pointer}
 .chal .later{background:none;border:0;color:#6a4a4a;font-size:13px;min-height:44px;padding:0 20px}
 </style><style>/* 長押しで文字・画像が選択されたりメニューが出たりしないように */ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text} img{-webkit-user-drag:none}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700&family=Shippori+Mincho:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="common/hall.css?v=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="common/hall.css?v=2">
 <script>document.addEventListener('contextmenu', function (e) { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });</script>
 </head><body>
 <div class="bgfix"></div>
 <div class="wrap" id="app"></div>
 <div class="tabs" id="tabs"><button data-t="home"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10v9.5h13V10"/><path d="M10 19.5v-5h4v5"/></svg></i>ホール</button><button data-t="life"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M9 9.5l3 3.5 3-3.5M12 13v3.5M9.8 13.5h4.4"/></svg></i>生涯収支</button><button data-t="rank"><i><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M7 6H4.5a2.5 2.5 0 0 0 3 3M17 6h2.5a2.5 2.5 0 0 1-3 3"/><path d="M12 14v3.5M8.5 20h7M9.5 17.5h5"/></svg></i>ランキング</button></div>
-<script src="common/kingando.js?v=26"></script>
+<script src="common/kingando.js?v=27"></script>
 <script>
 'use strict';
 const $ = (s, r = document) => r.querySelector(s), esc = KA.esc, yen = KA.yen;
@@ -213,7 +213,7 @@ function home() {
   }).join('')}</div></div>`).join('');
   const soon = (KA.SOON || []).map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b><small>準備中</small></div><div class="row">${m.units.map(no => `<div class="unit soon"><img src="${m.img.slice(1)}" alt="" loading="lazy"><div class="plate">準備中</div><div class="no">${no}</div></div>`).join('')}</div></div>`).join('');
   app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><button class="gear" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button><div class="led"><span>${esc(ledText())}</span></div></div>
-<div class="wallet"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v${prof < 0 ? ' m' : ''}" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
+<div class="wallet${(Math.floor(w.balls).toLocaleString() + yen(prof)).length > 14 ? ' long' : ''}"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v${prof < 0 ? ' m' : ''}" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 <div id="cap" style="margin:8px 12px 0"></div>
 <div id="race" class="${RACE ? '' : 'hidden'}">${raceHtml()}</div>
 ${adv}
@@ -273,7 +273,7 @@ function welcome(edit) {          // edit＝hall1.6：名前を変える（同�
   inp.onkeydown = (e) => { if (e.key === 'Enter') el.querySelector('#wOk').click(); };
   el.querySelector('#wLater').onclick = () => el.remove();
 }
-// ---- hall1.7：5万発勝負。その日最初に来た時、開店 →（前日の報告・名前）→ ルール → 1台目を選ぶ → 着席 までをつなぐ ----
+// ---- hall1.7：10万円勝負。その日最初に来た時、開店 →（前日の報告・名前）→ ルール → 1台目を選ぶ → 着席 までをつなぐ ----
 let CH = null, chMid = '', chSel = 0, chDay = -1;      // chDay：何日前のデータを見ているか（-1＝まだ決めていない）
 let awWeek = '', awWait = 0;      // hall1.11：週と月の結果発表。月曜と1日から、その週・月にはじめてホールに来た時に1回だけ（閉じたら台選びへ）
 function maybeAward() {           // true の間は、台選びを待たせる
@@ -295,9 +295,12 @@ function challenge(rule) {
   if (!CH) { CH = document.createElement('div'); CH.className = 'chal'; document.body.appendChild(CH); }
   const close = () => { if (CH) CH.remove(); CH = null; if (TAB === 'home') home(); };
   if (rule || !known) {
-    CH.innerHTML = `<div class="in"><h2>1日5万発勝負</h2><p class="ld">全員が同じ5万発（20万円分）で、その日の収支を競います。</p>
-<ol><li><b>1台目を選ぶ</b><span>どの台がよく回るかは、打って探してください。途中で台を変えるのも自由です。</span></li><li><b>5万発を打つ</b><span>どの台でも、その日の1発目から勝負です。現金の玉も持ち玉も、打った分だけ減ります。RUSH中・大当たり中は減りません。</span></li><li><b>成績が決まる</b><span>打ち切った時の収支でランキング。途中でやめて確定もできます。週の合計は月曜に、月の合計は翌月1日に表彰します。</span></li></ol>
-<p class="ld">勝負が終わったら、あとは今まで通り好きなだけ遊べます。</p></div><div class="ft"><button class="btn" data-c="next">1台目を選ぶ</button><button class="later" data-c="x">あとで</button></div>`;
+    const im = KA.MACHINES.map(x => `<img src="${x.img.slice(1)}" alt="${esc(x.short)}">`).join('');
+    CH.innerHTML = `<div class="in ru"><h2><small>1日</small>10万円勝負</h2>
+<section><h3><i>1</i>台を選ぶ</h3><div class="mc">${im}</div></section>
+<section><h3><i>2</i>10万円分を打つ</h3><div class="use"><div><b>通常時</b><u><s></s></u><em>減る</em></div><div class="r"><b>RUSH中</b><u><s></s></u><em>減らない</em></div></div></section>
+<section><h3><i>3</i>収支で順位が決まる</h3><div class="pod"><div><b>2</b></div><div><svg viewBox="0 0 24 16" width="30" height="20" fill="currentColor" aria-hidden="true"><path d="M2 3l5 5 5-8 5 8 5-5-2 13H4z"/></svg><b>1</b></div><div><b>3</b></div></div></section>
+<details><summary>くわしいルール</summary><ul><li>持ち玉で打った分も数えます</li><li>途中で台を変えてもOK</li><li>途中でやめて、成績を決めてもOK</li><li>終わった後も、好きなだけ遊べます（成績には入りません）</li><li>週の合計は月曜、月の合計は1日に表彰</li></ul></details></div><div class="ft"><button class="btn" data-c="next">1台目を選ぶ</button><button class="later" data-c="x">あとで</button></div>`;
     CH.querySelector('[data-c=next]').onclick = () => { try { localStorage.setItem('dayan:capRule', '1'); } catch (e) {} challenge(); };
     CH.querySelector('[data-c=x]').onclick = close; CH.scrollTop = 0; return;
   }
@@ -338,7 +341,7 @@ function chUnits() {
 }
 // みんなのレース（今日の上位5人）
 let RACE = '';
-function raceHtml() { return `<h3>みんなのレース <small>バーは打った玉（右端で5万発）</small></h3>${RACE}<button class="more">全員の順位を見る</button>`; }
+function raceHtml() { return `<h3>みんなのレース <small>バーは使った分（右端で10万円分）</small></h3>${RACE}<button class="more">全員の順位を見る</button>`; }
 async function loadRace() { const h = await KA.raceTop(5); if (h === RACE) return; RACE = h; const el = $('#race'); if (el) { el.innerHTML = raceHtml(); el.classList.toggle('hidden', !RACE); } }
 KA.onCapPick = () => challenge();
 KA.onCapRank = () => { TAB = 'rank'; paintTabs(); rankPage('cap'); window.scrollTo(0, 0); };
@@ -354,7 +357,7 @@ function settings() {
     const nm = KA.player.name, smp = '<button class="tl" data-s="aw"><b>週の結果発表</b><span>月曜に出る画面を見る（見本）</span></button><button class="tl" data-s="awm"><b>月間表彰</b><span>毎月1日に出る画面を見る（見本）</span></button>';
     const test = KA.trying ? `<div class="h">今はお試し中です。記録は本物とは別です。</div>${smp}<button class="sb" data-s="end" style="width:100%;margin-top:14px">お試しをやめる</button>`
       : !open() ? '<div class="ln"><input id="sPw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button class="sb" data-s="pw">開く</button></div>'
-      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1月1日からの新しいホール</b><span>新しい見た目と5万発勝負を試す（記録は本物とは別）</span></button>${smp}${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
+      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1月1日からの新しいホール</b><span>新しい見た目と10万円勝負を試す（記録は本物とは別）</span></button>${smp}${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
     el.innerHTML = `<div class="dim"></div><div class="sheet set"><button class="close" aria-label="閉じる">×</button><h4>設定</h4><section><div class="h">名前（ホールと全部の台で共通）</div><div class="ln"><b>${esc(nm || '未登録')}</b><button class="sb" data-s="name">${nm ? '変える' : '決める'}</button></div></section><section><h4 style="font-size:16px;margin-bottom:8px">テストモード</h4>${test}</section></div>`;
     el.querySelector('.dim').onclick = close; el.querySelector('.close').onclick = close;
     const on = (k, f) => { const b = el.querySelector(`[data-s=${k}]`); if (b) b.onclick = f; };
