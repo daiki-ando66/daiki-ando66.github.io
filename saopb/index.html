@@ -165,7 +165,7 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
 /* リーチの間の小さい図柄 */
 #lcd.small #reels{z-index:1;--h:min(11cqw,9cqh);left:3cqw;right:auto;width:38cqw;top:auto;bottom:2.5cqh;padding:0 1cqw;background:#0009;border-radius:8px;box-sizing:content-box}
 /* 図柄：回る・止まる・テンパイ */
-#reels .roll img{animation:reel .16s linear infinite}@keyframes reel{0%{translate:0 -38%}100%{translate:0 38%}}#reels>div:not(.roll)>img{animation:rstop .2s cubic-bezier(.2,1.6,.4,1)}@keyframes rstop{0%{translate:0 -22%}}#reels>.tenpai>img{animation:tenp .5s ease-in-out infinite alternate!important}@keyframes tenp{0%{scale:1}100%{scale:1.1;filter:brightness(1.35) drop-shadow(0 0 8px #fff)}}
+#reels .roll img{animation:reel .16s linear infinite}@keyframes reel{0%{translate:0 -38%}100%{translate:0 38%}}#reels>div:not(.roll)>img{animation:rstop .2s cubic-bezier(.2,1.6,.4,1)}@keyframes rstop{0%{translate:0 -22%}}#reels.still img{animation:none!important}#reels>.tenpai>img{animation:tenp .5s ease-in-out infinite alternate!important}@keyframes tenp{0%{scale:1}100%{scale:1.1;filter:brightness(1.35) drop-shadow(0 0 8px #fff)}}
 /* 強い先バレ：左下のシノンが身を乗り出す */
 [data-phase=NORMAL] [data-aura=sb] #sinonImg{animation:peek .5s cubic-bezier(.2,1.6,.4,1) both}@keyframes peek{0%{translate:0 0}45%{translate:4% -26%;rotate:5deg}100%{translate:2% -12%;rotate:2deg}}
 /* 上乗せ特化：継続（+1500）と転落 */
@@ -239,6 +239,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.29"></script><script src="art.js?v=p0.29"></script><script src="studio.js?v=p0.29"></script><script src="sound.js?v=p0.29"></script><script src="fx.js?v=p0.29"></script><script src="gsound.js?v=p0.29"></script><script src="yaku.js?v=p0.29"></script><script src="ltui.js?v=p0.29"></script><script src="scope.js?v=p0.29"></script><script src="rate.js?v=p0.29"></script><script src="custom.js?v=p0.29"></script><script src="show.js?v=p0.29"></script><script src="data.js?v=p0.29"></script><script src="adjust.js?v=p0.29"></script><script src="game.js?v=p0.29"></script>
+<script src="spec.js?v=p0.30"></script><script src="art.js?v=p0.30"></script><script src="studio.js?v=p0.30"></script><script src="sound.js?v=p0.30"></script><script src="fx.js?v=p0.30"></script><script src="gsound.js?v=p0.30"></script><script src="yaku.js?v=p0.30"></script><script src="ltui.js?v=p0.30"></script><script src="scope.js?v=p0.30"></script><script src="rate.js?v=p0.30"></script><script src="custom.js?v=p0.30"></script><script src="show.js?v=p0.30"></script><script src="data.js?v=p0.30"></script><script src="adjust.js?v=p0.30"></script><script src="game.js?v=p0.30"></script>
 </body>
 </html>

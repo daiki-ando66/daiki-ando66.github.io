@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.29）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.30）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.29';
+const APP_VERSION = 'p0.30';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -113,8 +113,10 @@ function gauge(big) {
 async function cutin(n, ms) { if (!FX.ok(n)) return; const d = fx(`<img class="art" src="${FX.img(n)}" alt="">`, 'full cutin'); flash(); FX.shake($('lcd'), 12); await wait(ms); d.remove(); }
 const reelImg = (d) => FX.img('sym_' + d, `img/ng_${d}.webp`);
 function setReel(i, d) { const r = $('r' + i); r.classList.remove('roll', 'tenpai'); r.innerHTML = `<img src="${reelImg(d)}" alt="${d}">`; }
+// 開いた時の図柄：はじめから本番の絵で、止まったまま出す（まわすまで .still で弾ませない）。絵が無ければ借り物の数字
+function openReels() { $('reels').classList.add('still'); lastD.forEach((d, i) => { setReel(i, d); const e = $('r' + i).firstChild; e.onerror = () => { e.onerror = null; e.src = `img/ng_${d}.webp`; }; e.src = `img/sym_${d}.webp`; }); }
 let rollT = null;
-function roll(list) { clearInterval(rollT); list.forEach(i => { const c = $('r' + i).classList; c.remove('tenpai'); c.add('roll'); }); rollT = setInterval(() => { const l = [0, 1, 2].filter(i => $('r' + i).classList.contains('roll')); if (!l.length) return clearInterval(rollT); l.forEach(i => { $('r' + i).innerHTML = `<img src="${reelImg(1 + Math.floor(rnd() * 8))}" alt="">`; }); }, 70); }
+function roll(list) { clearInterval(rollT); $('reels').classList.remove('still'); list.forEach(i => { const c = $('r' + i).classList; c.remove('tenpai'); c.add('roll'); }); rollT = setInterval(() => { const l = [0, 1, 2].filter(i => $('r' + i).classList.contains('roll')); if (!l.length) return clearInterval(rollT); l.forEach(i => { $('r' + i).innerHTML = `<img src="${reelImg(1 + Math.floor(rnd() * 8))}" alt="">`; }); }, 70); }
 // 分割文字（art.js の TX）を順に出す。絵が無ければ何もせず、間も増やさない
 async function tx(key) {
   const T = TX[key]; if (!FX.ok(T.all)) return; const im = (n) => `<img src="${FX.img(n)}" alt="">`, d = fx('', `tx ${key} ${T.dir || ''}`);
@@ -529,10 +531,11 @@ function bind() {
   $('wipe').onclick = wipe; addEventListener('pagehide', save); document.addEventListener('visibilitychange', () => { if (document.hidden) { up(); save(); } });
   addEventListener('resize', () => drawGraph());
 }
-$('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); Yaku.mount($('yaku')); bind(); Adjust.init(); Data.init(); draw();
+$('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); openReels(); hold(null); Yaku.mount($('yaku')); bind(); Adjust.init(); Data.init(); draw();
 // 部品の絵が読めた組から入れ替える
 FX.preload((g) => {
   $('omi').hidden = !FX.ok('ui_meter_empty'); slot('frame', 'frame_main'); slot('omiImg', 'ui_meter_bar'); slot('sinonImg', 'yk_sinon_idle'); Scope.stow(); if (FX.ok('btn_core') && !$('push').classList.contains('mecha')) { slot('wingL', 'btn_wing_l'); slot('wingR', 'btn_wing_r'); $('core').src = FX.img('btn_core'); $('push').classList.add('mecha'); }
   $('lcd').classList.toggle('framed', FX.ok('frame_main')); if (g[0].startsWith('frame_')) aura(auraNow, $('push').classList.contains('up')); $('omiBar').hidden = FX.ok('ui_meter_bar'); drawOmi();
-  if (g[0].startsWith('bg_')) stage(stageId); if (isIdle()) { settle(); hold(null); }
+  // 今出ている物の絵が届いた時だけ描き直す（関係ない絵のたびに作り直すと、図柄が弾んで震えて見える）
+  if (Art.uses(stageId).includes(g[0])) stage(stageId); if (isIdle() && g[0].startsWith('sym_')) lastD.forEach((d, i) => { const e = $('r' + i).firstChild, s = reelImg(d); if (e && !autoMode && e.getAttribute('src') !== s) e.src = s; }); if (isIdle() && g[0].startsWith('hold_')) hold(null);
 });
