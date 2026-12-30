@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.26）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.27）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -57,7 +57,7 @@ const ART = [
   { id: 'e_res7', pic: 'res_07_festival', bg: 'bg_result', name: 'リザルト：夏祭り', size: 'cut', use: 'LTの終わり（設定示唆）' },
   { id: 'y_lock', kari: ['s_revive'], tone: 'cool', cap: '', name: 'ヘカートII：ロックオン', size: 'cut', use: '先バレ' },
   { id: 'y_shot', kari: ['bg_normal', 'yk_sinon_gun'], cap: '', name: 'ヘカートII：射撃', size: 'cut', use: '先バレ' },
-  { id: 'j_load', kari: ['bg_bob_y', 'yk_sinon_gun'], cap: '弾を込めろ', name: 'BoB JUDGE：装填', size: 'cut', use: 'LTに入るかの勝負' },
+  { id: 'j_load', kari: ['bg_bob_y', 'yk_sinon_gun'], cap: '', name: 'BoB JUDGE：装填', size: 'cut', use: 'LTに入るかの勝負' },
   { id: 'j_vs', kari: ['st_death', 'fx_lines_purple'], vs: 1, cap: '', name: 'BoB JUDGE：シノン 対 デス・ガン', size: 'cut', use: 'LTに入るかの勝負' }
 ];
 const Art = (() => {
