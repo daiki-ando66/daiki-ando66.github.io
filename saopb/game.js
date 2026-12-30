@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.22）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.23）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.22';
+const APP_VERSION = 'p0.23';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -261,7 +261,7 @@ async function rush(mode, total, at, kind, who) {
   S('rushStart'); FX.burst('fx_beam_wipe', speed()); FX.burst('fx_lines_purple', speed()); stage(STAGE[mode]); $('lcd').classList.add('rush'); hud(0); draw();
   const red = mode === 'YOSEN' ? M.hint('title', rnd) : 0; if (mode === 'YOSEN') { told('title', red); openUra(); }
   const o = over('x_rush'); if (o) { await wait(FX.dur('x_rush', 1300)); o.remove(); }
-  await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : ''); ura = null;
+  await enter(mode, false, red); ura = null; if (!isZone()) await logo('tx_ready', 900, 'Are You Ready?');      // 最初の1発の前だけ
   for (;;) {
     const n = SP.MODES[mode].hit ? 3 : 1; let b = null, k = 0;
     for (; k < n; k++) {
@@ -271,13 +271,14 @@ async function rush(mode, total, at, kind, who) {
     }
     hud(Math.min(k + 1, 3));
     if (!b.hit) break;
-    chain++; const zone = isZone(), big = b.pay === 1500; scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(FX.dur(big ? 'b_big' : 'b_small', big ? 900 : 500));
+    chain++; const zone = isZone(), big = b.pay === 1500; if (!zone) await logo('tx_right', 700, '右を狙え'); scene(big ? 'b_big' : 'b_small'); flash(); S(big ? 'j3000' : 'stHit'); await wait(FX.dur(big ? 'b_big' : 'b_small', big ? 900 : 500));
     await payout(b.pay, total, chain, zone ? 1 : 0); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; addAll += b.pay; }
     for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', coinHTML(i)); if (c.children.length > 14) c.firstChild.remove(); }
     clearFx(); hud(0);
     if (zone && b.next === 'FINALS') await banner(`上乗せ終了 合計 +${fmt(add)}`);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
-    if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO'; mode = b.next; if (up) { flash(); S('fanfare'); } FX.burst('fx_beam_wipe', speed()); if (mode === 'END') GS.play('end'); if (mode === 'END') await cutin('bg_sp2', 1500); stage(STAGE[mode]); hud(0); if (isZone()) FX.burst('fx_lines_purple', speed()); else if (mode === 'FINALS') FX.burst('fx_lines_warm', speed()); await banner(isZone() ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入'); }
+    if (b.next !== mode) { const up = b.next !== 'FINALS' || mode === 'KIRITO', back = mode === 'DEATH' || mode === 'END'; mode = b.next; if (up) { flash(); S('fanfare'); } FX.burst('fx_beam_wipe', speed()); if (mode === 'END') GS.play('end'); if (mode === 'END') await cutin('bg_sp2', 1500); stage(STAGE[mode]); hud(0); if (isZone()) FX.burst('fx_lines_purple', speed()); else if (mode === 'FINALS') FX.burst('fx_lines_warm', speed()); await enter(mode, back); }
+    else if (mode === 'FINALS') await logo('tx_cont', 800, 'BoB FINALS continues');      // FINALS のまま続く時
   }
   LT.off(); phase = 'RESULT'; aura(); flash('dark'); draw();
   const rs = forceHint && forceHint.result != null ? forceHint.result : M.hint('result', rnd, { mode }); told('result', rs); await FX.need([ALL_RES[rs]]); scene(rs ? 'e_res' + (rs + 1) : 'e_result'); S('result'); trophy(); forceHint = null;
@@ -288,6 +289,14 @@ async function rush(mode, total, at, kind, who) {
 }
 // 残りの弾：3発ぶん並べ、撃った弾は暗くする。絵が無ければ数字だけ
 const ammo = (left) => FX.ok(BULLET) ? `<span class="ammo">${[0, 1, 2].map(i => `<img${i < left ? '' : ' class="off"'} src="${FX.img(BULLET)}" alt="">`).join('')}</span>` : '';
+// 文字ロゴ（tx_*）を1枚出す。sub＝下に添える文字。絵が無ければ何もせず false を返し、間も増やさない
+async function logo(n, ms, alt, sub = '') { if (!FX.ok(n)) return false; const d = fx(`<img src="${FX.img(n)}" alt="${alt}">${sub ? `<b>${sub}</b>` : ''}`, 'lg ' + n); await wait(ms * (rushAuto ? .6 : 1)); d.remove(); return true; }
+// モードに入った時：上乗せ特化は Phantom BREAK と相手の名前、FINALS は初めてが FINALS・特化から戻った時が continues のロゴ。絵が無い時と予選は今までの帯
+async function enter(mode, back, red) {
+  const zone = !SP.MODES[mode].hit;
+  if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1100, NAME.FINALS)) return;
+  await banner(zone ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : '');
+}
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1100); d.remove(); }
 const REVIVE = 0.2;                       // 3発目の当たりを、外れたと見せてから復活で見せる割合（見せ方だけ）
 async function playShot(b, mode, k) {
@@ -413,7 +422,7 @@ function drawHow() {
   $('hintT').innerHTML = Object.entries(HINT).map(([k, h]) => `<tr><th colspan="3" class="g">${h.name}<small>出現率は${h.src === '解析' ? '解析の値' : '推定'}</small></th></tr>` + h.list.map(([n, m], i) => n === 'なし' ? '' : `<tr><td>${n}</td><td>${SaoSpec.MEAN[m]}</td><td class="n">${G.hints[k + '.' + i] || 0}回</td></tr>`).join('')).join('');
   $('relT').innerHTML = [['保留', SaoSpec.HOLD], ['BoBランプ', SaoSpec.LAMP], ['予告', SaoSpec.YOKOKU], ['リーチ', SaoSpec.REACH.filter(e => !e.est)]].map(([t, l]) => `<tr><th colspan="2" class="g">${t}</th></tr>` + l.map(e => `<tr><td>${e.name}</td><td class="n">${e.r >= 1 ? '濃厚' : p(e.r)}</td></tr>`).join('')).join('');
 }
-function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file || FX.has(a.id) ? '入った' : 'まだ'}</td></tr>`).join(''); }
+function drawArt() { const z = { bg: '縦長で液晶いっぱい', cut: '縦長の一枚絵', logo: '背景が透明', part: '背景が透明' }; $('artT').innerHTML = ART.map(a => `<tr><td class="n">${a.no}</td><td><b>${a.name}</b><small>${a.use}、${z[a.size]}</small></td><td>${a.file || FX.has(a.id) || FX.ok(a.pic) || FX.ok(a.logo) || a.size === 'bg' && FX.ok(a.bg) ? '入った' : 'まだ'}</td></tr>`).join(''); }
 
 // レバー：ボタン（レバー）自身でも、筐体のどこからでも、下に引いて離せば決まる。軽く引く・タップでも決まる
 let pulledAt = -1e9; const pulled = () => performance.now() - pulledAt < 400;      // 引いた直後のクリックで、次の場面まで進めない

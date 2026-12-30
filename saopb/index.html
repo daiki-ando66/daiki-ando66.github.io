@@ -88,6 +88,10 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:6px 4px;b
 .banner.red{background:#c81e1e;color:#fff}.trophy{position:absolute;left:0;right:0;top:27%;text-align:center}.trophy.pic{left:2cqw;right:auto;top:2cqh;animation:bang .35s ease-out both}#fxl:has([src*="res_02"]) .trophy.pic{left:auto;right:1cqw;top:1cqh}#fxl:has([src*="res_02"]) .trophy.pic img{height:20cqh}.trophy.pic img{height:24cqh;filter:drop-shadow(0 0 8px #000)}.trophy b{display:inline-block;color:#15110d;border-radius:8px;padding:6px 14px;font-size:18px}
 li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g small{display:block;font-weight:400;color:var(--mute)}#hintT td:nth-child(2){white-space:normal}
 /* 部品の画像 */
+/* 場面の名前（art.js の cap）、当たりのロゴ（logo）、文字ロゴ（tx_*） */
+.cap{position:absolute;left:0;right:0;top:3cqh;text-align:center;font-size:min(8cqw,34px);line-height:1.3;color:#fff;text-shadow:0 0 8px #000,0 0 4px #000,0 0 2px #000}#fxl:has([src*="b_judge"]) .fx.pay{top:62cqh}.cap.b_win{top:calc(41.5cqw + 50cqh);transform:translateY(-50%);line-height:1;font-size:min(15cqw,80px);color:#c8161d;text-shadow:none}
+.art.dim{filter:brightness(.4)}.bLogo{position:absolute;left:4cqw;width:92cqw;top:5cqh;height:36cqh;object-fit:contain;animation:bang .3s ease-out both}
+.fx.lg{position:absolute;left:3cqw;right:3cqw;top:13cqh;text-align:center;pointer-events:none;animation:bang .22s ease-out both}.lg img{width:100%;height:40cqh;object-fit:contain;filter:drop-shadow(0 0 8px #000)}.lg.tx_right img{height:26cqh}.ltui .fx.lg{left:2cqw;right:20cqw}.ltui .lg img{height:36cqh}.ltui .lg.tx_right img{height:24cqh}.lg b{display:block;margin-top:.5cqh;font-size:min(10cqw,44px);line-height:1.2;color:#fff;text-shadow:0 0 8px #000,0 0 4px #000,0 0 2px #000}
 .ph.on{background:none;outline:0;text-shadow:0 0 6px #000,0 0 3px #000}
 .plate{position:relative;display:inline-block;height:100%;line-height:0}.plate>img{height:100%!important;width:auto;display:block}.plate>span{position:absolute;transform:translate(-50%,-50%);display:flex}.plate>span img{height:100%!important;width:auto}
 #rLeft .plate{height:calc(var(--s)*736/687)}#rLeft .bare img{height:24px;vertical-align:middle}#rLeft .ammo{display:block;line-height:0}#rLeft .ammo img{width:100%;display:block;margin-top:2px;transform:scaleX(-1)}#rLeft .ammo .off{filter:grayscale(1) brightness(.3)}
@@ -187,6 +191,6 @@ li em{font-style:normal;font-weight:400;color:var(--mute);margin-left:6px}th.g s
   <h4>この台について</h4><button data-open="mArt">必要な絵</button><p><span id="ver"></span> 試作、<span id="lcdSz"></span></p>
   <button class="close" data-close>閉じる</button></div></div>
 <div id="toast"></div>
-<script src="spec.js?v=p0.22"></script><script src="art.js?v=p0.22"></script><script src="studio.js?v=p0.22"></script><script src="sound.js?v=p0.22"></script><script src="fx.js?v=p0.22"></script><script src="gsound.js?v=p0.22"></script><script src="yaku.js?v=p0.22"></script><script src="ltui.js?v=p0.22"></script><script src="custom.js?v=p0.22"></script><script src="adjust.js?v=p0.22"></script><script src="game.js?v=p0.22"></script>
+<script src="spec.js?v=p0.23"></script><script src="art.js?v=p0.23"></script><script src="studio.js?v=p0.23"></script><script src="sound.js?v=p0.23"></script><script src="fx.js?v=p0.23"></script><script src="gsound.js?v=p0.23"></script><script src="yaku.js?v=p0.23"></script><script src="ltui.js?v=p0.23"></script><script src="custom.js?v=p0.23"></script><script src="adjust.js?v=p0.23"></script><script src="game.js?v=p0.23"></script>
 </body>
 </html>
