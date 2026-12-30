@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.15）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.16）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -74,8 +74,9 @@ const PARTS = [
   [seq('sym_', 1, 8), ...one('ui_tray hold_white ui_meter_empty ui_meter_bar bg_normal frame_main btn_base btn_active btn_lever')],
   [...one('hold_blue hold_green hold_purple hold_red hold_rb lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 nc_pct bg_sp1 ui_btn_ex'), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
-  [seq('nr_', 0, 9), ...one('fx_boom_green fx_shards_green'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
-  [...one('ui_cnt_panel ui_rem_base ui_stage_tag ui_mash_btn'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_purple fx_flare_green bg_sp2 bg_result hint_rb hint_zebra')]
+  // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_
+  [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon yk_sinon_p yk_sinon_m yk_sinon_r yk_hecate yk_hecate_p yk_hecate_m lg_judge lg_judge_f fx_flare_purple'), ...one('fx_boom_green fx_shards_green'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
+  [...one('ui_cnt_panel ui_rem_base ui_stage_tag ui_mash_btn'), [BULLET], ...one('bg_bob_y bg_bob_f frame_gold frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra')]
 ];
 // 数字なしの台に数字を重ねる位置（台の画像に対する%。x・y＝数字の中心、h＝数字の高さ）。絵に合わせてここだけ直す
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };
