@@ -198,8 +198,10 @@ const LySound = (() => {
   function beep(last = false) { if (!live()) return; const t = now(); tone(t, last ? 1760 : 1175, null, last ? 0.32 : 0.14, 'square', 0.12); tone(t, last ? 880 : 587, null, last ? 0.32 : 0.14, 'sine', 0.1); }
   // 保留が変わる「キュイン」（色で高さを変える）
   function holdUp(col) { if (!live()) return; const t = now(); const f = { blue: 880, green: 1047, red: 1319, gold: 1568, sp: 1976 }[col] || 880; tone(t, f * .5, f, 0.16, 'square', 0.08); tone(t + 0.14, f, null, 0.22, 'triangle', 0.12); if (col === 'gold' || col === 'sp') { const k = rz('playKyuin'); } }
+  // 録音の先バレ・最強告知（gsound.js）が鳴っている間、合成音を k 倍に下げる
+  function duck(k, sec) { if (!bus) return; const t = now(), v = vol * se * MIX, g = bus.gain; g.cancelScheduledValues(t); g.setTargetAtTime(v * k, t, 0.015); g.setTargetAtTime(v, t + sec, 0.08); }
   return {
-    kira, plus, last, j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
+    duck, kira, plus, last, j3000, puchun, heart, alarm, kyuin, crack, slash, siren, restart, fanfare, pokyun, beep, holdUp,
     gashan, jingle, judge, vin, freeze, count10, chinGlow, pushWait,
     unlock: ensure, stop, tick, shot, reach, hit, chance, pushOk, pushNg, lamp, rushStart, stHit, coin, ud, result, end, cursor,
     get volume() { return vol; }, get muted() { return muted; }, get seVol() { return se; }, get jgVol() { return jg; },
