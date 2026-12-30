@@ -268,7 +268,17 @@ function welcome(edit) {          // edit＝hall1.6：名前を変える（同�
 }
 // ---- hall1.7：5万発勝負。その日最初に来た時、開店 →（前日の報告・名前）→ ルール → 1台目を選ぶ → 着席 までをつなぐ ----
 let CH = null, chMid = '', chSel = 0, chDay = -1;      // chDay：何日前のデータを見ているか（-1＝まだ決めていない）
+let awWeek = '', awWait = 0;      // hall1.11：週の結果発表。月曜から、その週にはじめてホールに来た時に1回だけ（閉じたら台選びへ）
+function maybeAward() {           // true の間は、台選びを待たせる
+  if ($('.ka-ov')) return true;
+  if (awWeek !== KA.weekId() && KA.cap().on && TAB === 'home' && !$('.welcome') && !$('.open') && !$('.sheet')) {
+    awWeek = KA.weekId(); awWait = Date.now() + 4000;
+    KA.awardPending().then(a => { awWait = 0; if (a) KA.awardShow(a); }).catch(() => { awWait = 0; });
+  }
+  return Date.now() < awWait;
+}
 function maybeChallenge() {           // 1日1回だけ自動で出す。閉じても、ホールの札の「勝負台を選ぶ」からいつでも出せる
+  if (maybeAward()) return;
   const c = KA.cap(), k = KA.jst().d; let asked = ''; try { asked = localStorage.getItem('dayan:capAsk') || ''; } catch (e) {}
   if (!c.on || c.fin || c.used || asked === k || CH || TAB !== 'home' || $('.welcome') || $('.open') || $('.sheet') || KA.seatBusy()) return;
   challenge();
@@ -279,7 +289,7 @@ function challenge(rule) {
   const close = () => { if (CH) CH.remove(); CH = null; if (TAB === 'home') home(); };
   if (rule || !known) {
     CH.innerHTML = `<div class="in"><h2>1日5万発勝負</h2><p class="ld">全員が同じ5万発（20万円分）で、その日の収支を競います。</p>
-<ol><li><b>1台目を選ぶ</b><span>どの台がよく回るかは、打って探してください。途中で台を変えるのも自由です。</span></li><li><b>5万発を打つ</b><span>どの台でも、その日の1発目から勝負です。現金の玉も持ち玉も、打った分だけ減ります。RUSH中・大当たり中は減りません。</span></li><li><b>成績が決まる</b><span>打ち切った時の収支でランキング。途中でやめて確定もできます。</span></li></ol>
+<ol><li><b>1台目を選ぶ</b><span>どの台がよく回るかは、打って探してください。途中で台を変えるのも自由です。</span></li><li><b>5万発を打つ</b><span>どの台でも、その日の1発目から勝負です。現金の玉も持ち玉も、打った分だけ減ります。RUSH中・大当たり中は減りません。</span></li><li><b>成績が決まる</b><span>打ち切った時の収支でランキング。途中でやめて確定もできます。月曜から日曜までの合計でも競い、月曜に表彰します。</span></li></ol>
 <p class="ld">勝負が終わったら、あとは今まで通り好きなだけ遊べます。</p></div><div class="ft"><button class="btn" data-c="next">1台目を選ぶ</button><button class="later" data-c="x">あとで</button></div>`;
     CH.querySelector('[data-c=next]').onclick = () => { try { localStorage.setItem('dayan:capRule', '1'); } catch (e) {} challenge(); };
     CH.querySelector('[data-c=x]').onclick = close; CH.scrollTop = 0; return;
@@ -337,11 +347,11 @@ function settings() {
     const nm = KA.player.name;
     const test = KA.trying ? `<div class="h">今はお試し中です。記録は本物とは別です。</div><button class="sb" data-s="end" style="width:100%">お試しをやめる</button>`
       : !open() ? '<div class="ln"><input id="sPw" type="password" inputmode="numeric" autocomplete="off" maxlength="8" placeholder="パスワード"><button class="sb" data-s="pw">開く</button></div>'
-      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1日5万発勝負</b><span>1月1日の状態で試す（記録は本物とは別）</span></button>${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
+      : `<div class="h">新しいモード</div><button class="tl" data-go="/?try=1"><b>1日5万発勝負</b><span>1月1日の状態で試す（記録は本物とは別）</span></button><button class="tl" data-s="aw"><b>週の結果発表</b><span>月曜に出る画面を見る（見本）</span></button>${DEV.length ? `<div class="h" style="margin-top:16px">開発中の台</div>${DEV.map(d => `<button class="tl" data-go="${d.path}"><b>${esc(d.title)}</b><span>${esc(d.note)}</span></button>`).join('')}` : ''}`;
     el.innerHTML = `<div class="dim"></div><div class="sheet set"><button class="close" aria-label="閉じる">×</button><h4>設定</h4><section><div class="h">名前（ホールと全部の台で共通）</div><div class="ln"><b>${esc(nm || '未登録')}</b><button class="sb" data-s="name">${nm ? '変える' : '決める'}</button></div></section><section><h4 style="font-size:16px;margin-bottom:8px">テストモード</h4>${test}</section></div>`;
     el.querySelector('.dim').onclick = close; el.querySelector('.close').onclick = close;
     const on = (k, f) => { const b = el.querySelector(`[data-s=${k}]`); if (b) b.onclick = f; };
-    on('name', () => { close(); welcome(true); }); on('end', () => KA.tryEnd());
+    on('name', () => { close(); welcome(true); }); on('end', () => KA.tryEnd()); on('aw', () => { close(); KA.awardShow(KA.awardSample(), true); });
     const pw = el.querySelector('#sPw'), go = () => { if (pw.value === '0218') { try { sessionStorage.setItem('ka:test', '1'); } catch (e) {} draw(); } else { pw.value = ''; KA.toast('パスワードが違います'); } };
     on('pw', go); if (pw) pw.onkeydown = (e) => { if (e.key === 'Enter') go(); };
     el.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.href = b.dataset.go; });
