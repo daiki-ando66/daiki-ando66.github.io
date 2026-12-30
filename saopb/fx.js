@@ -1,5 +1,5 @@
 // =========================================================================
-// fx.js（p0.18）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
+// fx.js（p0.19）: 台が使う絵と、場面の長さの窓口。img/ の静的な WebP を先に読み、読めた物だけを使う
 //   ・組（art.js の PARTS）の一部でも欠けていれば、その組は使わず今までの表示にする
 //   ・演出の絵（fx_*）は burst で動かす。動かすのは transform・opacity・filter だけで、形は描かない。絵が無ければ何もしない
 //   ・ブラウザの中には何も保存しない。抽選には関わらない
@@ -15,7 +15,7 @@ const FX = (() => {
   const got = new Map(), queue = []; let lanes = 0, maxLanes = 3, onReady = () => {};
   const loadG = (g) => { if (!got.has(g)) got.set(g, Promise.all(g.map(load)).then(r => { if (r.some(x => !x)) return; r.forEach(([n, i]) => { pics[n] = i; }); onReady(g); })); return got.get(g); };
   function pump() { while (lanes < maxLanes && queue.length) { const g = queue.shift(); if (got.has(g)) continue; lanes++; loadG(g).then(() => { lanes--; pump(); }); } }
-  function preload(cb) { onReady = cb; Promise.all(PARTS[0].map(loadG)).then(() => { queue.push(...PARTS[1], ...PARTS[2], ...PARTS[3]); pump(); }); }
+  function preload(cb) { onReady = cb; Promise.all(PARTS[0].map(loadG)).then(() => { queue.push(...PARTS.slice(1).flat()); pump(); }); }
   function boost() { maxLanes = 6; queue.unshift(...PARTS[2], ...PARTS[3]); pump(); }                    // 当たった：当たりと LT の絵を先に
   // これから使う絵（段の番号か、絵の名前）がそろうまで待つ。読み終わっていれば待たない。遅い回線でも ms で打ち切る
   const need = (what, ms = 1200) => { const gs = Array.isArray(what) ? PARTS.flat().filter(g => g.some(n => what.includes(n))) : PARTS[what]; return Promise.race([Promise.all(gs.map(loadG)), new Promise(r => setTimeout(r, ms))]); };
