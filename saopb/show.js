@@ -1,5 +1,5 @@
 // =========================================================================
-// show.js（p0.24）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
+// show.js（p0.25）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
 //   ・見せ方だけ。抽選（spec.js）で決まった結果を受け取って見せる。結果が出る前の動き・長さは、当たりでも外れでも同じにする
 //   ・当たり＝押した（引き切った）瞬間に、光・虹・音・揺れ・役物を全部同時に出す。間に何もはさまない
 //   ・外れ＝押した瞬間に画面が割れ、色が抜け、破片になって落ちる
@@ -8,7 +8,7 @@
 'use strict';
 const Show = (() => {
   // ---- レバブル：ボタンの震え・音・スマホの振動を、必ずそろえて出す ----
-  //   w＝白（強い先バレ・レバーに変わる時）、r＝赤（当たり濃厚）、rb＝虹（当たりの告知・復活）
+  //   震えるのは激アツだけ。w＝白（信頼度70%以上の先バレ・予告・リーチ。custom.js の HOT）、r＝赤（当たり濃厚）、rb＝虹（当たりの告知・復活）
   let rT = 0;
   function rumble(col = 'w', ms = 900) {
     const p = $('push'); p.dataset.v = col; p.classList.add('vibe'); GS.lever(col, ms / 1000 / speed());
@@ -20,10 +20,11 @@ const Show = (() => {
   //   reels＝false は、図柄を出さない場面（BoB JUDGE の成功）
   const LEAP = 900, SLAM = 2100;
   const glow = () => { $('rb').innerHTML = FX.ok('fx_pfla') ? `<img src="${FX.img('fx_pfla')}" alt="">` : ''; $('lcd').classList.add('dopa'); aura('rb', false); };      // 虹の背景
+  const sinon = () => { if (FX.ok('yk_sinon_gun')) fx(Art.SINON(), 'leap'); };      // 左下から真ん中へ飛び出すシノン
   async function win(reels = true) {
-    const l = $('lcd').classList; clearFx(); clearInterval(rollT); l.remove('small', 'hot', 'mono'); glow(); l.add('lead'); lamp('l_rb'); flash(); S('hit', true); GS.play('impact'); buzz([400, 60, 120, 40, 120, 40, 700]);
+    const l = $('lcd').classList; Scope.fire(true); clearFx(); clearInterval(rollT); l.remove('small', 'hot', 'mono'); glow(); l.add('lead'); lamp('l_rb'); flash(); S('hit', true); GS.play('impact'); buzz([400, 60, 120, 40, 120, 40, 700]);
     FX.shake($('cab'), 16, 560); FX.burst('tx_go', speed()); FX.burst('fx_boom_green', speed()); FX.burst('fx_shards_green', speed());
-    const pic = ['yk_sinon', 'yk_hecate']; if (pic.every(FX.ok)) fx(pic.map(n => `<img class="fig ${n}" src="${FX.img(n)}" alt="">`).join(''), 'leap').style.setProperty('--sp', speed());
+    sinon();
     skippable = true; await wait(LEAP);
     if (reels) { l.remove('lead'); [0, 1, 2].forEach(i => setReel(i, lastD[i])); $('reels').classList.add('win'); flash('soft'); FX.shake($('cab'), 11); SX('slam', 'gashan'); buzz([180]); await wait(SLAM); $('reels').classList.remove('win'); } else await wait(500);
     skippable = false;
@@ -34,17 +35,17 @@ const Show = (() => {
   //   今出ている場面を7つに割って落とす。lv＝1：ふつう、2：激熱や大事な勝負（割れてから落ちるまでが長い）
   const CUT = [['0 0,38% 0,50% 44%,0 30%', -26, -7], ['38% 0,78% 0,50% 44%', 6, 9], ['78% 0,100% 0,100% 38%,50% 44%', 30, 12], ['0 30%,50% 44%,22% 72%,0 66%', -34, -13], ['100% 38%,100% 80%,64% 74%,50% 44%', 34, 10], ['0 66%,22% 72%,50% 44%,46% 100%,0 100%', -14, -8], ['50% 44%,64% 74%,100% 80%,100% 100%,46% 100%', 16, 14]];
   async function miss(lv = 1, after = () => {}) {
-    const still = matchMedia('(prefers-reduced-motion:reduce)').matches, src = [...$('fxl').querySelectorAll(':scope > .full')].filter(e => e.querySelector('img')).pop() || $('bg');
+    Scope.fire(false); const still = matchMedia('(prefers-reduced-motion:reduce)').matches, src = [...$('fxl').querySelectorAll(':scope > .full')].filter(e => e.querySelector('img')).pop() || $('bg');
     flash('soft'); SX('glass', 'gashan'); buzz([90, 30, 140]); FX.shake($('cab'), lv > 1 ? 14 : 9, 420); $('fxl').querySelectorAll(':scope > :not(.full)').forEach(e => e.remove());
     const g = FX.ok('fx_glass') ? `<img class="gl" src="${FX.img('fx_glass')}" alt="">` : '', d = document.createElement('div'); d.className = 'shat'; const pic = src.innerHTML; d.innerHTML = CUT.map(([c]) => `<i style="clip-path:polygon(${c})">${pic}${g}</i>`).join(''); $('ovl').appendChild(d);
     await wait(lv > 1 ? 620 : 360); after();
     if (!still) [...d.children].forEach((e, i) => { const [, x, r] = CUT[i], t = (620 + i % 3 * 70) / speed(); e.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .75 }, { transform: `translate(${x}%,${96 + i % 3 * 12}%) rotate(${r * 2}deg) scale(.92)`, opacity: 0 }], { duration: t, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }); });
     S('pushNg'); await wait(still ? 60 : 700); d.remove();
   }
-  // 弾が1発外れた時：割れた跡だけを短く残す（3発目は miss(2) で全部割る）
-  async function hole() {
+  // 弾が1発外れた時：割れた跡だけを短く残す。p＝スコープが狙っていた所（3発目は miss(2) で全部割る）
+  async function hole(p) {
     flash('soft'); SX('glass', 'gashan'); buzz([60]); FX.shake($('lcd'), 7, 260);
-    const d = FX.ok('fx_glass') ? fx(`<img src="${FX.img('fx_glass')}" alt="">`, 'hole') : null; if (d) { d.style.left = 10 + vrnd() * 22 + 'cqw'; d.style.top = 12 + vrnd() * 20 + 'cqh'; } await wait(620); if (d) d.remove();
+    const d = FX.ok('fx_glass') ? fx(`<img src="${FX.img('fx_glass')}" alt="">`, 'hole') : null; if (d) { d.style.left = (p ? p[0] - 31 : 10 + vrnd() * 22) + 'cqw'; d.style.top = p ? `calc(${p[1]}cqh - 31cqw)` : 12 + vrnd() * 20 + 'cqh'; } await wait(620); if (d) d.remove();
   }
 
   // ---- リーチ：同じ1枚の絵を、目元の帯 → 寄り → 全身 の3カットで見せる（index.html の .film） ----
@@ -72,5 +73,21 @@ const Show = (() => {
     const d = scene('b_big'), n = d.querySelector('.tot'); aura('rb', false); FX.burst('fx_pfla', speed()); winFx(); FX.shake($('cab'), 12); if (!n) return wait(900);
     for (let i = 1; i <= 14; i++) { n.innerHTML = numHTML(total + Math.round(pay * i / 14)); if (i % 3 === 0) S('coin', 2); await wait(45); } n.classList.add('end'); await wait(650);
   }
-  return { rumble, glow, win, winEnd, miss, hole, film, big, up, fall };
+  // ---- リザルト（実機の並び） ----
+  //   人物の絵 → 上乗せ特化の札が1枚ずつ → 多い時は & MORE → BONUS ×回数 → TOTAL を数え上げて叩きつける。液晶を押すと先へ進める
+  //   札のロゴ（lg_vs_*）が無い間は、特化の背景の絵を帯に切り抜いて名前を重ねる
+  const RUN = { KIRITO: ['lg_vs_kirito', 'st_kirito', 'VS キリト'], DEATH: ['lg_vs_death', 'st_death', 'VS デス・ガン'], END: ['lg_vs_end', 'st_death', 'ジ・エンド'] }, ROW = 3, MAX = 6;
+  const pic = (n, t) => FX.ok(n) ? `<img class="tx" src="${FX.img(n)}" alt="${t}">` : `<b>${t}</b>`, gold = (n) => numHTML(n, 'ng');
+  const runHTML = ({ m, n }) => { const [lg, bg, name] = RUN[m]; return `<div class="run r-${m}">${FX.ok(lg) ? `<img class="lg" src="${FX.img(lg)}" alt="${name}">` : `<i>${FX.ok(bg) ? `<img src="${FX.img(bg)}" alt="">` : ''}</i><b>${name}</b>`}<span>${gold(String(n).padStart(5, '0'))}<small>Hits</small></span></div>`; };
+  const resultHTML = (chain, total, runs) => `<div class="runs" style="--n:${Math.min(ROW, runs.length)}">${runs.slice(0, MAX).map(runHTML).join('')}${runs.length > MAX ? `<div class="more">${pic('tx_more', '& MORE')}</div>` : ''}</div><div class="ln bo">${pic('tx_bonus', 'BONUS')}<em>×</em><span>${gold(chain)}</span></div><div class="ln to">${pic('tx_total', 'TOTAL')}<span class="n">${gold(total)}</span><small>Hits</small></div>`;
+  async function result(chain, total, runs) {
+    if (total >= 10000) aura('finals');                             // 1万個を超えたら金の枠
+    S('result'); skippable = true; await wait(900); const d = fx(resultHTML(chain, total, runs), 'result go'), n = d.querySelector('.n'), on = (e) => e.classList.add('on'), step = runs.length > 3 ? 190 : 330;
+    for (const e of d.querySelectorAll('.run')) { on(e); SX('cut', 'slash'); FX.shake($('lcd'), 5, 160); await wait(step); }
+    const m = d.querySelector('.more'); if (m) { on(m); SX('slam', 'gashan'); flash('soft'); FX.shake($('lcd'), 11); await wait(600); }
+    on(d.querySelector('.bo')); SX('cut', 'slash'); await wait(380); n.innerHTML = gold(0); on(d.querySelector('.to'));
+    for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
+    n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
+  }
+  return { result, resultHTML, rumble, glow, sinon, win, winEnd, miss, hole, film, big, up, fall };
 })();
