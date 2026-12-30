@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.20）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.21）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.20';
+const APP_VERSION = 'p0.21';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -23,7 +23,7 @@ const KIND = { EPILOGUE: 'EPILOGUE BONUS', PHANTOM: 'PHANTOM BONUS', BOB: 'BoB B
 const zero = () => ({ phantom: true, power: 0, changed: true, first: false, omi: 0, hints: {}, day: '', balls: 0, invest: 0, spins: 0, cur: 0, hits: 0, lts: 0, best: 0, chain: 0, hist: [], pts: [0] });
 let G = zero(), M = SaoSpec.make(1);
 let phase = 'NORMAL', spinning = false, testMode = false, testSpeed = 1;      // phase：NORMAL / BONUS / RUSH / RESULT
-let autoMode = null, rushAuto = false, autoPush = 0;                          // autoMode：HOLD（長押し）／SB（先バレ）／HIT（当たり）
+let autoMode = null, rushAuto = false, autoPush = 0;                          // autoMode：HOLD（長押し）／HIT（当たり）
 let forceSpin = null, forceShot = [], lastD = [7, 5, 3], costAcc = 0, purple = false, snap = null;
 let skipNow = null, pushDone = null, shotDone = null, skippable = false;
 let secret = false, ura = null, forceHint = null;                              // secret＝設定をおまかせにして隠す、ura＝裏ボタンが効く間だけ中身が入る
@@ -33,11 +33,13 @@ const isIdle = () => phase === 'NORMAL' && !spinning;
 // ---- 時間とボタン ----
 const speed = () => testMode ? testSpeed : 1;
 function wait(ms) { return new Promise(res => { const done = () => { clearTimeout(t); if (skipNow === done) skipNow = null; res(); }; const t = setTimeout(done, ms / speed()); skipNow = done; }); }
+// 押した時に、中央のボタンを少し押し込む
+function pressFx() { const c = $('push').classList; c.add('press'); clearTimeout(pressFx.t); pressFx.t = setTimeout(() => c.remove('press'), 110); }
 function waitPush(img = 'push', lever = false, giveUp = 0) {      // giveUp＝押さなくても、この時間で先へ進む
                    // img＝液晶に出すボタンの絵（無ければいつもの PUSH）、lever＝ボタンがレバーに変わり、下に引いて決める（タップでもよい）
   $('push').classList.add('on'); if (lever) { $('push').classList.add('lever'); document.body.classList.add('leverOn'); S('kyuin'); buzz([60, 30, 90]); } const b = fx(`<img src="${FX.img(img, 'img/btn_push.webp')}" alt="PUSH">`, 'lbtn ' + img), ov = over('x_push'); S('pushWait');
   return new Promise(res => {
-    let t = null; const done = () => { clearTimeout(t); pushDone = null; $('push').classList.remove('on'); b.remove(); if (ov) ov.remove(); if (lever) { $('push').classList.remove('lever'); document.body.classList.remove('leverOn'); flash(); FX.shake($('lcd'), 16, 480); GS.play('lever_pull'); buzz([120, 30, 200]); } res(); };
+    let t = null; const done = () => { clearTimeout(t); pushDone = null; pressFx(); $('push').classList.remove('on'); b.remove(); if (ov) ov.remove(); if (lever) { $('push').classList.remove('lever'); document.body.classList.remove('leverOn'); flash(); FX.shake($('lcd'), 16, 480); GS.play('lever_pull'); buzz([120, 30, 200]); } res(); };
     pushDone = done; const ms = autoPush || (rushAuto && phase === 'RUSH' ? 1000 : 0) || giveUp; if (ms) t = setTimeout(done, ms / speed());
   });
 }
@@ -49,7 +51,7 @@ function waitMash(g, p, giveUp = 0) {
     let n = 0, t = null, iv = null;
     const auto = (ms) => { if (!iv) iv = setInterval(tap, ms / goal / speed()); };
     const end = () => { clearTimeout(t); clearInterval(iv); pushDone = null; $('push').classList.remove('on'); b.remove(); res(); };
-    const tap = () => { n++; if (g) g.set(p * 100 * n / goal); S('tick'); if (n >= goal) return end(); if (!t) t = setTimeout(() => auto(600), 2500 / speed()); };
+    const tap = () => { n++; pressFx(); if (g) g.set(p * 100 * n / goal); S('tick'); if (n >= goal) return end(); if (!t) t = setTimeout(() => auto(600), 2500 / speed()); };
     pushDone = tap; const ms = autoPush || (rushAuto ? 1000 : 0); if (ms) auto(ms); else if (giveUp) t = setTimeout(() => auto(600), giveUp / speed());
   });
 }
@@ -79,13 +81,15 @@ function over(id) { if (!FX.has(id)) return null; const d = fx('', 'full over');
 function flash(c = 'go') { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = c; }      // go＝白く光る、dark＝短い暗転
 const winFx = () => { FX.burst('fx_boom_green', speed()); FX.burst('fx_shards_green', speed()); FX.shake($('lcd'), 10); };
 const buzz = (p) => { try { if (!LySound.muted && navigator.vibrate) navigator.vibrate(p); } catch (e) {} };      // スマホ本体の振動（対応する機種だけ）
-// 枠とボタンの状態：sb＝先バレ、hot＝リーチの決着、rb＝虹・当たり、rush＝予選、finals、zone＝上乗せ特化
+// 枠とボタンの状態：reach＝リーチ・勝負の途中、sb＝先バレ、hot＝リーチの決着、rb＝虹・当たり、bonus＝大当たり中、rush＝予選、finals、zone＝上乗せ特化
+//   中央のボタンは OPEN にある状態で開き、色も状態で変わる（index.html の #push[data-a]）
 //   up＝ボタンをせり上げて震わせる（先バレ・高期待度）。見えている演出だけで決め、当たり外れは見ない
 //   色違いの枠（FRAMES）があればその絵に切り替え、無ければ frame_main の色を CSS で変える
 const FRAMES = { sb: ['frame_blue'], hot: ['frame_red'], rb: ['frame_rb0', 'frame_rb1', 'frame_rb2'], rush: ['frame_gold'], finals: ['frame_gold'], zone: ['frame_purple'] };
 let auraNow = '';
+const OPEN = ['reach', 'sb', 'hot', 'rb', 'bonus', 'zone'];
 function aura(a = '', up = a === 'sb') {
-  auraNow = a; $('lcd').dataset.aura = $('cab').dataset.aura = a; const p = $('push').classList; p.toggle('hot', ['sb', 'hot', 'rb'].includes(a)); if (up && !p.contains('up')) buzz([40, 30, 40, 30, 40, 30, 40]); p.toggle('up', up);
+  auraNow = a; $('lcd').dataset.aura = $('cab').dataset.aura = a; const p = $('push').classList; $('push').dataset.a = a; p.toggle('open', OPEN.includes(a)); if (up && !p.contains('up')) buzz([40, 30, 40, 30, 40, 30, 40]); p.toggle('up', up);
   const l = (FRAMES[a] || []).filter(FX.ok), key = l.join(); $('cab').classList.toggle('colored', l.length > 0);
   if ($('frames').dataset.k !== key) { $('frames').dataset.k = key; $('frames').innerHTML = l.map(n => `<img src="${FX.img(n)}" alt="">`).join(''); }
 }
@@ -153,10 +157,10 @@ function take() {                                                // 1回転ぶ�
 }
 // ---- おみくじメーター（見せ方だけ。いつ引くか・中身は take() と spec.js の HINT のまま） ----
 //   メーターは打ち込み OMI 玉で満タン。満タンになったら「ホロおみくじ」の筒と中身を出し、終わると 0 に戻る
-//   見せる回転と重なった時は、その回転（当たりなら LT まで）が終わってから出す。先バレ・当りオート中は速すぎるので、今までの小さい札で出す
+//   見せる回転と重なった時は、その回転（当たりなら LT まで）が終わってから出す。当りオート中は速すぎるので、今までの小さい札で出す
 const OMI = 2500;
 let omiQ = null, omiOn = false, omiT = 0;                       // omiQ＝引いたがまだ見せていない中身
-function omiHit(t) { if (autoMode === 'SB' || autoMode === 'HIT' || !FX.ok('ui_meter_base')) note('おみくじ：' + t); else omiQ = t; }
+function omiHit(t) { if (autoMode === 'HIT' || !FX.ok('ui_meter_base')) note('おみくじ：' + t); else omiQ = t; }
 function omiShow() {
   if (omiQ == null) return; $('omiRes').textContent = omiQ; omiQ = null; omiOn = true; $('omiPop').classList.add('on'); SX('omikuji', 'chance'); drawOmi();
   clearTimeout(omiT); omiT = setTimeout(omiEnd, 2600);
@@ -194,7 +198,7 @@ async function playSpin(s) {
   if (s.reach && s.reach !== 'r_normal') {
     S('reach'); over('x_reach'); await wait(FX.dur('x_reach', 700)); if (s.reach === 'r_check6') openUra(); scene(s.reach); flash(); S('heart');
     const r = ALL[s.reach].r, ms = FX.dur(s.reach, 1900), g = gauge(); if (g) g.run(r * 100, ms);      // 期待度はそのリーチの信頼度（遊び方の表と同じ値）。当たり外れは見ない
-    FX.burst('fx_beam_wipe', speed()); FX.burst(r >= .5 ? 'fx_lines_warm' : 'fx_lines_purple', speed()); if (r >= .5) aura('sb'); await wait(ms); aura('hot', r >= .5); if (vibeHit(s.hit)) await vibe();
+    FX.burst('fx_beam_wipe', speed()); FX.burst(r >= .5 ? 'fx_lines_warm' : 'fx_lines_purple', speed()); if (r >= .5) aura('sb'); else if (!auraNow) aura('reach'); await wait(ms); aura('hot', r >= .5); if (vibeHit(s.hit)) await vibe();
     $('lcd').classList.add('hot'); await tx('fin'); if (ALL[s.reach].only || r >= 1) await waitPush('ui_btn_ex', true); else await waitPush(); await tx('go'); FX.burst('fx_flare_red', speed()); $('lcd').classList.remove('hot'); skippable = false; clearFx(); ura = null;
   } else if (s.reach) { S('reach'); await wait(1400); }
   skippable = false; clearInterval(rollT); setReel(1, s.digits[1]);
@@ -210,15 +214,15 @@ async function bulletJudge() {
   await Yaku.play({ rate: speed(),
     onStart(w, fall) { booked[w] = GS.fall(w === 'logo' ? 'yk_logo' : 'yk_ban', fall); buzz([0, Math.round(fall), w === 'gun' ? 80 : 160, 40, w === 'logo' ? 260 : 100]); },
     onImpact(w) { flash(); if (!booked[w]) S(w === 'logo' ? 'judge' : 'gashan'); },
-    onBeat(k) { aura(k === 'p' ? 'zone' : k === 'r' ? 'hot' : ''); SX('yk_beat_' + k, k === 'p' ? 'kyuin' : k === 'r' ? 'heart' : 'shot'); },
-    onCue(n) { if (n === 'boom') { aura(); flash(); SX('yk_boom', 'crack'); } else if (n === 'wipe') SX('yk_wipe', 'slash'); else if (n !== 'red') { flash(); SX('yk_eye', 'slash'); } }
+    onBeat(k) { aura(k === 'p' ? 'zone' : k === 'r' ? 'hot' : 'reach'); SX('yk_beat_' + k, k === 'p' ? 'kyuin' : k === 'r' ? 'heart' : 'shot'); },
+    onCue(n) { if (n === 'boom') { aura('reach'); flash(); SX('yk_boom', 'crack'); } else if (n === 'wipe') SX('yk_wipe', 'slash'); else if (n !== 'red') { flash(); SX('yk_eye', 'slash'); } }
   });
-  aura();
+  aura('reach');
 }
 
 // ---- 初当たり ----
 async function bonus(s) {
-  phase = 'BONUS'; draw(); await FX.need(2); G.hits++; const at = G.cur; G.cur = 0; purple = false; openLT = { at, kind: s.kind, total: 0, chain: 0 };
+  phase = 'BONUS'; aura(s.kind === 'JUDGE' ? 'reach' : 'bonus'); draw(); await FX.need(2); G.hits++; const at = G.cur; G.cur = 0; purple = false; openLT = { at, kind: s.kind, total: 0, chain: 0 };
   let kind = s.kind;
   if (kind === 'JUDGE') {
     scene('b_judge'); S('judge'); await payout(s.pay, 0); await wait(500); await judgeShow(!!s.next);
@@ -303,8 +307,8 @@ async function shotBody(b, mode, k) {
 
 // ---- オート ----
 //   速さはリゼロ・リコリコ・グール999 と同じ：1タップ0.11秒、長押しは60msごとに1回転、
-//   先バレオートは36msごとに5回転、当りオートは36msごとに14回転。弱い演出（白・青ランプ、ノーマルリーチなど）のハズレは、連続で回す時は見せない
-const TAP_MS = 110, HOLD_DELAY = 260, AUTO = { HOLD: [60, 1], SB: [36, 5], HIT: [36, 14] };
+//   当りオートは36msごとに14回転。弱い演出（白・青ランプ、ノーマルリーチなど）のハズレは、連続で回す時は見せない
+const TAP_MS = 110, HOLD_DELAY = 260, AUTO = { HOLD: [60, 1], HIT: [36, 14] };
 let autoT = null, autoN = 0;
 function startAuto(m) { if (!isIdle()) return; if (autoMode) stopAuto(); autoMode = m; draw(); runAuto(); }
 function stopAuto() { autoMode = null; clearInterval(autoT); settle(); save(); draw(); }
@@ -328,11 +332,12 @@ function draw() {
   $('hist').innerHTML = G.hist.length ? G.hist.slice(0, 30).map(h => `<li><span>${fmt(h.at)}回転</span><b>${KIND[h.kind]}${h.who ? `<em>${h.who}</em>` : ''}</b><span>${h.chain ? `LT ${h.chain}連` : 'LTなし'}${h.cut ? '（途中）' : ''}</span><b class="n">${fmt(h.total)}</b></li>`).join('') : '<li class="none">まだ大当たりがありません</li>';
   drawCtl(!!shotDone); drawGraph();
 }
+const HANDLES = () => [$('handleL'), $('handleR')];                        // 左右どちらも同じ働き
 function drawCtl(shot) {
-  const r = phase === 'RUSH', h = $('handle'); h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップ1回転・長押し連続</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot);
-  $('aSb').hidden = $('aHit').hidden = r; $('aRush').hidden = !r; $('aRush').innerHTML = rushAuto ? 'オート<br>停止' : 'LT<br>オート'; $('aRush').classList.toggle('on', rushAuto);
-  $('aSb').classList.toggle('on', autoMode === 'SB'); $('aHit').classList.toggle('on', autoMode === 'HIT');
-  $('aSb').disabled = $('aHit').disabled = phase !== 'NORMAL';
+  const r = phase === 'RUSH'; HANDLES().forEach(h => { h.innerHTML = r ? '弾丸を撃つ' : 'ハンドル<small>タップ・長押し</small>'; h.classList.toggle('shot', !!shot); h.disabled = phase === 'BONUS' || phase === 'RESULT' || (r && !shot); });
+  $('aHit').hidden = r; $('aRush').hidden = !r; $('aHit').textContent = autoMode === 'HIT' ? '当りオートを止める' : '当りオート'; $('aRush').textContent = rushAuto ? 'LTオートを止める' : 'LTオート'; $('aRush').classList.toggle('on', rushAuto);
+  $('aHit').classList.toggle('on', autoMode === 'HIT');
+  $('aHit').disabled = phase !== 'NORMAL';
 }
 function drawGraph() {
   const c = $('graph'), w = c.clientWidth, h = c.clientHeight, k = devicePixelRatio || 1; if (!w) return; if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
@@ -385,7 +390,7 @@ const TEST = [
     .concat([['33回転目のランプ', () => { G.power = 32; }], ['おみくじ', () => { G.omi = 2500; }]])],
   ['リーチ（当たりとハズレは半々）', SaoSpec.REACH.filter(e => e.sp && !e.only).map(e => [e.name, () => reachTest(e.id)]).concat([['紅の記憶', () => reachTest('r_crimson')], ['BoBエントリーリーチ', () => reachTest('r_entry')]])],
   ['予告', SaoSpec.YOKOKU.map(e => [e.name, () => { forceSpin = () => { const s = M.drawNormal(rnd, false, rnd() < .5 ? 'hit' : 'miss'); if (!s.yokoku.includes(e.id)) s.yokoku.push(e.id); return s; }; }])],
-  ['ボタンと役物の動き（回転しない）', [...CUTEST, ['BULLET JUDGE（役物演出）', () => demo(async () => { await FX.need(2); await bulletJudge(); })], ['ボタン可動（先バレ）', () => demo(async () => { aura('sb'); S('holdUp', 'red'); await wait(2500); })], ['レバー変形', () => demo(async () => { aura('hot', true); await wait(400); await waitPush('ui_btn_ex', true); await wait(500); })]], true]
+  ['ボタンと役物の動き（回転しない）', [...CUTEST, ['BULLET JUDGE（役物演出）', () => demo(async () => { await FX.need(2); await bulletJudge(); })], ['ボタン可動（先バレ）', () => demo(async () => { aura('sb'); S('holdUp', 'red'); await wait(2500); })], ['ボタンの色（青・紫・赤・金・虹）', () => demo(async () => { for (const a of ['reach', 'sb', 'hot', 'bonus', 'rb']) { aura(a, a === 'sb'); await wait(1300); } })], ['レバー変形', () => demo(async () => { aura('hot', true); await wait(400); await waitPush('ui_btn_ex', true); await wait(500); })]], true]
 ];
 async function demo(fn) { stopAuto(); spinning = true; draw(); await fn(); clearFx(); aura(); lamp(null); spinning = false; draw(); }
 function plan(to, shots) { forceSpin = () => tries(() => M.drawNormal(rnd, to === 'FINALS', to === 'FINALS' ? 'mid' : 'lt'), s => s.kind !== 'JUDGE'); forceShot = shots.slice(); }
@@ -422,13 +427,15 @@ function bindPull(el) {
 }
 
 function bind() {
-  const h = $('handle'); let t = null;
+  let t = null;
   const press = () => { S('unlock'); if (!isIdle()) return; oneSpin(); clearTimeout(t); t = setTimeout(() => startAuto('HOLD'), HOLD_DELAY); };   // 押した瞬間に1回転、押し続けると連続
   const up = () => { clearTimeout(t); if (autoMode === 'HOLD') stopAuto(); };
+  HANDLES().forEach(h => {
   h.onpointerdown = (e) => { e.preventDefault(); press(); }; h.onpointerup = up; h.onpointerleave = up; h.onpointercancel = up;
   h.onclick = (e) => { if (shotDone) shotDone(); else if (e.detail === 0) oneSpin(); };
   h.oncontextmenu = (e) => e.preventDefault();
-  $('aSb').onclick = () => autoMode ? stopAuto() : startAuto('SB'); $('aHit').onclick = () => autoMode ? stopAuto() : startAuto('HIT');
+  });
+  $('aHit').onclick = () => autoMode ? stopAuto() : startAuto('HIT');
   $('aRush').onclick = () => { rushAuto = !rushAuto; draw(); if (rushAuto) { if (shotDone) shotDone(); else if (pushDone) pushDone(); } };
   $('push').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (ura) ura(); }; $('lcd').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
   document.onkeydown = (e) => { if (e.code !== 'Space' || e.repeat || document.querySelector('.modal.on')) return; e.preventDefault(); if (Yaku.busy) Yaku.skip(); else if (pushDone) pushDone(); else if (shotDone) shotDone(); else press(); };
@@ -450,7 +457,7 @@ function bind() {
 $('ver').textContent = APP_VERSION; load(); if (!G.day) G.day = today(); stage('st_normal'); [7, 5, 3].forEach((d, i) => setReel(i, d)); hold(null); Yaku.mount($('yaku')); bind(); Adjust.init(); draw();
 // 部品の絵が読めた組から入れ替える
 FX.preload((g) => {
-  $('omi').hidden = !FX.ok('ui_meter_empty'); slot('frame', 'frame_main'); slot('omiImg', 'ui_meter_bar'); slot('btnBase', 'btn_base'); slot('btnActive', 'btn_active'); slot('btnLever', 'btn_lever');
-  $('lcd').classList.toggle('framed', FX.ok('frame_main')); $('push').classList.toggle('hasLever', FX.ok('btn_lever')); if (g[0].startsWith('frame_')) aura(auraNow, $('push').classList.contains('up')); $('omiBar').hidden = FX.ok('ui_meter_bar'); drawOmi();
+  $('omi').hidden = !FX.ok('ui_meter_empty'); slot('frame', 'frame_main'); slot('omiImg', 'ui_meter_bar'); slot('sinonImg', 'yk_sinon_idle'); if (FX.ok('btn_core') && !$('push').classList.contains('mecha')) { slot('wingL', 'btn_wing_l'); slot('wingR', 'btn_wing_r'); $('core').src = FX.img('btn_core'); $('push').classList.add('mecha'); }
+  $('lcd').classList.toggle('framed', FX.ok('frame_main')); if (g[0].startsWith('frame_')) aura(auraNow, $('push').classList.contains('up')); $('omiBar').hidden = FX.ok('ui_meter_bar'); drawOmi();
   if (g[0].startsWith('bg_')) stage(stageId); if (isIdle()) { settle(); hold(null); }
 });

@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.20）: カスタム（先バレ4種・BoB JUDGE 2種・右打ち3種）と P-フラ・バイブ
+// custom.js（p0.21）: カスタム（先バレ4種・BoB JUDGE 2種・右打ち3種）と P-フラ・バイブ
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、カスタムを変えても抽選の並びは変わらない
 //   ・割合は全部こちらで決めた値（推定）。出た時の当たる割合は、先バレの出た回転の約39%が当たり（どの設定でも同じ）を元にした計算
@@ -74,7 +74,7 @@ async function judgeShow(win) {
 async function checkSix(win) {
   const rate = speed() * (autoPush ? 3 : 1), stop = win ? 1000 + vrnd() * 7500 : 0, im = '<img alt="">', d = fx((FX.ok('ui_clock') ? `<img class="base" src="${FX.img('ui_clock')}" alt="">` : '') + `<span>${im}${im}<i>:</i>${im}${im}</span>`, 'clock'), el = [...d.querySelectorAll('span img')], was = [];
   const put = (ms) => { const t = Math.ceil(ms / 10); String(t).padStart(4, '0').split('').forEach((c, i) => { if (was[i] !== c) { was[i] = c; el[i].src = FX.img('nr_' + c, `img/ng_${c}.webp`); el[i].alt = c; } }); };
-  put(10000); S('heart'); await wait(600);
+  aura('reach'); put(10000); S('heart'); await wait(600);
   await new Promise(res => { const t0 = performance.now(); let sec = 10; const iv = setInterval(() => { const m = Math.max(stop, 10000 - (performance.now() - t0) * rate); put(m); const n = Math.ceil(m / 1000); if (n < sec && m > stop) { sec = n; S(n <= 3 ? 'heart' : 'tick'); } if (m <= stop) { clearInterval(iv); res(); } }, 40); });
   if (win) { d.classList.add('win'); aura('rb', false); lamp('l_rb'); flash(); FX.shake($('lcd'), 14); SX('check6', 'kyuin'); buzz([150, 40, 300]); await wait(1300); lamp(null); } else { d.classList.add('off'); S('pushNg'); await wait(900); }
   aura();
