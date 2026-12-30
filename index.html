@@ -89,7 +89,7 @@ button{font-family:inherit;cursor:pointer}
 .adv div{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;font-size:13px;font-weight:900}
 .adv i{font-style:normal;background:#c8102e;border-radius:6px;padding:4px 10px;font-size:12px}
 .open.ad .ex{background:#0c0003 url(assets/ad_ghoul_v.webp) center/cover;animation:adin 3.4s ease-out forwards}
-.open.ad.wide .ex{background:#050203 url(assets/ad_saopb.webp) center/contain no-repeat}
+.open.ad.wide .ex{background:#050203 url(assets/ad_saopb.webp?v=2) center/contain no-repeat}
 @keyframes adin{0%{transform:scale(1.18);filter:brightness(2.4)}14%{filter:brightness(1)}100%{transform:scale(1)}}
 .ih .new{margin-left:auto;white-space:nowrap;font-style:normal;background:#c8102e;color:#fff;border-radius:4px;font-size:11px;font-weight:900;padding:2px 6px}
 /* hall1.1：みんなの履歴 */
@@ -170,7 +170,7 @@ look();
 KA.initHall();
 // ---- hall1.5：新台の宣伝。until を過ぎると自動で消え、島も元の並び（番号順）に戻る ----
 //   ファントム・バレットが開いたら、そちらが新台になる（img を消すと、宣伝の絵と開店演出は出さず、「新台」の札と並び順だけ）。w：横長の絵。切らずに全部見せる
-const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'assets/ad_saopb.webp', led: '登場！', w: 1 } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
+const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'assets/ad_saopb.webp?v=2', led: '登場！', w: 1 } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
 // ---- 開店演出（その日最初だけ） ----
