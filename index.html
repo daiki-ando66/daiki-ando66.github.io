@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.16">
+<meta name="app-version" content="hall1.17">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -16,7 +16,7 @@ button{font-family:inherit;cursor:pointer}
 .sign{width:150px;height:150px;border-radius:50%;background:#fff;border:6px solid #c8102e;box-shadow:0 0 0 3px #fff,0 8px 24px #0008;display:flex;align-items:center;justify-content:center}
 .sign img{width:100%;height:100%;border-radius:50%;display:block}
 .sub{position:absolute;top:calc(182px + env(safe-area-inset-top));left:0;right:0;text-align:center;font-weight:900;font-size:15px;letter-spacing:.3em;text-shadow:0 2px 6px #000,0 0 2px #000}
-.led{position:absolute;bottom:0;left:0;right:0;background:#0b0b0b;border-top:2px solid #333;border-bottom:2px solid #333;height:30px;overflow:hidden;font-family:ui-monospace,monospace;color:#ffb81c;font-size:14px;line-height:26px;white-space:nowrap}
+.led{position:relative;margin-top:-30px;background:#0b0b0b;border-top:2px solid #333;border-bottom:2px solid #333;height:30px;overflow:hidden;font-family:ui-monospace,monospace;color:#ffb81c;font-size:14px;line-height:26px;white-space:nowrap}
 .led span{display:inline-block;padding-left:100%;animation:tk 22s linear infinite}
 @keyframes tk{to{transform:translateX(-100%)}}
 .wallet{margin:12px 12px 0;background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px;display:flex;align-items:center;gap:14px;box-shadow:0 4px 14px #0006}
@@ -82,6 +82,7 @@ button{font-family:inherit;cursor:pointer}
 .open .skip{position:absolute;right:12px;bottom:calc(16px + env(safe-area-inset-bottom));font-size:12px;color:#fffa;background:#0006;border:1px solid #fff6;border-radius:999px;padding:4px 10px}
 @keyframes fadein{from{opacity:0;transform:translateY(8px)}}
 .hidden{display:none!important}
+.news{display:none}
 /* hall1.5：新台の宣伝（看板・はじめて来た時の開店演出・島の「新台」） */
 .adv{display:block;width:calc(100% - 24px);margin:12px 12px 0;padding:0;border:0;border-radius:12px;overflow:hidden;background:#140004;color:#fff;box-shadow:0 4px 14px #0008}
 .adv img{display:block;width:100%;aspect-ratio:1080/560}
@@ -150,7 +151,7 @@ button{font-family:inherit;cursor:pointer}
 </style><style>/* 長押しで文字・画像が選択されたりメニューが出たりしないように */ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none} input,textarea,[contenteditable]{-webkit-user-select:text;user-select:text} img{-webkit-user-drag:none}</style>
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@700;800&display=swap" media="print" onload="this.media='all'">
-<link rel="stylesheet" href="common/hall.css?v=3">
+<link rel="stylesheet" href="common/hall.css?v=4">
 <script>document.addEventListener('contextmenu', function (e) { if (!(e.target.closest && e.target.closest('input,textarea'))) e.preventDefault(); });</script>
 </head><body>
 <div class="bgfix"></div>
@@ -167,7 +168,7 @@ function look() { document.documentElement.classList.toggle('hall', !!KA.trying 
 look();
 KA.initHall();
 // ---- hall1.5：新台の宣伝。until を過ぎると自動で消え、島も元の並び（番号順）に戻る ----
-const NEW = { mid: 'ghoul999', until: '2027-01-31', img: 'assets/ad_ghoul.webp' };
+const NEW = { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp' };
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
 // ---- 開店演出（その日最初だけ） ----
@@ -182,6 +183,28 @@ const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NE
   const end = () => { if (!el.parentNode) return; el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 400); };
   el.onclick = end; setTimeout(end, ad ? 3600 : 2500);
 })();
+
+// ---- hall1.17：お知らせ（新しい見た目の時だけ出る）。足す時は、いちばん上に1つ書く ----
+//   d：出し始める日（その日の0時から出る）。t：見出し（15文字くらいまで）。x：本文（短く）。img：絵。no：台の番号（「台を見る」が付く）。tag：札の字
+const NEWS = [
+  { d: '20270101', t: '10万円勝負スタート', x: '全員同じ10万円分で、その日の収支を競います。週の表彰は月曜、月の表彰は1日です。', tag: 'イベント' },
+  { d: '20270101', t: 'ホールをリニューアル', x: '名前は右上の歯車から変えられます。生涯収支とランキングには「今年・去年」が付きました。', tag: 'お知らせ' },
+  { d: '20261231', t: 'ファントム・バレット', x: '次の新台です。ただいま準備中。401〜406番に入ります。', img: 'assets/saopb.webp', tag: '近日登場' },
+  { d: '20261226', t: '東京喰種（グール999）', x: '301〜306番で打てます。', img: 'assets/ghoul999.webp', no: 301, tag: '新台' },
+];
+const newsList = () => NEWS.filter(n => n.d <= KA.jst().d), newsId = (n) => n.d + n.t, newsSeen = () => { try { return JSON.parse(localStorage.getItem('dayan:news') || '[]'); } catch (e) { return []; } };
+function newsBar() {      // まだ読んでいない物を先に見せる
+  const L = newsList(), S = newsSeen(), un = L.filter(n => !S.includes(newsId(n))), n = un[0] || L[0]; if (!n) return '';
+  return `<button class="news${un.length ? ' un' : ''}" id="news"><b>${esc(n.tag)}</b><span>${esc(n.t)}</span>${un.length ? `<i>${un.length}</i>` : ''}<u></u></button>`;
+}
+function newsOpen() {
+  const L = newsList(), S = newsSeen(), d = document.createElement('div');
+  d.innerHTML = `<div class="dim"></div><div class="sheet nw"><button class="close" aria-label="閉じる">×</button><h4>お知らせ</h4>${L.map(n => `<section>${n.img ? `<img src="${n.img}" alt="">` : ''}<div><p><b>${esc(n.tag)}</b><small>${+n.d.slice(4, 6)}/${+n.d.slice(6)}</small>${S.includes(newsId(n)) ? '' : '<em>NEW</em>'}</p><h5>${esc(n.t)}</h5><span>${esc(n.x)}</span>${n.no ? `<button class="sb" data-go="${n.no}">台を見る</button>` : ''}</div></section>`).join('')}</div>`;
+  document.body.appendChild(d); try { localStorage.setItem('dayan:news', JSON.stringify(L.map(newsId))); } catch (e) {}
+  const close = () => { d.remove(); if (TAB === 'home') { const y = window.scrollY; home(); window.scrollTo(0, y); } };
+  d.querySelector('.dim').onclick = close; d.querySelector('.close').onclick = close;
+  d.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { close(); detail(+b.dataset.go); });
+}
 
 function ledText() {
   const k = KA.jst(), ev = [];
@@ -212,7 +235,9 @@ function home() {
     return `<button class="unit" data-no="${no}"><div class="lamp"><div><span>大当</span>${t.h}</div><div><span>RUSH</span>${t.r}</div><div><span>回転</span>${t.s}</div></div><img src="${m.img.slice(1)}" alt="" loading="lazy">${hot ? `<div class="hot">${hot}</div>` : ''}<div class="no">${no}</div></button>`;
   }).join('')}</div></div>`).join('');
   const soon = (KA.SOON || []).map(m => `<div class="island" style="--c:${m.color}"><div class="ih"><div class="pillar">${m.units[0]}〜${m.units[m.units.length - 1]}</div><b>${esc(m.title)}</b><small>準備中</small></div><div class="row">${m.units.map(no => `<div class="unit soon"><img src="${m.img.slice(1)}" alt="" loading="lazy"><div class="plate">準備中</div><div class="no">${no}</div></div>`).join('')}</div></div>`).join('');
-  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><button class="gear" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button><div class="led"><span>${esc(ledText())}</span></div></div>
+  app.innerHTML = `<div class="hero"><div class="sign"><img src="assets/logo.webp?v=2" alt="KingAndo"></div><div class="sub">サウザンド</div><button class="gear" id="gear" aria-label="設定"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-2.88 1.2V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-2.9-1.2l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0-1.2-2.88H3a2 2 0 1 1 0-4h.09a1.7 1.7 0 0 0 1.2-2.9l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 2.88-1.2V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 2.9 1.2l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0 1.2 2.88H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1z"/></svg></button></div>
+<div class="led"><span>${esc(ledText())}</span></div>
+${newsBar()}
 <div class="wallet${(Math.floor(w.balls).toLocaleString() + yen(prof)).length > 14 ? ' long' : ''}"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v${prof < 0 ? ' m' : ''}" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 <div id="cap" style="margin:8px 12px 0"></div>
 <div id="race" class="${RACE ? '' : 'hidden'}">${raceHtml()}</div>
@@ -221,6 +246,7 @@ ${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ラン
 ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
 ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
   bindFeed(); KA.mountCap($('#cap')); $('#race').onclick = () => KA.onCapRank();
+  const nb = $('#news'); if (nb) nb.onclick = newsOpen;
   if (nw) $('#adv').onclick = () => { const a = nm9.units; detail(a.find(no => !(U[no] && U[no].s)) || a[0]); };
   app.querySelectorAll('[data-no]').forEach(b => b.onclick = () => detail(+b.dataset.no));
   const bs = $('#btnSettle'); let armed = 0;
