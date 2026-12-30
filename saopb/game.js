@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.27）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.29）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.27';
+const APP_VERSION = 'p0.29';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -309,10 +309,12 @@ async function rush(mode, total, at, kind, who) {
 const ammo = (left) => FX.ok(BULLET) ? `<span class="ammo">${[0, 1, 2].map(i => `<img${i < left ? '' : ' class="off"'} src="${FX.img(BULLET)}" alt="">`).join('')}</span>` : '';
 // 文字ロゴ（tx_*）を1枚出す。sub＝下に添える文字。絵が無ければ何もせず false を返し、間も増やさない
 async function logo(n, ms, alt, sub = '') { if (!FX.ok(n)) return false; const d = fx(`<img src="${FX.img(n)}" alt="${alt}">${sub ? `<b>${sub}</b>` : ''}`, 'lg ' + n); await wait(ms * (rushAuto ? .6 : 1)); d.remove(); return true; }
+const VSLOGO = { KIRITO: 'lg_vs_kirito', DEATH: 'lg_vs_death', END: 'lg_vs_end' };
 // モードに入った時：上乗せ特化は Phantom BREAK と相手の名前、FINALS は初めてが FINALS・特化から戻った時が continues のロゴ。絵が無い時と予選は今までの帯
 async function enter(mode, back, red) {
   const zone = !SP.MODES[mode].hit;
-  if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1100, NAME.FINALS)) return;
+  if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', FX.ok(VSLOGO[mode]) ? `<img class="vsl" src="${FX.img(VSLOGO[mode])}" alt="${NAME[mode]}">` : NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1100, NAME.FINALS)) return;
+  if (mode === 'YOSEN' && !red && await logo('tx_yosen', 1100, 'BoB予選')) return;      // 赤いタイトルの示唆が出た時は、見分けられるように今までの赤い帯
   await banner(zone ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : '');
 }
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1100); d.remove(); }
