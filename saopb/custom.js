@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.26）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
+// custom.js（p0.27）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
 //   ・選ぶカスタムは p0.25 でやめた。良かった物だけを残し、いつもの流れに組み込んである
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、抽選の並びは変わらない
@@ -46,9 +46,9 @@ async function hecate(s) {
 
 // ---- BoB JUDGE（ラッシュに入れるかの勝負） ----
 //   当たりと見分けるため、始まりは役物とロゴ（題名）にし、上に「ラッシュジャッジ」の札をずっと出す。虹と金の光は、成功した時だけ
-//   役物（yaku.js。ロゴで締める）→ 弾を込める（連打。スコープの中で弾が回る。5秒たつと残りを自動で込める）→ そのままデス・ガンを狙って「決めろ！」→ レバー。引き切った瞬間に結果（game.js の bonus）
+//   役物（yaku.js。ロゴで締める）→ 弾を込める（4秒の秒読み。連打すると命中率が見える。押さなくても進む）→ そのままデス・ガンを狙って「決めろ！」→ レバー。引き切った瞬間に結果（game.js の bonus）
 //   弾ゲージは、その回転の命中率（rate.js）。win＝決まっている結果。ゲージの値を選ぶためだけに使う
-const LOAD = 5000;                                                                  // 秒読みの長さ
+const LOAD = 4000;                                                                  // 秒読みの長さ
 function clock(ms) {                                                                // 赤い秒読み。数字の絵（nr_*）を使う
   const d = fx('', 'clk'), set = (v) => { const t = String(Math.floor(v / 10)).padStart(4, '0'); d.innerHTML = numHTML(t.slice(0, 2)) + '<i>:</i>' + numHTML(t.slice(2)); }; let on = false, t0 = 0; set(ms);
   const step = () => { if (!on || !d.isConnected) return; set(Math.max(0, ms - (performance.now() - t0) * speed())); requestAnimationFrame(step); };
@@ -58,8 +58,8 @@ async function judgeShow(win) {
   const p = judgeP(), v = Rate.pick(p, win, vrnd), l = $('lcd').classList; await FX.need([...Art.uses('j_load'), ...Art.uses('j_vs'), ...Scope.NEED]);
   l.add('judge'); clearFx(); fx('', 'full blk'); flash('dark'); await bulletJudge();
   scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
-  const g = gauge(true), tm = clock(LOAD); if (g) { const set = g.set; g.el.classList.add('low'); g.set = (x) => { set(x); Scope.kick(); }; }
-  await wait(300); tm.go(); await waitMash(g, v, LOAD - 600); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
+  const g = gauge(true), tm = clock(LOAD); if (g) g.el.classList.add('low'); const show = shown(g);
+  await wait(300); tm.go(); await openRate(v, LOAD, show); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
   scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= HOT) Show.rumble(v >= 1 ? 'r' : 'w', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
 }
 
