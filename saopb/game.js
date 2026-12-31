@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.31）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.32）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.31';
+const APP_VERSION = 'p0.32';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -192,7 +192,7 @@ function trophyBox(i) { if (!i) return; const [n, , c] = HINT.trophy.list[i]; if
 function firstChar() { if (G.first) return; G.first = true; const i = M.hint('first', rnd); if (!i) return void Data.none('first'); told('first', i); return HINT.first.list[i][0]; }
 function settle() { if (spinning || autoMode || phase !== 'NORMAL') return; clearInterval(rollT); lastD.forEach((d, i) => { const r = $('r' + i), e = r.firstChild; if (r.className || !e || e.alt !== String(d)) setReel(i, d); }); }      // もう止まっている図柄は作り直さない（弾みが出るため）
 async function present(s) {
-  spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await Promise.all([FX.need(1), FX.need(Art.uses(s.reach))]); if (s.hold) await FX.need(['hold_' + s.hold.slice(2)]); if (pfNormal(s)) await pflash(); await playSpin(s); clearFx(); if (!s.hit) { aura(); lamp(null); } if (s.hit) holdOut = true; hold(null); draw();
+  spinning = true; draw(); if (holdOut) { holdOut = false; hold(null); } if (s.hit) FX.boost(); if (s.reach && s.reach !== 'r_normal') await Promise.all([FX.need(1), FX.need(Art.uses(s.reach))]); if (s.hold) await FX.need(['hold_' + s.hold.slice(2)]); s.pf = pfNormal(s); if (s.pf) await pflash(); await playSpin(s); clearFx(); if (!s.hit) { aura(); lamp(null); } if (s.hit) holdOut = true; hold(null); draw();
   if (s.hit) { stopAuto(); await bonus(s); }
   spinning = false; phase = 'NORMAL'; draw(); omiShow(); if (autoMode) runAuto();
 }
@@ -206,13 +206,13 @@ async function playSpin(s) {
   hold(s.hold); if (s.hold && s.hold !== 'h_run') { S('holdUp', ALL[s.hold].col); await wait(700); }
   roll([0, 1, 2]); lamp(s.lamp); if (s.lamp && !quick) S('lamp', 'red'); if (!quick && (s.lamp || s.hold)) { const l = [s.lamp, s.hold].filter(Boolean); aura(l.some(id => ALL[id].col === 'rb') ? 'rb' : 'sb', true); if (l.some(id => ALL[id].r >= HOT)) Show.rumble('w'); }
   await wait(quick ? 250 : 600);
-  if (!quick) await hecate(s);
+  if (!quick) s.get = await hecate(s);
   for (const id of s.yokoku) { await FX.need(Art.uses(id)); scene(id); flash(); S('chance'); if (ALL[id].r >= HOT) Show.rumble('w'); if (id === 'y_scope' && Scope.on([50, 40])) Scope.roam(900, [50, 44]).then(() => Scope.lock()); await wait(FX.dur(id, 1300)); Scope.off(); clearFx(); }
   setReel(0, s.digits[0]); S('tick'); await wait(quick ? 120 : 300);
   setReel(2, s.digits[2]); S('tick'); if (s.reach) ['r0', 'r2'].forEach(i => $(i).classList.add('tenpai')); await wait(quick ? 120 : 300);
   if (s.reach && s.reach !== 'r_normal') {
     S('reach'); over('x_reach'); await wait(FX.dur('x_reach', 700)); if (s.reach === 'r_check6') openUra();
-    const r = ALL[s.reach].r, vb = r < 1 && vibeHit(s.hit), v = vb ? 1 : Rate.pick(r, s.hit, vrnd, RATE.vb), lever = !!ALL[s.reach].only || v >= HOT;      // v＝その回転の命中率（rate.js）。レバーになるのは、v が70%以上か、LT直結のリーチ
+    const r = ALL[s.reach].r, sure = s.pf || s.get || s.lamp === 'l_rb', vb = !sure && r < 1 && vibeHit(s.hit), v = sure || vb ? 1 : Rate.pick(r, s.hit, vrnd, RATE.reach[ALL[s.reach].only ? 1 : 0]), lever = !!ALL[s.reach].only || v >= HOT;      // v＝その回転の命中率（rate.js）。レバーになるのは、v が70%以上か、LT直結のリーチ
     FX.burst('fx_beam_wipe', speed()); FX.burst(r >= .5 ? 'fx_lines_warm' : 'fx_lines_purple', speed()); if (r >= .5) aura('sb'); else if (!auraNow) aura('reach');
     const rest = await Show.film(s.reach, FX.dur(s.reach, 2700)), g = gauge(); if (g) g.run(v * 100, rest);      // 弾ゲージは、その回転の命中率
     await wait(rest); aura('hot', v >= .5); if (vb) await vibe(); if (Scope.ready() && Rate.drop(v, vrnd)) { flash('soft'); Scope.on([60, 28]); await Scope.roam(700, [56, 30]); Scope.lock(); }      // スコープが落ちたらチャンスアップ
@@ -245,7 +245,7 @@ async function bonus(s) {
   phase = 'BONUS'; aura('bonus'); draw(); await FX.need(2); G.hits++; const at = G.cur; G.cur = 0; purple = false; openLT = { at, kind: s.kind, total: 0, chain: 0, p0: s.pay };
   let kind = s.kind;
   if (kind === 'JUDGE') {
-    scene('b_judge'); Show.winEnd(); S('judge'); await payout(s.pay, 0); await wait(500); await judgeShow(!!s.next);
+    scene('b_judge'); Show.winEnd(); S('judge'); await payout(s.pay, 0); await wait(500); await judgeShow(!!s.next, s.pf || s.lamp === 'l_rb' || ALL[s.reach].only === 'lt');      // 先に「LT濃厚」が見えていたら 100%
     if (s.next) await Show.win(false); else await Show.miss(2, clearFx);
     scene(s.next ? 'b_win' : 'b_lose'); Show.winEnd(); if (s.next) { flash(); winFx(); S('pushOk'); } else aura(); await wait(FX.dur(s.next ? 'b_win' : 'b_lose', 1700));
   } else {
@@ -406,7 +406,8 @@ function load() {
   if (!d || d.v !== 1 || !d.G) return;
   G = Object.assign(zero(), d.G); if (SaoSpec.SETTINGS[d.set]) M = SaoSpec.make(d.set); autoPush = +d.autoPush || 0; secret = !!d.secret;
   newDay();
-  const o = d.open; if (!o || !o.total) return;
+  const o = d.open; if (o && !o.total && o.p0) { o.total = o.p0; G.balls += Math.round(o.p0 * SP.NET); }      // 最初の払い出しの前に閉じた：その分だけは渡す
+  if (!o || !o.total) return;
   Data.hist(Object.assign(o, { cut: 1 })); if (o.chain) { G.best = Math.max(G.best, o.total); G.chain = Math.max(G.chain, o.chain); }
   G.phantom = false; save();
 }
@@ -439,7 +440,7 @@ const TEST = [
     .concat([['33回転目のランプ', () => { G.power = 32; }], ['おみくじ', () => { G.omi = 2500; }]])],
   ['リーチ（当たりとハズレは半々）', SaoSpec.REACH.filter(e => e.sp && !e.only).map(e => [e.name, () => reachTest(e.id)]).concat([['紅の記憶', () => reachTest('r_crimson')], ['BoBエントリーリーチ', () => reachTest('r_entry')]])],
   ['予告', SaoSpec.YOKOKU.map(e => [e.name, () => { forceSpin = () => { const u = rnd() < .5 ? 'hit' : 'miss', s = M.drawNormal(rnd, false, want || u); if (!s.yokoku.includes(e.id)) s.yokoku.push(e.id); return s; }; }])],
-  ['ボタンと役物の動き（回転しない）', [...CUTEST, ['BULLET JUDGE（役物演出）', () => demo(async () => { await FX.need(2); await bulletJudge(); })], ['ボタン可動（先バレ）', () => demo(async () => { aura('sb'); S('holdUp', 'red'); await wait(2500); })], ['ボタンの色（青・紫・赤・金・虹）', () => demo(async () => { for (const a of ['reach', 'sb', 'hot', 'bonus', 'rb']) { aura(a, a === 'sb'); await wait(1300); } })], ['レバー変形', () => demo(async () => { aura('hot', true); await wait(400); await waitPush('ui_btn_ex', true); await wait(500); })]], true]
+  ['ボタンと役物の動き（回転しない）', [...CUTEST, ['BULLET JUDGE（役物演出）', () => demo(async () => { await FX.need(2); await bulletJudge(); })], ['ボタン可動（先バレ）', () => demo(async () => { aura('sb'); S('holdUp', 'red'); await wait(2500); })], ['ボタンの色（青・紫・赤・金・虹）', () => demo(async () => { for (const a of ['reach', 'sb', 'hot', 'bonus', 'rb']) { aura(a, a === 'sb'); await wait(1300); } })], ['レバー変形', () => demo(async () => { aura('hot', true); await wait(400); await waitPush(true); await wait(500); })]], true]
 ];
 async function demo(fn) { stopAuto(); spinning = true; draw(); await FX.need(2); await fn(); clearFx(); Scope.clear(); Show.winEnd(); $('lcd').classList.remove('small'); aura(); phase = 'NORMAL'; spinning = false; settle(); draw(); }
 // LT を、当たりの場面を飛ばしてすぐ始める。shots を撃ち終わったら、3発外れて終わる
