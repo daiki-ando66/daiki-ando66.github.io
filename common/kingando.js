@@ -79,7 +79,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.14' };
+  const KA = window.KA = { VER: 'ka2.15' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -1298,6 +1298,8 @@ ${chart}
     opts = Object.assign(opts, o || {});
     if (!KA.unit) return;
     injectCSS();
+    { const s = summaryOf(opts.machine); KA.spinsAtSit = s && s.all ? num(s.all.spins) : 0; }      // 座った時までの通算の回転（はじめての人かを見る）
+    if (TRY || jst().d >= '20270101') { const h = document.createElement('script'); h.src = '/common/howto.js?v=1'; document.body.appendChild(h); }      // はじめての人に、絵で見る遊び方
     W = readWallet();
     if (W.day !== jst().d && !seatBusy()) { settleDay(); setTimeout(showPendingReport, 1200); }   // 前の日の財布のままなら、座る前に精算
     const takeSeat = () => {
