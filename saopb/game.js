@@ -479,11 +479,11 @@ const endTest = (fn, st = 'st_end') => demo(async () => { await FX.need(3, 9000)
 function rateTest(v, shot, u) { const o = Rate.pick, p = RATE.promo; let n = 0; Rate.pick = (...a) => n++ ? o(...a) : v; if (u != null) RATE.promo = u; return ltNow('YOSEN', [shot]).finally(() => { Rate.pick = o; RATE.promo = p; }); }
 function plan(to, shots) { forceSpin = () => tries(() => M.drawNormal(rnd, to === 'FINALS', to === 'FINALS' ? 'mid' : 'lt'), s => s.kind !== 'JUDGE'); forceShot = shots.slice(); }
 function reachTest(id) { const only = ALL[id].only, u = rnd() < .5, w = ALL[id].r >= 1 || (want ? want === 'hit' : u); forceSpin = () => { const s = M.drawNormal(rnd, false, w ? (only ? 'lt' : 'hit') : 'miss'); if (s.reach === 'r_trauma') return s; s.reach = id; if (!w) { const a = s.digits[0]; s.digits = [a, a % 8 + 1, a]; } return s; }; }
-// おまかせの割合（%）。並びは設定 1・2・4・5・6。イベント日（ゾロ目の日と7のつく日。ホールと同じ）は、高い設定が少し入りやすい
+// おまかせの割合（%）。並びは設定 1・2・4・5・6。イベント日（ゾロ目の日・7のつく日・2月18日の周年。ホールと同じ）は、高い設定が少し入りやすい
 //   おまかせの間は、毎朝その日の割合で引き直す。同じ設定になった日は据え置き
-const DIST = { 'ふつうの日': [40, 25, 20, 10, 5], 'イベント日': [25, 20, 25, 17, 13] }, SETS5 = [1, 2, 4, 5, 6];
-const eventOf = (day) => { const [, m, d] = String(day).split('-').map(Number); return m === d || d === 11 || d === 22 ? 'ゾロ目の日' : d % 10 === 7 ? '7のつく日' : ''; };
-const distOf = (day) => DIST[eventOf(day) ? 'イベント日' : 'ふつうの日'];
+const DIST = { 'ふつうの日': [30, 22, 23, 15, 10], 'イベント日': [15, 15, 25, 25, 20], 'お正月・周年': [5, 10, 25, 30, 30] }, SETS5 = [1, 2, 4, 5, 6];
+const eventOf = (day) => { const [, m, d] = String(day).split('-').map(Number); return m === 2 && d === 18 ? '周年' : m === d || d === 11 || d === 22 ? 'ゾロ目の日' : d % 10 === 7 ? '7のつく日' : ''; };
+const distOf = (day) => DIST[/-(01-01|02-18)$/.test(day) ? 'お正月・周年' : eventOf(day) ? 'イベント日' : 'ふつうの日'];
 function drawSetting(day) { const w = distOf(day); let r = rnd() * 100; for (let i = 0; i < 5; i++) if ((r -= w[i]) < 0) return SETS5[i]; return 1; }
 function newDay() { if (testMode || G.day === today()) return false; boot(secret ? drawSetting(today()) : M.setting); save(); return true; }
 function setMachine(v) {
