@@ -36,10 +36,13 @@ function wait(ms) { return new Promise(res => { const done = () => { clearTimeou
 // 押した時に、中央のボタンを少し押し込む
 function pressFx() { const c = $('push').classList; c.add('press'); clearTimeout(pressFx.t); pressFx.t = setTimeout(() => c.remove('press'), 110); }
 // 押す場面。液晶にはボタンを出さず、下の中央のボタンを大きく光らせ、ほかのボタンを暗くする。t＝ボタンの上に出す短い文字
-function ask(t) { document.body.classList.toggle('asking', t != null); $('pullT').textContent = t || ''; }
+function ask(t) { document.body.classList.toggle('asking', t != null); guide(t); }
+// ボタンの上に出す短い案内。mash＝連打、push＝PUSH、pull＝▼引く。絵（tx_g_*）が無ければ文字
+const GUIDE = { mash: '連打!!', push: 'PUSH!!', pull: '▼ 引く' };
+function guide(k) { const e = $('pullT'); e.className = k ? 'g-' + k : ''; e.innerHTML = !k ? '' : FX.ok('tx_g_' + k) ? `<img src="${FX.img('tx_g_' + k)}" alt="${GUIDE[k]}">` : GUIDE[k]; }
 //   lever＝ボタンがレバーに変わる。下に引き切った瞬間に決まる（タップや、軽く引いて離すのでもよい）、giveUp＝押さなくても、この時間で先へ進む
 function waitPush(lever = false, giveUp = 0) {
-  $('push').classList.add('on'); ask(lever ? '▼ 引く' : ''); if (lever) { $('push').classList.add('lever'); document.body.classList.add('leverOn'); S('kyuin'); } S('pushWait');
+  $('push').classList.add('on'); ask(lever ? 'pull' : 'push'); if (lever) { $('push').classList.add('lever'); document.body.classList.add('leverOn'); S('kyuin'); } S('pushWait');
   return new Promise(res => {
     let t = null; const done = () => { clearTimeout(t); pushDone = null; pressFx(); ask(); $('push').classList.remove('on'); if (lever) { $('push').classList.remove('lever'); document.body.classList.remove('leverOn'); GS.play('lever_pull'); } res(); };
     pushDone = done; const ms = autoPush || giveUp;      // 自動で押すかは設定の「ボタン」だけで決める。LTオートでも押さない
@@ -50,13 +53,13 @@ function waitPush(lever = false, giveUp = 0) {
 //   押さなくても演出は同じように進む。見えないのは数字だけ。中央のボタンは少しだけ起き上がり、ほかのボタンは暗くしない
 //   show(%)＝見せ方、ms＝待つ長さ。押している間は途中で切らず、値が決まったら少し見せて先へ進む
 function openRate(v, ms, show) {
-  const c = $('push').classList, goal = Math.round(v * 10); c.add('opt'); LT.call(true);
+  const c = $('push').classList, goal = Math.round(v * 10); c.add('opt'); guide('mash'); LT.call(true);
   return new Promise(res => {
     let n = 0, t = 0, iv = 0; const last = performance.now() + ms / speed(), arm = (x) => { clearTimeout(t); t = setTimeout(end, x); };
-    const end = () => { clearTimeout(t); clearInterval(iv); pushDone = null; LT.call(false); c.remove('opt'); res(); };
+    const end = () => { clearTimeout(t); clearInterval(iv); pushDone = null; LT.call(false); c.remove('opt'); guide(); res(); };
     pushDone = () => {
       pressFx(); if (n >= goal) return; show(++n * 10); Scope.kick(); S('tick'); FX.shake($('lcd'), 3 + n * .6, 120);
-      if (n === goal) { clearInterval(iv); arm(550 / speed()); } else arm(Math.max(last - performance.now(), 600 / speed()));
+      if (n === goal) { guide(); clearInterval(iv); arm(550 / speed()); } else arm(Math.max(last - performance.now(), 600 / speed()));
     };
     arm(ms / speed()); if (autoPush) iv = setInterval(() => pushDone && pushDone(), 130 / speed());
   });
