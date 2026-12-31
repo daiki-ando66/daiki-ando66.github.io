@@ -39,7 +39,7 @@ const Data = (() => {
     // 当たり方：初当たりの確率、1500個・450個・300個でLT・LTなし の割合
     put(s => 1, L2); SETS.forEach((s, n) => { const x = S[s]; L2[n] += t.hits * Math.log(x.p) + Math.max(0, t.spins - t.hits) * Math.log(1 - x.p); });
     for (const h of t.H) put(s => { const x = S[s]; return h.kind === 'EPILOGUE' ? x.big : h.p0 === 450 ? x.mid : h.chain ? x.lt : 1 - x.big - x.mid - x.lt; }, L2);
-    const D = distOf(G.day).map(x => Math.log(x / 100));                                 // その日、朝にその設定が入る割合
+    const D = secret ? SETS.map(() => 0) : distOf(G.day).map(x => Math.log(x / 100));      // その日、朝にその設定が入る割合。設定を隠している時は使わない（朝イチで、その日の割合が分かってしまうため。どの設定も同じ所から始める）
     const norm = (l) => { const m = Math.max(...l), e = l.map(v => Math.exp(v - m)), z = e.reduce((a, b) => a + b, 0); return e.map(v => v / z); };
     return { hint: norm(L), hit: norm(L2), all: norm(L.map((v, i) => v + L2[i] + D[i])), n: (G.log || []).length };
   }
@@ -66,8 +66,8 @@ ${tile('最高出玉', fmt(t.best) + '個')}${tile('最大連チャン', t.chain
     const row = (k) => { const c = cnt(k), n = c.reduce((a, b) => a + b, 0); return `<h3>${HINT[k].name}<small>${n}回</small></h3><div class="chips k-${k}">${HINT[k].list.map(([name, m], i) => name === 'なし' ? '' : `<div class="${c[i] ? 'on' : ''} m-${m}">${pic({ k, i })}<b>${name}</b><span>${SaoSpec.MEAN[m]}</span><em>${c[i]}</em></div>`).join('')}</div>`; };
     return `${s.length ? `<div class="sure">${s.join('　')}</div>` : ''}<h2>設定の見込み<small>示唆 ${g.n}個と、当たり方から計算</small></h2>
 <div class="bars">${SETS.map((x, i) => `<div class="${g.all[i] === top && g.n + (G.hits - (G.base || G).hits) ? 'top' : ''}"><i>設定${x}</i><u><s style="width:${(g.all[i] * 100).toFixed(1)}%"></s></u><b>${g.all[i] < .0005 ? '0%' : pct(g.all[i], g.all[i] < .1 ? 1 : 0)}</b></div>`).join('')}</div>
-<table class="cmp"><tr><th></th>${SETS.map(x => `<th>設定${x}</th>`).join('')}</tr><tr><td>朝の割合</td>${distOf(G.day).map(v => `<td>${v}%</td>`).join('')}</tr><tr><td>示唆だけ</td>${g.hint.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr><tr><td>当たり方だけ</td>${g.hit.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr></table>
-<p>朝にその設定が入る割合（${eventOf(G.day) || 'ふつうの日'}）と、示唆、当たり方を掛け合わせた計算です。下の2行は、割合を入れずに見た時の値です。${secret ? '' : `いまの台は設定${M.setting}です（設定で「おまかせ」にすると隠せます）。`}</p>
+<table class="cmp"><tr><th></th>${SETS.map(x => `<th>設定${x}</th>`).join('')}</tr>${secret ? '' : `<tr><td>朝の割合</td>${distOf(G.day).map(v => `<td>${v}%</td>`).join('')}</tr>`}<tr><td>示唆だけ</td>${g.hint.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr><tr><td>当たり方だけ</td>${g.hit.map(v => `<td>${pct(v, 0)}</td>`).join('')}</tr></table>
+<p>${secret ? '示唆と当たり方だけで計算しています。朝は、どの設定も同じ割合から始まります。' : `朝にその設定が入る割合（${eventOf(G.day) || 'ふつうの日'}）と、示唆、当たり方を掛け合わせた計算です。下の2行は、割合を入れずに見た時の値です。いまの台は設定${M.setting}です（設定で「おまかせ」にすると隠せます）。`}</p>
 ${['omi', 'coin', 'result', 'trophy', 'first', 'six33', 'ura', 'title', 'win'].map(row).join('')}
 <h2>出た順の記録<small>意味が「基本」の物は省く</small></h2><ol class="log">${LG.length ? LG.slice(0, 60).map(e => `<li><time>${hm(e.t)}</time><u>${pic(e)}</u><b>${HINT[e.k].name.replace(/（.*/, '')}：${HINT[e.k].list[e.i][0]}</b><span>${SaoSpec.MEAN[HINT[e.k].list[e.i][1]]}</span></li>`).join('') : '<li class="none">まだ示唆は出ていません</li>'}</ol>`;
   }
