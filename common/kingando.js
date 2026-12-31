@@ -79,7 +79,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.15' };
+  const KA = window.KA = { VER: 'ka2.16' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -515,7 +515,7 @@
     if (isTest() || !KA.unit || !udDirty || !okPid(KA.player.pid)) return;
     const U = readUD(), c = U.u[KA.unit]; if (!c) return;
     udDirty = false; udLastSpins = c.s; udSentAt = Date.now();
-    try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }, c.g && c.g.length >= 2 ? { g: ugStr(c.g) } : {})) }).catch(() => {}); } catch (e) {}
+    try { net(`/hall/units/${U.day}/${KA.unit}/${KA.player.pid}.json`, { method: 'PUT', keepalive: !!keep, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(Object.assign({ h: c.h, r: c.r, s: c.s, m: c.m, ts: Date.now() }, c.g && c.g.length >= 2 ? { g: ugStr(c.g, c.s) } : {})) }).catch(() => {}); } catch (e) {}
   }
   KA.sendUnitData = () => sendUD(false);
   // ka2.0：みんなの履歴。当たり → RUSHになったら RUSHの終わりに「RUSH」1件、ならなかったら通常時に戻ったところで「当たり」1件
@@ -543,7 +543,9 @@
     return Object.values(Object.assign({}, b, a)).filter(x => x && num(x.ts)).sort((x, y) => y.ts - x.ts).slice(0, n || 200);
   };
   // ka1.9：その台の今日の差玉グラフ用。座っている間の財布の収支の増減を、その台の分として時刻と一緒に記録する
-  //   dayan:ud の u[台番号].g = [[0時からの分, その台での収支(円)]]、.lp = 前に見た財布の収支
+  //   dayan:ud の u[台番号].g = [[0時からの分, その台での収支(円), その時の回転数]]、.lp = 前に見た財布の収支
+  //   ka2.16：グラフの横軸を、時刻から回転数に。送る形（"分:差玉,…"）は変えず、回転数で等間隔に並べた点を送る。その印に、最初の差玉を -0 と書く
+  //           印の無い線（前の版）は、差玉の減り＝打った玉とみて、回転数を割り振る
   let ugReady = false;
   function unitTick() {
     if (!KA.unit || !mine()) return;
@@ -553,22 +555,49 @@
     if (!ugReady || c.lp == null) { c.lp = v; ugReady = true; if (!c.g) c.g = []; lsSet('dayan:ud', U); return; }   // 座った時：ここから数える
     const dv = v - c.lp; c.lp = v; if (!dv) return lsSet('dayan:ud', U);
     const g = c.g || (c.g = []), last = g[g.length - 1], cur = (last ? last[1] : 0) + dv;
-    if (!last) g.push([mm, 0]);
+    if (!last) g.push([mm, 0, 0]);
     const l2 = g[g.length - 1];
-    if (c._t && now - c._t < 20000 && g.length > 1) { l2[1] = cur; l2[0] = mm; } else { g.push([mm, cur]); c._t = now; }
+    if (c._t && now - c._t < 20000 && g.length > 1 && !(c.s - g[g.length - 2][2] > 40)) { l2[1] = cur; l2[0] = mm; l2[2] = c.s; } else { g.push([mm, cur, c.s]); c._t = now; }
     if (g.length > 400) c.g = thinPts(g, 250);
     lsSet('dayan:ud', U); udDirty = true;
   }
   function thinPts(p, n) { if (p.length <= n) return p.slice(); const out = [], st = (p.length - 1) / (n - 1); for (let i = 0; i < n; i++) out.push(p[Math.round(i * st)]); return out; }
-  function ugStr(g) { let a = thinPts(g || [], 60), t = a.map(x => `${x[0]}:${Math.round(x[1] / YEN_PER_BALL)}`).join(','); while (t.length > 1200 && a.length > 4) { a = thinPts(a, a.length - 8); t = a.map(x => `${x[0]}:${Math.round(x[1] / YEN_PER_BALL)}`).join(','); } return t; }
-  // 全員の線を時刻順に足し合わせる（各時刻で「それぞれの最新の差玉」の合計）
+  // 回転数の分からない点に、差玉の減った分に合わせて回転数を割り振る。[[分, 差玉, 回転数]] を返す（回転数は増えるだけ）
+  function withSpins(g, total) {
+    const p = g.map(x => [x[0], x[1], Number.isFinite(x[2]) ? x[2] : null]), n = p.length; if (!n) return p;
+    if (p[0][2] === null) p[0][2] = 0; if (p[n - 1][2] === null) p[n - 1][2] = Math.max(0, num(total));
+    for (let i = 1, a = 0; i < n; i++) {
+      if (p[i][2] === null) continue; p[i][2] = Math.max(p[a][2], p[i][2]);
+      const d = []; let sum = 0; for (let j = a + 1; j <= i; j++) { sum += Math.max(0, p[j - 1][1] - p[j][1]); d.push(sum); }
+      for (let j = a + 1; j < i; j++) p[j][2] = p[a][2] + (p[i][2] - p[a][2]) * (sum ? d[j - a - 1] / sum : (j - a) / (i - a));
+      a = i;
+    }
+    return p;
+  }
+  function evenSpins(p, n) {        // 回転数で等間隔の n 点に
+    const s0 = p[0][2], s1 = p[p.length - 1][2], out = []; let k = 0;
+    for (let i = 0; i < n; i++) {
+      const s = s0 + (s1 - s0) * i / (n - 1); while (k < p.length - 1 && p[k + 1][2] <= s) k++;
+      const a = p[k], b = p[k + 1]; out.push(i === n - 1 ? p[p.length - 1] : i === 0 ? p[0] : b ? [a[0], a[1] + (b[1] - a[1]) * (s - a[2]) / (b[2] - a[2])] : a);
+    }
+    return out;
+  }
+  function ugStr(g, total) {
+    const p = withSpins(g || [], total), str = (a, f) => a.map((x, i) => `${x[0]}:${f && !i ? '-0' : Math.round(x[1] / YEN_PER_BALL) || 0}`).join(',');
+    if (p.length < 2 || p[p.length - 1][2] - p[0][2] < 1) return str(thinPts(p, 60));
+    let n = 100, t = str(evenSpins(p, n), true); while (t.length > 1200 && n > 10) { n -= 5; t = str(evenSpins(p, n), true); } return t;
+  }
+  function parseUg(t, total) {      // "分:差玉,…" → [[分, 差玉, 回転数]]
+    const g = t.split(',').map(x => x.split(':').map(Number)).filter(x => x.length === 2 && x.every(Number.isFinite)), n = g.length;
+    return n > 1 && /^\d+:-0,/.test(t) ? g.map((x, i) => [x[0], x[1] || 0, num(total) * i / (n - 1)]) : withSpins(g, total);
+  }
+  // 全員の線を、打った順につなぐ。横＝その台の総回転、縦＝全員の差玉の合計
   function mergeUnit(gs) {
-    const ev = []; gs.forEach((g, pi) => g.forEach(x => ev.push([x[0], pi, x[1]])));
+    const ev = []; gs.forEach((g, pi) => g.forEach(x => ev.push([x[0], pi, x[1], x[2]])));
     if (!ev.length) return [];
     ev.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
-    const cur = gs.map(() => 0), out = [[ev[0][0], 0]];
-    ev.forEach(e => { cur[e[1]] = e[2]; const t = cur.reduce((a, b) => a + b, 0), l = out[out.length - 1]; if (l[0] === e[0]) l[1] = t; else out.push([e[0], t]); });
-    if (out.length > 1 && out[0][1] === 0 && out[1][0] === out[0][0]) out.shift();
+    const cur = gs.map(() => 0), sp = gs.map(() => 0), add = (a, b) => a + b, out = [[0, 0]];
+    ev.forEach(e => { cur[e[1]] = e[2]; sp[e[1]] = Math.max(sp[e[1]], e[3]); const x = sp.reduce(add, 0), v = cur.reduce(add, 0), l = out[out.length - 1]; if (l[0] !== x || l[1] !== v) out.push([x, v]); });
     return out;
   }
   // 台の今日の差玉グラフ（ホールの台の画面用。白い紙の上に描く）
@@ -583,7 +612,7 @@
     for (let v = Math.ceil(mn / step) * step; v <= mx; v += step) { const y = Y(v).toFixed(1); grid += `<line x1="${PL}" x2="${W2 - PR}" y1="${y}" y2="${y}" stroke="${Math.abs(v) < 1e-6 ? '#999' : '#ddd'}" ${Math.abs(v) < 1e-6 ? '' : 'stroke-dasharray="2 4"'}/><text x="${PL - 4}" y="${(+y + 3).toFixed(1)}" text-anchor="end">${(Math.round(v) || 0).toLocaleString()}</text>`; }
     const last = pts[pts.length - 1][1];
     return `<div class="ka-ug"><div class="h"><span>今日の差玉グラフ（全員の合計）</span><b class="${last < 0 ? 'm' : ''}" style="color:${last < 0 ? '#1d6fd1' : '#c8102e'}">${last > 0 ? '+' : last < 0 ? '−' : '±'}${Math.abs(last).toLocaleString()}発</b></div>
-<svg viewBox="0 0 ${W2} ${H}">${grid}<polyline fill="none" stroke="${color || '#c8102e'}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')}"/><text x="${PL}" y="${H - 4}">${mmLab(t0)}</text><text x="${W2 - PR}" y="${H - 4}" text-anchor="end">${mmLab(pts[pts.length - 1][0])}</text></svg></div>`;
+<svg viewBox="0 0 ${W2} ${H}">${grid}<polyline fill="none" stroke="${color || '#c8102e'}" stroke-width="2" stroke-linejoin="round" points="${pts.map(x => `${X(x[0]).toFixed(1)},${Y(x[1]).toFixed(1)}`).join(' ')}"/><text x="${PL}" y="${H - 4}">0</text><text x="${W2 - PR}" y="${H - 4}" text-anchor="end">${Math.round(pts[pts.length - 1][0]).toLocaleString()}回転</text></svg></div>`;
   };
   const unitCache = {};
   KA.fetchUnits = async function (day) {
@@ -593,7 +622,7 @@
     Object.keys(raw || {}).forEach(no => {
       const ppl = raw[no] || {}, o = { h: 0, r: 0, s: 0, m: 0, n: 0 };
       const gs = [];
-      Object.values(ppl).forEach(p => { if (!p || typeof p !== 'object') return; o.h += num(p.h); o.r += num(p.r); o.s += num(p.s); o.m = Math.max(o.m, num(p.m)); o.n++; if (typeof p.g === 'string') { const g = p.g.split(',').map(x => x.split(':').map(Number)).filter(x => x.length === 2 && x.every(Number.isFinite)); if (g.length) gs.push(g); } });
+      Object.values(ppl).forEach(p => { if (!p || typeof p !== 'object') return; o.h += num(p.h); o.r += num(p.r); o.s += num(p.s); o.m = Math.max(o.m, num(p.m)); o.n++; if (typeof p.g === 'string') { const g = parseUg(p.g, p.s); if (g.length) gs.push(g); } });
       o.line = mergeUnit(gs);
       out[no] = o;
     });
