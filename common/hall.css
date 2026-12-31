@@ -36,7 +36,7 @@ html.hall{background:#24040a}
 .hall .ka-btn,.hall .ka-cap button.go,.hall .btn.sit,.hall .chal .ft .btn{background:var(--lacq);color:#ffefcf;border:1px solid var(--gold);border-radius:3px;font-family:var(--h);font-weight:800;letter-spacing:.06em}
 .hall .ka-cap button,.hall .ka-btn.ka-alt,.hall .set .sb{background:none;color:var(--gold);border:1px solid #f0c97d99;border-radius:3px;font-family:var(--h);font-weight:800}
 .hall #race .more,.hall .fmore{color:var(--gold);border-color:var(--line)}
-.hall .ka-cap .t b:first-child{font-family:var(--h);font-size:17px}.hall .ka-cap .g,.hall .ka-race{background:#ffffff24}.hall .ka-cap .g i{background:var(--red)}
+.hall .ka-cap .t b:first-child{font-family:var(--h);font-size:17px}.hall .ka-cap .g,.hall .ka-race{background:#ffffff24}
 
 /* レース・履歴 */
 .hall .rr,.hall .fr,.hall .fempty{border-color:var(--line)}.hall .rr{padding:10px 0}.hall .rr.me{background:linear-gradient(90deg,#0000,#f0c97d21 12%,#f0c97d21 88%,#0000)}
