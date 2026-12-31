@@ -1,5 +1,5 @@
 // =========================================================================
-// show.js（p0.32）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
+// show.js（p0.33）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
 //   ・見せ方だけ。抽選（spec.js）で決まった結果を受け取って見せる。結果が出る前の動き・長さは、当たりでも外れでも同じにする
 //   ・当たり＝押した（引き切った）瞬間に、光・虹・音・揺れ・役物を全部同時に出す。間に何もはさまない
 //   ・外れ＝押した瞬間に画面が割れ、色が抜け、破片になって落ちる
@@ -40,9 +40,11 @@ const Show = (() => {
     flash('soft'); SX('glass', 'gashan'); buzz([90, 30, 140]); FX.shake($('cab'), lv > 1 ? 14 : 9, 420); $('fxl').querySelectorAll(':scope > :not(.full)').forEach(e => e.remove());
     const g = FX.ok('fx_glass') ? `<img class="gl" src="${FX.img('fx_glass')}" alt="">` : '', d = document.createElement('div'); d.className = 'shat'; const pic = src.innerHTML; d.innerHTML = CUT.map(([c]) => `<i style="clip-path:polygon(${c})">${pic}${g}</i>`).join(''); $('ovl').appendChild(d);
     await wait(lv > 1 ? 620 : 360); after();
-    if (!still) [...d.children].forEach((e, i) => { const [, x, r] = CUT[i], t = (620 + i % 3 * 70) / speed(); e.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .75 }, { transform: `translate(${x}%,${96 + i % 3 * 12}%) rotate(${r * 2}deg) scale(.92)`, opacity: 0 }], { duration: t, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }); });
+    if (!still) fly(d);
     S('pushNg'); await wait(still ? 60 : 700); d.remove();
   }
+  // 割れた7つを、回しながら落とす
+  const fly = (d) => [...d.children].forEach((e, i) => { const [, x, r] = CUT[i], t = (620 + i % 3 * 70) / speed(); e.animate([{ transform: 'none', opacity: 1 }, { opacity: 1, offset: .75 }, { transform: `translate(${x}%,${96 + i % 3 * 12}%) rotate(${r * 2}deg) scale(.92)`, opacity: 0 }], { duration: t, easing: 'cubic-bezier(.5,0,.9,.6)', fill: 'both' }); });
   // 弾が1発外れた時：割れた跡だけを短く残す。p＝スコープが狙っていた所（3発目は miss(2) で全部割る）
   async function hole(p) {
     flash('soft'); SX('glass', 'gashan'); buzz([60]); FX.shake($('lcd'), 7, 260);
@@ -60,12 +62,24 @@ const Show = (() => {
   // ---- 上乗せ特化 ----
   //   up＝1500個で継続：虹の背景に「+1500」を叩きつけ、下に合計。fall＝300個で転落：色を抜いて静かに締める（祝う音も光も出さない）
   async function up(pay, sum) {
-    glow(); $('lcd').classList.add('lead'); flash(); rumble('rb', 700); winFx(); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 15, 520);
+    glow(); $('lcd').classList.add('lead'); flash(); rumble('rb', 700); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 15, 520);
     const d = fx(`${pic('tx_keep', '上乗せ継続！')}<span class="a">${numHTML('+' + pay)}</span><span class="s"><small>合計</small>${numHTML('+' + sum)}</span>`, 'upN'); await wait(1250); d.remove(); winEnd();
   }
   async function fall(name, pay, sum) {
     scene('b_lose').innerHTML = `<div class="cutp mono2">${$('bg').innerHTML}</div>`; S('end');
     const d = fx(`${FX.ok(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)]) ? `<img class="tx" src="${FX.img(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)])}" alt="${name}">` : ''}${pic('tx_over', '終了')}<span class="s"><small>上乗せ合計</small>${numHTML('+' + sum)}</span><i>最後の払い出し ${pay}個</i>`, 'upN fallN'); await wait(1900); d.remove(); clearFx();
+  }
+
+  // ---- 上位に上がった時の題（VSキリト・VSデス・ガン・BoB FINALS） ----
+  //   人物や景色の絵を大きく見せる → ロゴを叩きつける → 相手の名前を叩きつける。LTオートの間も縮めない。again＝同じ LT で2回目からは、絵の間を省いて短くする。液晶を押すと1段ずつ先へ
+  const ENTRY = { KIRITO: ['st_kirito', 'tx_pbreak', 'lg_vs_kirito'], DEATH: ['st_death', 'tx_pbreak', 'lg_vs_death'], FINALS: ['bg_bob_f', 'tx_finals'] };
+  async function entry(mode, again = false) {
+    const [bg, a, b] = ENTRY[mode] || []; if (!bg || ![bg, a, b || a].every(FX.ok)) return false;
+    const im = (n, c, t = '') => `<img class="${c}" src="${FX.img(n)}" alt="${t}">`, d = fx(im(bg, 'art'), `full te en en-${mode}`), hit = (px) => { SX('slam', 'gashan'); FX.shake($('cab'), px, 320); buzz([90]); }; skippable = true;
+    if (!again) { flash('soft'); SX('cut', 'slash'); S('heart'); FX.shake($('lcd'), 7, 260); await wait(1000); }
+    d.classList.add('t1'); d.insertAdjacentHTML('beforeend', im(a, 'e1', NAME[mode])); flash('soft'); hit(12); FX.burst(b ? 'fx_lines_purple' : 'fx_lines_warm', speed()); if (!b) S('fanfare');
+    if (b) { await wait(again ? 450 : 700); d.insertAdjacentHTML('beforeend', im(b, 'e2', NAME[mode])); S('fanfare'); hit(15); }
+    await wait(again ? 1100 : b ? 1500 : 1700); skippable = false; d.remove(); flash('soft'); return true;
   }
 
   // ---- LT の当たり ----
@@ -90,5 +104,5 @@ const Show = (() => {
     for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
     n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
   }
-  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall };
+  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall, entry };
 })();
