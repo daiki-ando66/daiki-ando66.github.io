@@ -135,7 +135,8 @@ img.cap{left:8cqw;right:auto;width:84cqw;height:15cqh;object-fit:contain;filter:
 .fx.reload{position:absolute;left:0;right:0;top:24cqh;text-align:center;text-shadow:0 0 6px #000,0 0 3px #000;pointer-events:none}.reload .w{line-height:1;animation:cut .14s ease-out}.reload .w b{font-size:min(17cqw,14cqh);font-style:italic;color:#7fe9ff}.reload .w img{height:16cqh;max-width:90cqw;object-fit:contain}.reload.last .w b{color:#ff4a3d}.reload.st .w{animation:st .16s ease-out}.reload.st .w b{color:#fff}@keyframes st{0%{transform:scale(1.5)}}.reload .p{display:flex;justify-content:center;align-items:flex-end;margin-top:1.5cqh}.reload .p img{height:min(13cqw,10cqh)}.reload .p i{font-size:min(12cqw,9cqh);line-height:1;font-weight:700;color:#7fe9ff}
 /* BoB FINALS：配置は予選と同じまま、下の枠と弾数パネルを金に寄せる */
 [data-aura=finals] #rBox{background:#2b1a00c0;outline:2px solid #ffc94a}[data-aura=finals] :is(#rMode,#rChain){color:#ffd86b}[data-aura=finals] #rSide .plate>img{filter:sepia(1) saturate(3) hue-rotate(-8deg) brightness(1.1)}
-/* 「決めろ！」は4枚を2×2に並べる（まとめの絵 tx_fin_all と同じ並び） */
+/* 「決めろ！」は、まとめの絵 tx_fin_all を同じ場所に4枚重ね、1文字ずつ切り抜いて出す */
+.fx.tx.quad{display:grid;grid-template:100%/100%;place-items:center}.quad img{grid-area:1/1}.quad img:nth-child(1){clip-path:inset(0 48.4% 46.8% 0);transform-origin:25% 26%}.quad img:nth-child(2){clip-path:inset(0 0 46.8% 51.6%);transform-origin:76% 23%}.quad img:nth-child(3){clip-path:inset(53.2% 48.4% 0 0);transform-origin:27% 79%}.quad img:nth-child(4){clip-path:inset(53.2% 0 0 51.6%);transform-origin:77% 76%}
 .fx.tx{position:absolute;left:2cqw;right:2cqw;top:10cqh;height:66cqh;display:flex;align-items:center;justify-content:center}.tx.col{flex-direction:column}.tx img{max-width:100%;max-height:100%;object-fit:contain;min-height:0}.tx.row{flex-wrap:wrap;align-content:center;padding:0 10cqw}.tx.row img{width:36cqw;height:min(44cqw,32cqh)}.tx.col img{max-height:50%}
 /* LT中の部品（ltui.js）。部品の置き場所と大きさ。中の位置は ltui.js の表。背景の右上の文字を隠さないよう、ラックはその下から */
 #lt{display:none;pointer-events:none}[data-phase=RUSH] .ltui #lt{display:block}#lt>div{position:absolute;line-height:0}#lt>div>img{position:absolute;inset:0;width:100%;height:100%}
@@ -215,7 +216,7 @@ img.cap{left:8cqw;right:auto;width:84cqw;height:15cqh;object-fit:contain;filter:
 /* その回転の命中率：LT は弾10発を右に、%を右下に出す。上がるほど色と大きさが変わる */
 .aori #ltRack,#lcd:has(#scope>*) #ltRack{visibility:hidden}.gauge.lt .pc{display:none}.gauge.hid .pc{visibility:hidden}#lcd .fx.say.got{top:46cqh;z-index:1}.say.got img{height:min(40cqw,30cqh)!important;margin:0 -1.2cqw}#lcd:has(.got) :is(#rBox,#ltReels,#ltPack,#ltUnit){visibility:hidden}.gauge.lt .bul{top:12cqh;height:38cqh;right:1cqw}#lcd:has(#scope .sco) .gauge.lt .bul{z-index:1}
 #ltUnit.call{animation:ucall .5s ease-in-out infinite alternate}@keyframes ucall{to{filter:brightness(1.7) drop-shadow(0 0 8px #3df);transform:scale(1.12)}}#uPct{left:auto!important;right:0!important;white-space:nowrap;transform-origin:100% 100%;transition:transform .1s}#uPct.v1{transform:scale(1.25)}#uPct.v2{transform:scale(1.55);filter:hue-rotate(165deg) saturate(3)}#uPct.v3{transform:scale(1.9);filter:hue-rotate(230deg) saturate(3) brightness(1.2)}
-/* ラッシュジャッジの札。役物の上にも、決着のレバーまでずっと出す */
+/* RUSH JUDGEの札。役物の上にも、決着のレバーまでずっと出す */
 #jtag{display:none;position:absolute;left:0;right:0;top:0;z-index:3;padding:.7cqh 0;background:#000d;border-bottom:2px solid #ffd257;align-items:baseline;justify-content:center;gap:2.5cqw;line-height:1.3;white-space:nowrap;pointer-events:none}.judge #jtag{display:flex}#jtag b{color:#ffd257;font-size:min(5.6cqw,4.6cqh)}#jtag span{font-size:min(3.6cqw,3cqh)}#lcd:has(.sco) .fx.tx.fin.all{top:46cqh;height:46cqh}#lcd.judge .fx.tx.row{top:66cqh;height:28cqh}#lcd.judge .fx.tx.all{top:58cqh;height:33cqh}.load .art{filter:brightness(.55)}
 .stab{position:absolute;width:0;height:0}.stab img{position:absolute;transform:translate(-50%,-50%)}.stab .gl{width:78cqw;max-width:none;filter:brightness(1.7) drop-shadow(0 0 2px #000)}.stab .bu{width:20cqw;filter:drop-shadow(0 0 9px #000);animation:stab .16s cubic-bezier(.5,0,.9,.5)}@keyframes stab{0%{transform:translate(-50%,-50%) scale(.1) rotate(-220deg)}80%{transform:translate(-50%,-50%) scale(1.7) rotate(-10deg)}}.stab.end{opacity:0;transition:opacity .22s}
 #yaku{position:absolute;inset:0;overflow:hidden;pointer-events:none;display:none}#yaku.on{display:block}.ykBg{position:absolute;inset:0}.ykFx{position:absolute;inset:0;mix-blend-mode:screen}.ykI,.ykS{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;mix-blend-mode:screen;opacity:0;will-change:transform,opacity}.ykS{background:center/cover}
@@ -240,7 +241,7 @@ img.cap{left:8cqw;right:auto;width:84cqw;height:15cqh;object-fit:contain;filter:
     <div id="lt"><div id="ltRack"></div><div id="ltReels"></div><div id="ltPack"></div><div id="ltUnit"></div></div>
     <div id="rTag"></div><div id="rSide"><div id="rLeft"></div></div>
     <div id="rBox"><div id="rHead"><span id="rMode"></span><span id="rAdd"></span></div><div id="rTotal"></div><div id="rSub"><span id="rChain"></span><span id="coins"></span></div></div>
-    <div id="scope"></div><div id="ovl"></div><div id="yaku"></div><div id="jtag"><b>ラッシュジャッジ</b></div>
+    <div id="scope"></div><div id="ovl"></div><div id="yaku"></div><div id="jtag"><b>RUSH JUDGE</b></div>
     <button id="next" hidden>通常時へ戻る</button><div id="flash"></div>
   </div><img id="frame" alt="" hidden><div id="frames"></div></div>
   <div id="statDash">
@@ -265,7 +266,7 @@ document.addEventListener('contextmenu', function (e) { if (!(e.target.closest &
 document.addEventListener('dragstart', function (e) { e.preventDefault(); });</script>
 <!-- ホールとのつなぎ（kingando.js・hall-link.js）。版を分けるため、台のファイルとは別の行に ' で書く（tools は " の行だけを見る） -->
 <script src='/common/kingando.js?v=35'></script><script>if (window.KA && KA.machine && KA.machine('saopb')) KA.enter('saopb');   /* 準備中の間は何もしない（試作として単体で動く） */</script>
-<script src="spec.js?v=p0.34"></script><script src="art.js?v=p0.34"></script><script src="studio.js?v=p0.34"></script><script src="sound.js?v=p0.34"></script><script src="fx.js?v=p0.34"></script><script src="gsound.js?v=p0.34"></script><script src="yaku.js?v=p0.34"></script><script src="ltui.js?v=p0.34"></script><script src="scope.js?v=p0.34"></script><script src="rate.js?v=p0.34"></script><script src="custom.js?v=p0.34"></script><script src="show.js?v=p0.34"></script><script src="theend.js?v=p0.34"></script><script src="data.js?v=p0.34"></script><script src="adjust.js?v=p0.34"></script><script src="game.js?v=p0.34"></script>
+<script src="spec.js?v=p0.35"></script><script src="art.js?v=p0.35"></script><script src="studio.js?v=p0.35"></script><script src="sound.js?v=p0.35"></script><script src="fx.js?v=p0.35"></script><script src="gsound.js?v=p0.35"></script><script src="yaku.js?v=p0.35"></script><script src="ltui.js?v=p0.35"></script><script src="scope.js?v=p0.35"></script><script src="rate.js?v=p0.35"></script><script src="custom.js?v=p0.35"></script><script src="show.js?v=p0.35"></script><script src="theend.js?v=p0.35"></script><script src="data.js?v=p0.35"></script><script src="adjust.js?v=p0.35"></script><script src="game.js?v=p0.35"></script>
 <script src='hall-link.js?v=h1.4'></script><script src='howto.js?v=h1.1'></script>
 </body>
 </html>
