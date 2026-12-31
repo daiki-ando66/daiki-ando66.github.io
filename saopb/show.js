@@ -70,6 +70,18 @@ const Show = (() => {
     const d = fx(`${FX.ok(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)]) ? `<img class="tx" src="${FX.img(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)])}" alt="${name}">` : ''}${pic('tx_over', '終了')}<span class="s"><small>上乗せ合計</small>${numHTML('+' + sum)}</span><i>最後の払い出し ${pay}個</i>`, 'upN fallN'); await wait(1900); d.remove(); clearFx();
   }
 
+  // ---- 上位に上がった時の題（VSキリト・VSデス・ガン・BoB FINALS） ----
+  //   人物や景色の絵を大きく見せる → ロゴを叩きつける → 相手の名前を叩きつける。LTオートの間も縮めない。again＝同じ LT で2回目からは、絵の間を省いて短くする。液晶を押すと1段ずつ先へ
+  const ENTRY = { KIRITO: ['st_kirito', 'tx_pbreak', 'lg_vs_kirito'], DEATH: ['st_death', 'tx_pbreak', 'lg_vs_death'], FINALS: ['bg_bob_f', 'tx_finals'] };
+  async function entry(mode, again = false) {
+    const [bg, a, b] = ENTRY[mode] || []; if (!bg || ![bg, a, b || a].every(FX.ok)) return false;
+    const im = (n, c, t = '') => `<img class="${c}" src="${FX.img(n)}" alt="${t}">`, d = fx(im(bg, 'art'), `full te en en-${mode}`), hit = (px) => { SX('slam', 'gashan'); FX.shake($('cab'), px, 320); buzz([90]); }; skippable = true;
+    if (!again) { flash('soft'); SX('cut', 'slash'); S('heart'); FX.shake($('lcd'), 7, 260); await wait(1000); }
+    d.classList.add('t1'); d.insertAdjacentHTML('beforeend', im(a, 'e1', NAME[mode])); flash('soft'); hit(12); FX.burst(b ? 'fx_lines_purple' : 'fx_lines_warm', speed()); if (!b) S('fanfare');
+    if (b) { await wait(again ? 450 : 700); d.insertAdjacentHTML('beforeend', im(b, 'e2', NAME[mode])); S('fanfare'); hit(15); }
+    await wait(again ? 1100 : b ? 1500 : 1700); skippable = false; d.remove(); flash('soft'); return true;
+  }
+
   // ---- LT の当たり ----
   //   300個＝数字を叩きつける。1500個＝虹と、TOTAL が増えていくシノンの絵（s_total）
   async function big(total, pay) {
@@ -92,5 +104,5 @@ const Show = (() => {
     for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
     n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
   }
-  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall };
+  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall, entry };
 })();

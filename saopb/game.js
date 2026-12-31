@@ -264,7 +264,7 @@ async function bonus(s) {
 const coinHTML = (i) => FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`;
 const ALL_RES = PARTS[4].map(g => g[0]);                                   // リザルトの絵。並びは HINT.result と同じ
 async function rush(mode, total, at, kind, who) {
-  phase = 'RUSH'; G.lts++; const first = total; let chain = 1, add = 0, tops = 0, got = 0;                       // add＝今の上乗せ特化で乗せた合計
+  phase = 'RUSH'; entered = {}; G.lts++; const first = total; let chain = 1, add = 0, tops = 0, got = 0;                       // add＝今の上乗せ特化で乗せた合計
   const isZone = () => !SP.MODES[mode].hit;
   $('coins').innerHTML = ''; let coins = Math.floor(total / 500);
   const pays = { [total]: 1 };                                             // 履歴用。出た玉数ごとの回数
@@ -314,11 +314,13 @@ const ammo = (left) => FX.ok(BULLET) ? `<span class="ammo">${[0, 1, 2].map(i => 
 async function logo(n, ms, alt, sub = '') { if (!FX.ok(n)) return false; const d = fx(`<img src="${FX.img(n)}" alt="${alt}">${sub ? `<b>${sub}</b>` : ''}`, 'lg ' + n); await wait(ms * (rushAuto ? .6 : 1)); d.remove(); return true; }
 const VSLOGO = { KIRITO: 'lg_vs_kirito', DEATH: 'lg_vs_death', END: 'lg_vs_end' };
 // モードに入った時：上乗せ特化は Phantom BREAK と相手の名前、FINALS は初めてが FINALS・特化から戻った時が continues のロゴ。絵が無い時と予選は今までの帯
+let entered = {};                         // その LT で、題を見せた回数
 async function enter(mode, back, red) {
   const zone = !SP.MODES[mode].hit;
-  if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', FX.ok(VSLOGO[mode]) ? `<img class="vsl" src="${FX.img(VSLOGO[mode])}" alt="${NAME[mode]}">` : NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1100, NAME.FINALS)) return;
+  if (!(mode === 'FINALS' && back)) { const n = entered[mode] = (entered[mode] || 0) + 1; if (await Show.entry(mode, n > 1)) return; }      // 上位に上がった時は、専用の題を長めに見せる
+  if (zone ? await logo('tx_pbreak', 1100, 'Phantom BREAK', FX.ok(VSLOGO[mode]) ? `<img class="vsl" src="${FX.img(VSLOGO[mode])}" alt="${NAME[mode]}">` : NAME[mode]) : mode === 'FINALS' && await logo(back ? 'tx_cont' : 'tx_finals', 1500, NAME.FINALS)) return;
   if (mode === 'YOSEN' && red && FX.ok('tx_yosen2')) { FX.burst('fx_lines_warm', speed()); FX.shake($('lcd'), 8); }      // 赤いタイトルの示唆：炎と一緒に、大きな「予選」の2文字だけを出す
-  if (mode === 'YOSEN' && await logo(red ? 'tx_yosen2' : 'tx_yosen', 1100, red ? '予選（赤タイトル）' : 'BoB予選')) return;
+  if (mode === 'YOSEN' && await logo(red ? 'tx_yosen2' : 'tx_yosen', 1600, red ? '予選（赤タイトル）' : 'BoB予選')) return;
   await banner(zone ? '上乗せ特化 ' + NAME[mode] : NAME[mode] + ' 突入', red ? 'red' : '');
 }
 async function banner(t, cls) { const d = fx(`<b>${t}</b>`, 'banner ' + (cls || '')); await wait(1100); d.remove(); }
@@ -463,11 +465,12 @@ TEST.push(
   })]), true, 1],
   ['★ スコープ役物（すぐ見られる）', [...[['狙って命中（弾が刺さる）', true], ['狙って外れ', false]].map(([n, hit]) => [n, () => demo(async () => { await FX.need(3); stage('st_yosen'); Scope.on([44, 34]); await Scope.roam(1300); Scope.lock(); await waitPush(); const p = Scope.at; Scope.fire(hit); S('shot'); if (hit) { flash(); winFx(); FX.shake($('cab'), 11); await wait(1400); } else await Show.hole(p); stage('st_normal'); })]), ['JUDGE の装填と秒読み', () => demo(async () => { phase = 'BONUS'; draw(); await judgeShow(true); await Show.win(false); })]], true, 1],
   ['★ 命中率とスコープ（すぐ見られる）', [...[['命中率 100%', 1, true], ['命中率 80%（W発動）で外れ', .8, false], ['命中率 30%で外れ', .3, false]].map(([n, v, hit]) => [n, () => rateTest(v, hit ? 2 : 'miss')]), ['300個から昇格して1500個', () => rateTest(.6, 1, 1)], ['スコープが落ちて1500個', () => rateTest(.6, 1, 0)], ['昇格しないで300個', () => rateTest(.5, 2)]], true, 1],
+  ['★ 上位に上がった時の題', [['VSキリト', 'KIRITO'], ['VSデス・ガン', 'DEATH'], ['BoB FINALS', 'FINALS']].flatMap(([n, m]) => [[n, () => endTest(() => Show.entry(m), STAGE[m])], [n + '（同じLTで2回目から）', () => endTest(() => Show.entry(m, true), STAGE[m])]]), true, 1],
   ['★ ジ・エンド（最上位の上乗せ特化）', [['昇格〜継続ジャッジ（通し）', () => { TheEnd.force([false, true]); return ltNow('DEATH', [0, 0, 0, 2, 3]).finally(() => TheEnd.force([])); }], ['昇格だけ', () => endTest(() => TheEnd.rise())], ['昇格（同じLTで2回目から）', () => endTest(() => TheEnd.rise(1500, false))],
     ...[['継続（赤）', .4, true, false], ['継続（金）', .8, true, false], ['継続（100%・震える）', 1, true, false], ['外れたと見せて復活', .4, true, true], ['外れ → VSデス・ガンへ', .3, false, false]].map(([n, v, on, rev]) => [n, () => endTest(async () => { TheEnd.force([rev]); await TheEnd.judge(v, on); TheEnd.force([]); if (on) await Show.up(1500, 4500); else await TheEnd.over(3300, 12300); })])], true, 1]
 );
 // ジ・エンドの場面だけを見る
-const endTest = (fn) => demo(async () => { await FX.need(3, 9000); phase = 'RUSH'; $('lcd').classList.add('rush'); draw(); stage('st_end'); aura('zone'); await fn(); await wait(700); clearFx(); $('lcd').classList.remove('rush'); stage('st_normal'); });
+const endTest = (fn, st = 'st_end') => demo(async () => { await FX.need(3, 9000); phase = 'RUSH'; $('lcd').classList.add('rush'); draw(); stage(st); aura('zone'); await fn(); await wait(700); clearFx(); $('lcd').classList.remove('rush'); stage('st_normal'); });
 // 命中率と昇格を決めて、LT の1発目を見る。u＝昇格させるか
 function rateTest(v, shot, u) { const o = Rate.pick, p = RATE.promo; let n = 0; Rate.pick = (...a) => n++ ? o(...a) : v; if (u != null) RATE.promo = u; return ltNow('YOSEN', [shot]).finally(() => { Rate.pick = o; RATE.promo = p; }); }
 function plan(to, shots) { forceSpin = () => tries(() => M.drawNormal(rnd, to === 'FINALS', to === 'FINALS' ? 'mid' : 'lt'), s => s.kind !== 'JUDGE'); forceShot = shots.slice(); }
