@@ -1,5 +1,5 @@
 // =========================================================================
-// show.js（p0.33）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
+// show.js（p0.34）: 見せ場の作り。決着（当たり・外れ）の瞬間、レバブル、リーチのカット割り
 //   ・見せ方だけ。抽選（spec.js）で決まった結果を受け取って見せる。結果が出る前の動き・長さは、当たりでも外れでも同じにする
 //   ・当たり＝押した（引き切った）瞬間に、光・虹・音・揺れ・役物を全部同時に出す。間に何もはさまない
 //   ・外れ＝押した瞬間に画面が割れ、色が抜け、破片になって落ちる
@@ -65,9 +65,10 @@ const Show = (() => {
     glow(); $('lcd').classList.add('lead'); flash(); rumble('rb', 700); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 15, 520);
     const d = fx(`${pic('tx_keep', '上乗せ継続！')}<span class="a">${numHTML('+' + pay)}</span><span class="s"><small>合計</small>${numHTML('+' + sum)}</span>`, 'upN'); await wait(1250); d.remove(); winEnd();
   }
-  async function fall(name, pay, sum) {
+  //   ms＝見せる長さ。復活する時は、途中で切り上げる
+  async function fall(name, pay, sum, ms = 1900) {
     scene('b_lose').innerHTML = `<div class="cutp mono2">${$('bg').innerHTML}</div>`; S('end');
-    const d = fx(`${FX.ok(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)]) ? `<img class="tx" src="${FX.img(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)])}" alt="${name}">` : ''}${pic('tx_over', '終了')}<span class="s"><small>上乗せ合計</small>${numHTML('+' + sum)}</span><i>最後の払い出し ${pay}個</i>`, 'upN fallN'); await wait(1900); d.remove(); clearFx();
+    const d = fx(`${FX.ok(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)]) ? `<img class="tx" src="${FX.img(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)])}" alt="${name}">` : ''}${pic('tx_over', '終了')}<span class="s"><small>上乗せ合計</small>${numHTML('+' + sum)}</span><i>最後の払い出し ${pay}個</i>`, 'upN fallN'); await wait(ms); d.remove(); clearFx();
   }
 
   // ---- 上位に上がった時の題（VSキリト・VSデス・ガン・BoB FINALS） ----
@@ -80,6 +81,20 @@ const Show = (() => {
     d.classList.add('t1'); d.insertAdjacentHTML('beforeend', im(a, 'e1', NAME[mode])); flash('soft'); hit(12); FX.burst(b ? 'fx_lines_purple' : 'fx_lines_warm', speed()); if (!b) S('fanfare');
     if (b) { await wait(again ? 450 : 700); d.insertAdjacentHTML('beforeend', im(b, 'e2', NAME[mode])); S('fanfare'); hit(15); }
     await wait(again ? 1100 : b ? 1500 : 1700); skippable = false; d.remove(); flash('soft'); return true;
+  }
+
+  // ---- 突然の暗転 → CHECK-SIX。出れば当たり ----
+  //   全部の光と絵を消して、間を置いてから紋章を叩きつける。このあと、すぐ当たりの場面へ
+  async function blackout() {
+    Scope.clear(); clearFx(); lamp(null); aura(); $('lcd').classList.remove('small', 'hot'); const d = fx('', 'full te bk'); GS.hush(true); S('puchun'); buzz([40]); await wait(750);
+    d.innerHTML = `<img class="bo" src="${FX.img('fx_bolt')}" alt=""><img class="em" src="${FX.img('ui_check6')}" alt="CHECK SIX">`; aura('rb', true); flash(); rumble('rb', 1100); S('hit', true); GS.play('impact'); FX.shake($('cab'), 17, 560); buzz([300, 60, 200]); await wait(950);
+  }
+  const canBlack = () => FX.ok('fx_bolt') && FX.ok('ui_check6');
+  // ---- 復活：外れの画面をひっくり返して、シノンの目へ ----
+  async function revive(ms = 1100) { clearFx(); S('puchun'); scene('s_revive'); aura('rb', true); rumble('rb', 1100); flash(); FX.burst('fx_pfla', speed()); GS.play('impact'); FX.shake($('cab'), 16, 520); buzz([200, 60, 300]); await wait(ms); clearFx(); }
+  // ---- 押せないボタン：案内は出ているのに、押しても何も返ってこない → 光が全部消える → 役物。出れば1500個で継続 ----
+  async function dead(ms = 1500) {
+    const c = $('push').classList, g = gauge(true); if (g) g.el.classList.add('hid'); c.add('opt'); guide('mash'); pushDone = () => {}; await wait(ms); pushDone = null; c.remove('opt'); guide(); GS.hush(true); aura(); const d = fx('', 'full te bk'); await wait(520); d.remove(); await TheEnd.drop(900);
   }
 
   // ---- LT の当たり ----
@@ -104,5 +119,5 @@ const Show = (() => {
     for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
     n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
   }
-  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall, entry };
+  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall, entry, blackout, canBlack, revive, dead };
 })();

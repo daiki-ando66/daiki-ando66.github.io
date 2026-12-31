@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.33）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
+// custom.js（p0.34）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
 //   ・選ぶカスタムは p0.25 でやめた。良かった物だけを残し、いつもの流れに組み込んである
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、抽選の並びは変わらない
@@ -14,6 +14,10 @@ const RATE = {
   pf: .2, vb: .15, vbLT: .1,                                                        // P-フラ（LT濃厚・特化昇格）、赤レバブル（当たり濃厚）が出る割合。外れでは出さない
   hecate: { hit: .8, miss: .358, get: .3 },                                          // ロックオンする割合。「50%」がちょうど50%になるように決めた。get＝BONUS GET（当たり濃厚）
   endRev: .05,                                                                      // ジ・エンドで続く時のうち、外れたと見せてから復活で見せる割合（命中率100%の時を除く）
+  black: .07, blackLT: .05,                                                         // 突然の暗転 → CHECK-SIX → 即当たり。当たりのうち、これで見せる割合（通常時／LT の1・2発目）。外れでは出さない
+  dead: .06,                                                                        // 上乗せ特化で、1500個で続く時のうち、ボタンが反応しない違和感で見せる割合。外れと300個では出さない
+  zoneRev: .04, judgeRev: .05,                                                      // 外れたと見せてからの復活。上乗せ特化（続く時のうち）／BoB JUDGE（成功のうち）。命中率100%の時は出さない
+  reload: .4,                                                                       // LT の1500個のうち、偶数テンパイから RELOAD で奇数・7に替わる割合。残りを promo で分ける
   promo: .6,                                                                        // LT の1500個のうち、300個の図柄で止まってからスコープが落ちて昇格する割合
   reach: [.40, .48], judge: .31                                                      // 当たりのうち、命中率より前に「濃厚」を見せた割合（その分を除いて命中率を選ぶ）。reach＝[ふつう, LT直結]：P-フラ・BONUS GET・虹ランプ・赤レバブル。judge＝P-フラ・虹ランプ・LT直結リーチ
 };
@@ -62,11 +66,19 @@ async function judgeShow(win, sure = false) {
   scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
   const g = gauge(true), tm = clock(LOAD); if (g) g.el.classList.add('low'); const show = shown(g);
   await wait(300); tm.go(); await openRate(v, LOAD, show); tm.stop(); Scope.lock(); flash('soft'); await wait(650); if (g) g.el.remove();
-  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= 1) Show.rumble('r', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge');
+  scene('j_vs'); aura('hot', true); flash(); SX('impact', 'gashan'); FX.shake($('cab'), 13, 480); if (v >= 1) Show.rumble('r', 900); await wait(700); await tx('fin'); await waitPush(true); l.remove('judge'); return v;
+}
+// JUDGE の結果。成功のごく一部は、失敗の画面まで見せてから復活する（失敗の画面の頭までは、本当の失敗と絵も長さも同じ）
+const LOSE = 1700, TURN = 900;                                                      // 失敗の画面の長さと、復活する時にひっくり返る所
+async function judgeEnd(win, v) {
+  const rev = win && v < 1 && vrnd() < RATE.judgeRev;
+  if (win && !rev) await Show.win(false); else await Show.miss(2, () => { clearFx(); fx('', 'full blk'); });
+  if (!win || rev) { scene('b_lose'); Show.winEnd(); aura(); await wait(rev ? TURN : FX.dur('b_lose', LOSE)); if (!rev) return; await Show.revive(); }
+  scene('b_win'); Show.winEnd(); flash(); FX.burst('fx_pfla', speed()); S('pushOk'); await wait(FX.dur('b_win', LOSE));
 }
 
 // テストモードの単体確認
 const CUTEST = (() => { const lock = (hit, get) => demo(async () => { const o = RATE.hecate; RATE.hecate = { hit: 1, miss: 1, get }; try { await hecate({ hit, hold: 'h_hecate', yokoku: [] }); } finally { RATE.hecate = o; } }); return [
   ['ヘカートII：50%', () => lock(false, 0)], ['ヘカートII：BONUS GET', () => lock(true, 1)], ['P-フラ', () => demo(pflash)],
-  ...[['BoB JUDGE 成功', true], ['BoB JUDGE 失敗', false]].map(([n, w]) => [n + '（当たりの場面から）', () => demo(async () => { phase = 'BONUS'; draw(); await judgeShow(w); if (w) await Show.win(false); else await Show.miss(2, clearFx); scene(w ? 'b_win' : 'b_lose'); Show.winEnd(); await wait(1500); })])
+  ...[['BoB JUDGE 成功', true], ['BoB JUDGE 失敗', false]].map(([n, w]) => [n + '（当たりの場面から）', () => demo(async () => { phase = 'BONUS'; draw(); await judgeEnd(w, await judgeShow(w)); })])
 ]; })();
