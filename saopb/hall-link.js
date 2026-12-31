@@ -79,7 +79,8 @@ const Hall = (() => {
   }
   // LT の途中で閉じた分：出た所までを、その日の記録とランキングに入れる
   function late() {
-    const p = R.open; R.open = null; if (!p || !p.o || !p.o.total) return; const o = p.o, t = +p.ts || Date.now(), same = KA.jst(t).d === dayOf() && +p.no === NO;
+    const p = R.open; R.open = null; if (p && p.o && !p.o.total && p.o.p0 && KA.jst(+p.ts || Date.now()).d === dayOf()) { p.o.total = p.o.p0; G.balls += Math.round(p.o.p0 * SP.NET); KA.wallet.sync(G.balls, G.invest); }      // 最初の払い出しの前に閉じた：その分だけは財布へ
+    if (!p || !p.o || !p.o.total) return; const o = p.o, t = +p.ts || Date.now(), same = KA.jst(t).d === dayOf() && +p.no === NO;
     if (same) { hist0(Object.assign({}, o, { cut: 1 })); G.phantom = false; }
     add('disp', o.total, t); if (!o.chain) return;
     max('maxTotal', o.total, t); max('mc', o.chain, t); G.best = R.life.all.maxTotal; G.chain = R.life.all.mc;

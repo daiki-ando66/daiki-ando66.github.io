@@ -1,5 +1,5 @@
 // =========================================================================
-// custom.js（p0.31）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
+// custom.js（p0.32）: 熱い告知（ヘカートII・P-フラ・バイブ）と BoB JUDGE の流れ
 //   ・選ぶカスタムは p0.25 でやめた。良かった物だけを残し、いつもの流れに組み込んである
 //   ・見せ方だけ。抽選（spec.js）で決まった結果に合わせて出し方を選ぶ。当たり・出玉・リーチは変えない
 //   ・見せ方のくじは vrnd で引く。抽選の乱数（rnd）とは別なので、抽選の並びは変わらない
@@ -13,7 +13,8 @@ const HOT = .7;                                                                 
 const RATE = {
   pf: .2, vb: .15, vbLT: .1,                                                        // P-フラ（LT濃厚・特化昇格）、赤レバブル（当たり濃厚）が出る割合。外れでは出さない
   hecate: { hit: .8, miss: .358, get: .3 },                                          // ロックオンする割合。「50%」がちょうど50%になるように決めた。get＝BONUS GET（当たり濃厚）
-  promo: .6                                                                         // LT の1500個のうち、300個の図柄で止まってからスコープが落ちて昇格する割合
+  promo: .6,                                                                        // LT の1500個のうち、300個の図柄で止まってからスコープが落ちて昇格する割合
+  reach: [.40, .48], judge: .31                                                      // 当たりのうち、命中率より前に「濃厚」を見せた割合（その分を除いて命中率を選ぶ）。reach＝[ふつう, LT直結]：P-フラ・BONUS GET・虹ランプ・赤レバブル。judge＝P-フラ・虹ランプ・LT直結リーチ
 };
 const judgeP = () => { const s = SaoSpec.SETTINGS[1], ok = s.lt * (1 - SP.BOB_DIRECT); return ok / (ok + 1 - s.big - s.mid - s.lt); };      // BoB JUDGE の成功率。設定の差（0.1%）で設定が分からないよう、いつも設定1の値を出す
 
@@ -35,13 +36,13 @@ const vibeHit = (hit, lt) => hit && vrnd() < (lt ? RATE.vbLT : RATE.vb);
 //   強い先バレ（疾走以外の保留、緑以上のランプ）の一部で、シノンがスコープをのぞく。引くと、50% か BONUS GET（当たり濃厚）
 const strong = (s) => (!!s.hold && s.hold !== 'h_run') || ['l_green', 'l_purple', 'l_red', 'l_rb'].includes(s.lamp);
 async function hecate(s) {
-  if (!strong(s) || vrnd() >= RATE.hecate[s.hit ? 'hit' : 'miss']) return;
+  if (!strong(s) || vrnd() >= RATE.hecate[s.hit ? 'hit' : 'miss']) return false;
   const get = s.hit && vrnd() < RATE.hecate.get; await FX.need([...Art.uses('y_lock'), ...Scope.NEED]);
   aura('hot', true); scene('y_lock'); flash(); SX('lock_on', 'vin'); FX.shake($('lcd'), 9); Scope.on([60, 24]); await Scope.roam(1000, [58, 38]); Scope.lock(); const d = say('cu_lock', 'LOCK ON', 'red lk'); flash('soft'); SX('cut', 'vin'); await wait(650);
   await waitPush(true, 5000); d.remove(); Scope.fire(get); clearFx(); S('shot'); FX.shake($('cab'), 13, 460);
   if (get) { Show.glow(); $('lcd').classList.add('lead'); lamp('l_rb'); flash(); Show.rumble('rb', 1300); SX('bonus_get', 'kyuin'); FX.burst('fx_shards_green', speed()); Show.sinon(); say('cu_get', 'BONUS GET', 'gold up'); await wait(1700); Show.winEnd(); lamp(s.lamp); }
   else { flash('soft'); scene('y_shot'); FX.burst('fx_lines_purple', speed()); SX('hec_50', 'chance'); fx(FX.ok('nc_5') ? `<span>${numHTML('50%', 'nc')}</span>` : '<b>50%</b>', 'say blue num'); await wait(1100); }
-  clearFx(); aura('sb');
+  clearFx(); aura('sb'); return get;      // BONUS GET を見せたか（このあとのリーチの命中率を 100% にする）
 }
 
 // ---- BoB JUDGE（ラッシュに入れるかの勝負） ----
@@ -54,8 +55,8 @@ function clock(ms) {                                                            
   const step = () => { if (!on || !d.isConnected) return; set(Math.max(0, ms - (performance.now() - t0) * speed())); requestAnimationFrame(step); };
   return { go() { on = true; t0 = performance.now(); step(); }, stop() { on = false; } };
 }
-async function judgeShow(win) {
-  const p = judgeP(), v = Rate.pick(p, win, vrnd), l = $('lcd').classList; await FX.need([...Art.uses('j_load'), ...Art.uses('j_vs'), ...Scope.NEED]);
+async function judgeShow(win, sure = false) {
+  const p = judgeP(), v = sure ? 1 : Rate.pick(p, win, vrnd, RATE.judge), l = $('lcd').classList; await FX.need([...Art.uses('j_load'), ...Art.uses('j_vs'), ...Scope.NEED]);
   l.add('judge'); clearFx(); fx('', 'full blk'); flash('dark'); await bulletJudge();
   scene('j_load').classList.add('load'); flash('soft'); SX('cut', 'slash'); FX.shake($('lcd'), 7); Scope.on(Yaku.target());
   const g = gauge(true), tm = clock(LOAD); if (g) g.el.classList.add('low'); const show = shown(g);

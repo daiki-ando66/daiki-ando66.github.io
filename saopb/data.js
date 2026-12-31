@@ -1,5 +1,5 @@
 // =========================================================================
-// data.js（p0.31）: データ欄（今日のデータ・設定推測・履歴・日別）
+// data.js（p0.32）: データ欄（今日のデータ・設定推測・履歴・日別）
 //   ・台の設定を当てる材料（おみくじ・コイン・トロフィー・リザルトなど）を、出た順に全部残して見せる
 //   ・設定推測は、示唆と当たり方から計算した「見込み」。割合は spec.js の hintW と SETTINGS をそのまま使う。抽選には関わらない
 //   ・日付か設定が変わったら「今日」を新しく始め、それまでの分は日別に残す（最大60日）
@@ -33,7 +33,7 @@ const Data = (() => {
   function guess() {
     const t = today_(), S = SaoSpec.SETTINGS, L = SETS.map(() => 0), L2 = SETS.map(() => 0), put = (f, l) => SETS.forEach((s, n) => { const v = f(s); l[n] += v > 0 ? Math.log(v) : -1e6; });
     // 示唆
-    const W = (e, s) => SaoSpec.hintW(e.k, s, { mode: e.m === 'FINALS' ? 'FINALS' : 'YOSEN', changed: !!e.ch, phantom: e.k === 'win' });
+    const W = (e, s) => { if (e.k !== 'win') return SaoSpec.hintW(e.k, s, { mode: e.m === 'FINALS' ? 'FINALS' : 'YOSEN', changed: !!e.ch }); const a = SaoSpec.hintW('win', s, { phantom: true }), b = SaoSpec.hintW('win', s, { phantom: false }), q = SP.PHANTOM_NG; return a.map((x, i) => q * x + (1 - q) * b[i]); };      // 小ウィンドウは、PHANTOMモードか分からないまま（40%）で数える
     for (const e of G.log || []) { if (SETS.every(s => !(W(e, s)[e.i] > 0))) continue; put(s => W(e, s)[e.i], L); }      // PHANTOM の示唆は設定に関わらない
     for (const k in G.none || {}) for (let n = 0; n < G.none[k]; n++) put(s => SaoSpec.hintW(k, s, {})[0], L);
     // 当たり方：初当たりの確率、1500個・450個・300個でLT・LTなし の割合
