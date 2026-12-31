@@ -350,6 +350,7 @@ async function shotBody(b, mode, k) {
   if (isFall(b, mode)) { await Show.miss(2, () => { clearFx(); fx('', 'full blk'); }); return clearFx(); }      // 上乗せ特化で外した：割れて暗くなる。当たりの光は出さない
   if (!b.hit) { LT.stop(null); if (k === 2) await lost(); else await Show.hole(sco ? hole : null); clearFx(); return; }
   if (rev) { LT.stop(null); await lost(); scene('s_revive'); aura('rb', true); Show.rumble('rb', 1100); flash(); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 14); S('puchun'); openUra(); await wait(FX.dur('s_revive', 1200)); ura = null; }
+  if (zone) { later = null; return TheEnd.drop(700); }      // 上乗せ特化で続いた：押した瞬間に役物と虹
   const big = b.pay === 1500, promo = big && vrnd() < RATE.promo; if (!zone) LT.stop(big && !promo ? b : { ...b, pay: 300 }); scene('s_hit'); flash(); winFx(); FX.burst('fx_flare_green', speed()); FX.shake($('cab'), 10); S('pushOk'); buzz([120, 40, 160]); if (!zone && (!big || promo)) Scope.rattle(1300); await wait(FX.dur('s_hit', 450)); clearFx(); later = null; if (zone || !big) return; if (promo) later = b; else await bigDrop(b);
 }
 // LT で当てたあと：上のスコープが落ちたら1500個。1500個の一部（later）は、300個の図柄で止まり、「右を狙え」のあとに落ちて昇格する

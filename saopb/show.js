@@ -62,7 +62,7 @@ const Show = (() => {
   // ---- 上乗せ特化 ----
   //   up＝1500個で継続：虹の背景に「+1500」を叩きつけ、下に合計。fall＝300個で転落：色を抜いて静かに締める（祝う音も光も出さない）
   async function up(pay, sum) {
-    glow(); $('lcd').classList.add('lead'); flash(); rumble('rb', 700); winFx(); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 15, 520);
+    glow(); $('lcd').classList.add('lead'); flash(); rumble('rb', 700); FX.burst('fx_pfla', speed()); FX.shake($('cab'), 15, 520);
     const d = fx(`${pic('tx_keep', '上乗せ継続！')}<span class="a">${numHTML('+' + pay)}</span><span class="s"><small>合計</small>${numHTML('+' + sum)}</span>`, 'upN'); await wait(1250); d.remove(); winEnd();
   }
   async function fall(name, pay, sum) {
