@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.36）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.37）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.36';
+const APP_VERSION = 'p0.37';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -85,7 +85,7 @@ const numHTML = (t, set = 'nr') => String(t).replace(/,/g, '').split('').map(c =
 function fx(html, cls) { const d = document.createElement('div'); d.className = 'fx ' + (cls || ''); d.innerHTML = html; $('fxl').appendChild(d); return d; }
 const clearFx = () => { $('fxl').innerHTML = ''; };
 // 専用の演出があればそれを、無ければ仮の枠を出す（fx.js）
-const scene = (id) => { if (omiOn) omiEnd(); clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
+const scene = (id) => { if (omiOn) omiHide(); clearFx(); if (!FX.has(id)) return fx(Art.html(id), 'full'); const d = fx('', 'full'); FX.play(id, d, { speed: speed() }); return d; };
 let stageId = 'st_normal';
 const stage = (id) => { stageId = id; $('bg').innerHTML = FX.has(id) ? '' : Art.html(id); if (FX.has(id)) FX.play(id, $('bg')); };
 function over(id) { if (!FX.has(id)) return null; const d = fx('', 'full over'); FX.play(id, d, { speed: speed(), onEnd: () => d.remove() }); return d; }   // 今の画面に重ねる演出。終わったら消える
@@ -169,23 +169,40 @@ function take() {                                                // 1回転ぶ�
   spend(); G.spins++; G.cur++; G.power++; G.omi += SP.BALLS_PER_1K / SP.RATE; lastD = s.digits;
   if (G.phantom && !purple && rnd() < 1 / 60) purple = true;       // カウンターが紫＝PHANTOMモード濃厚（出る割合は推定）
   if (G.power === 33) { const i = M.hint('six33', rnd, { changed: G.changed }); six(HINT.six33.list[i][2]); told('six33', i, { changed: G.changed }); }
-  if (G.omi >= OMI) { G.omi -= OMI; const i = M.hint('omi', rnd, { phantom: G.phantom }); told('omi', i); omiHit(HINT.omi.list[i][0]); }
+  if (G.omi >= OMI) { G.omi -= OMI; const i = M.hint('omi', rnd, { phantom: G.phantom }); told('omi', i); omiHit(i); }
   if (G.spins % 10 === 0) point();
-  if (!s.hit && !isShow(s)) omiShow();
+  if (!s.hit && !isShow(s) && autoMode !== 'HIT') omiShow();
   return s;
 }
 // ---- おみくじメーター（見せ方だけ。いつ引くか・中身は take() と spec.js の HINT のまま） ----
-//   メーターは打ち込み OMI 玉で満タン。満タンになったら「ホロおみくじ」の筒と中身を出し、終わると 0 に戻る
-//   見せる回転と重なった時は、その回転（当たりなら LT まで）が終わってから出す。当りオート中は速すぎるので、今までの小さい札で出す
-const OMI = 2500;
-let omiQ = null, omiOn = false, omiT = 0;                       // omiQ＝引いたがまだ見せていない中身
-function omiHit(t) { if (autoMode === 'HIT' || !FX.ok('ui_meter_base')) note('おみくじ：' + t); else omiQ = t; }
-function omiShow() {
-  if (omiQ == null) return; $('omiRes').textContent = omiQ; omiQ = null; omiOn = true; $('omiPop').classList.add('on'); SX('omikuji', 'chance'); drawOmi();
-  clearTimeout(omiT); omiT = setTimeout(omiEnd, 2600);
+//   メーターは打ち込み OMI 玉で満タン。満タンになったら、中身のホログラム（holo_*）を右下に出し、終わると 0 に戻る
+//   見せる回転と重なった時は、その回転（当たりなら LT まで）が終わってから出す
+//   当りオート中は1秒に2回ほど引くので、出さずにためる。メーターの上に顔の小さい絵を並べ（新しい3つと「+残り」）、止めた時に一番強い1つだけを見せる
+//   濃厚（OMI_TOP）は、オートを回したまま右下に大きめに出す。同じ物は1回のオートで1度だけ（2度目からは並べるだけ）。回転も演出も止めない
+const OMI = 2500, HOLO = ['kirito', 'sinon', 'kazuto', 'shino', 'asuna', 'pair', 'party', 'yui', 'buddy', 'death'].map(n => 'holo_' + n);      // 並びは spec.js の HINT.omi と同じ
+const OMI_RANK = [1, 1, 2, 4, 4, 6, 7, 8, 3, 5], OMI_TOP = 5, OMI_MS = 2600;      // 強さ。5以上が濃厚
+let omiQ = [], omiRow = [], omiOn = false, omiT = 0, omiNow = -1, omiSaw = new Set();                       // omiQ＝引いたがまだ見せていない番号、omiRow＝オート中に並べる分
+const omiTop = (i) => OMI_RANK[i] >= OMI_TOP;
+function omiHit(i) { if (!FX.ok(HOLO[i])) return note('おみくじ：' + HINT.omi.list[i][0]); if (autoMode !== 'HIT') return omiQ.push(i); omiRow.push(i); drawRow(); if (!omiSaw.has(i)) omiQ.push(i); }
+function drawRow() {
+  const e = $('omiRow'), n = omiRow.length, l = omiRow.slice(-3); e.classList.toggle('on', n > 0);
+  e.innerHTML = (n > 3 ? `<b>+${n - 3}</b>` : '') + l.map((i, k) => `<i class="${omiTop(i) ? 'top' : ''}${k === l.length - 1 ? ' new' : ''}"><img src="${FX.img(HOLO[i])}" alt="${HINT.omi.list[i][0]}"></i>`).join('');
 }
-function omiEnd() { clearTimeout(omiT); omiQ = null; omiOn = false; $('omiPop').classList.remove('on'); drawOmi(); }
-function drawOmi() { const v = omiOn || omiQ != null ? 100 : Math.min(100, G.omi / OMI * 100); $('omiBar').style.width = v + '%'; $('omiImg').style.clipPath = `inset(0 ${100 - v}% 0 0)`; }
+function omiShow(only) {                                              // ためた中で一番強い物を1つ
+  if (!omiQ.length) { if (omiRow.length && !omiOn) { omiOn = true; clearTimeout(omiT); omiT = setTimeout(omiHide, 1500); } return; }
+  const i = only != null ? only : omiQ.reduce((a, b) => OMI_RANK[b] >= OMI_RANK[a] ? b : a), p = $('omiPop'), top = omiTop(i); omiQ = only != null ? omiQ.filter(x => x !== only) : [];
+  if (only == null && omiOn && omiNow >= 0 && OMI_RANK[omiNow] > OMI_RANK[i]) return;      // もっと強い物を見せている間は、そのまま
+  omiOn = true; omiNow = i;
+  $('omiImgH').src = FX.img(HOLO[i]); $('omiImgH').alt = 'ホロおみくじ'; $('omiRes').textContent = HINT.omi.list[i][0]; p.className = ''; void p.offsetWidth; p.className = 'on' + (top ? ' top' : '') + (i === 9 ? ' death' : '');
+  SX('omikuji', 'chance'); drawOmi(); clearTimeout(omiT); omiT = setTimeout(omiHide, OMI_MS);
+}
+function omiHide() { clearTimeout(omiT); omiOn = false; omiNow = -1; $('omiPop').className = ''; if (autoMode !== 'HIT') { omiRow = []; drawRow(); } drawOmi(); }
+function omiEnd() { omiQ = []; omiRow = []; drawRow(); omiHide(); }      // 記録を消す・台を替える時。ためた分も捨てる
+// オートの1こまごと：まだ見せていない濃厚があれば、回したまま出す
+function omiAuto() { if (omiOn) return; const i = omiQ.find(omiTop); if (i == null) return; omiSaw.add(i); omiShow(i); }
+// オートで当たった時：見せている途中なら引っこめて、当たりのあとに出し直す
+function omiBack() { if (omiNow >= 0) { omiQ.push(omiNow); omiHide(); } }
+function drawOmi() { const v = omiOn && $('omiPop').className || omiQ.length && autoMode !== 'HIT' ? 100 : Math.min(100, G.omi / OMI * 100); $('omiBar').style.width = v + '%'; $('omiImg').style.clipPath = `inset(0 ${100 - v}% 0 0)`; }
 // ---- 設定示唆（割合は spec.js の HINT。絵が無い間は文字と色で出す） ----
 const HINT = SaoSpec.HINT, paint = (c) => c === 'rb' ? (FX.ok('hint_rb') ? `url(${FX.img('hint_rb')}) center/100% 100%` : 'linear-gradient(90deg,#f33,#fe4,#3d7,#3cf,#b4f)') : c;
 function told(kind, i, c) { const k = kind + '.' + i; G.hints[k] = (G.hints[k] || 0) + 1; Data.add(kind, i, c); }
@@ -270,11 +287,30 @@ async function bonus(s) {
 
 // ---- LT（右打ち） ----
 const coinHTML = (i) => FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`;
+// 帯に1枚足す。白以外は弾んで入る。赤・黒・金（COIN_TOP から）は少し大きくして右の端に残し、白が流れても隠れないようにする
+const COIN_TOP = 4;
+function coinAdd(i) {
+  const c = $('coins'); c.insertAdjacentHTML('beforeend', coinHTML(i)); const e = c.lastChild; if (i) e.classList.add('pop'); if (i >= COIN_TOP) e.classList.add('rare', 'c' + i);
+  if (c.children.length > 14) (c.querySelector(':scope > :not(.rare)') || c.firstChild).remove();
+}
+// レアなコイン（赤・黒・金）は、帯の上で少し大きく見せてから帯へ入れる。流れは止めず、光も揺れも出さない
+//   色ごとに、1回の LT で最初の1枚だけ。大きな演出が出ている間は、演出の後ろに隠れる（帯には残る）
+function coinEnd() { const e = $('coinBig'); if (e) e.remove(); }
+const coinSaw = new Set();
+function coinShow(i) {
+  if (!FX.ok(COIN[i])) return; coinEnd(); const top = i > 4, d = document.createElement('div'); d.id = 'coinBig'; d.className = top ? 'top c' + i : 'c' + i; d.innerHTML = `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}のコイン">`; $('lcd').appendChild(d);
+  S('coin', 5);
+  const im = d.firstChild, stay = (top ? 1100 : 700) / speed(), fly = 380 / speed();
+  setTimeout(() => {
+    if (!d.isConnected) return; const t = [...$('coins').querySelectorAll('.c' + i)].pop(), a = im.getBoundingClientRect(), b = t && t.getBoundingClientRect(); if (!b || !b.width) return d.remove();
+    im.animate([{ transform: 'none' }, { transform: `translate(${b.left + b.width / 2 - a.left - a.width / 2}px,${b.top + b.height / 2 - a.top - a.height / 2}px) scale(${b.width / a.width})` }], { duration: fly, easing: 'cubic-bezier(.5,0,.8,.5)', fill: 'forwards' }); setTimeout(() => { d.remove(); t.classList.remove('pop'); void t.offsetWidth; t.classList.add('pop'); S('coin', 2); }, fly);
+  }, stay);
+}
 const ALL_RES = PARTS[4].map(g => g[0]);                                   // リザルトの絵。並びは HINT.result と同じ
 async function rush(mode, total, at, kind, who) {
   phase = 'RUSH'; entered = {}; G.lts++; const first = total; let chain = 1, add = 0, tops = 0, got = 0;                       // add＝今の上乗せ特化で乗せた合計
   const isZone = () => !SP.MODES[mode].hit;
-  $('coins').innerHTML = ''; let coins = Math.floor(total / 500);
+  $('coins').innerHTML = ''; coinEnd(); coinSaw.clear(); let coins = Math.floor(total / 500);
   const pays = { [total]: 1 };                                             // 履歴用。出た玉数ごとの回数
   const runs = isZone() ? [{ m: mode, n: total }] : [];                     // リザルトの札：上乗せ特化1回ごとの合計。実機に合わせて、入る時の1500個も足す
   openLT.chain = 1; openLT.who = who; save();
@@ -304,7 +340,8 @@ async function rush(mode, total, at, kind, who) {
     const paid = () => payout(b.pay, total, chain, zone ? 1 : 0, big || zone); if (top) await paid();
     const back0 = fall && mode === 'END' && TheEnd.ok(); if (mode === 'END' && zone) got += b.pay; if (back0) await TheEnd.over(got, total + b.pay); else if (fall) { aura(); await Show.fall(NAME[mode], b.pay, add + b.pay); } else if (!zone) { await logo('tx_right', 700, '右を狙え'); if (later) await bigDrop(later); } clearFx(); if (top) { await TheEnd.rise(b.pay, !tops++); got = b.pay; mode = 'END'; stage(STAGE.END); FX.burst('fx_beam_wipe', speed()); } else if (!fall) { S(big ? 'j3000' : 'stHit'); if (zone) await Show.up(b.pay, add + b.pay); else if (big) await Show.big(total, b.pay); else { flash(); FX.burst('fx_lines_warm', speed()); FX.shake($('cab'), 7); await wait(300); } }
     if (!top) await paid(); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; const r = runs[runs.length - 1]; r.n += b.pay; if (b.next === 'END') r.m = 'END'; } else if (!SP.MODES[b.next].hit) runs.push({ m: b.next, n: b.pay });
-    for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', coinHTML(i)); if (c.children.length > 14) c.firstChild.remove(); }
+    const got500 = []; for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd); told('coin', i); coinAdd(i); got500.push(i); }
+    const cu = Math.max(...got500.filter(i => i >= COIN_TOP && !coinSaw.has(i))); if (cu > 0) { coinSaw.add(cu); coinShow(cu); }
     clearFx(); hud(0);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
     if (b.next !== mode) { const up = !fall && b.next !== 'FINALS' || mode === 'KIRITO', back = mode === 'DEATH' || mode === 'END'; mode = b.next; if (up) { flash(); S('fanfare'); } FX.burst('fx_beam_wipe', speed()); if (mode === 'END') GS.play('end'); if (mode === 'END') await cutin('bg_sp2', 1500); stage(STAGE[mode]); hud(0); if (isZone()) FX.burst('fx_lines_purple', speed()); else if (mode === 'FINALS') FX.burst('fx_lines_warm', speed()); if (!back0) await enter(mode, back); }      // ジ・エンドの終わりは、もう次の名前を見せてある
@@ -395,13 +432,13 @@ async function bigNum(b) {
 //   当りオートは36msごとに14回転。弱い演出（白・青ランプ、ノーマルリーチなど）のハズレは、連続で回す時は見せない
 const TAP_MS = 110, HOLD_DELAY = 260, AUTO = { HOLD: [60, 1], HIT: [36, 14] };
 let autoT = null, autoN = 0;
-function startAuto(m) { if (!isIdle()) return; if (autoMode) stopAuto(); autoMode = m; draw(); runAuto(); }
+function startAuto(m) { if (!isIdle()) return; if (autoMode) stopAuto(); autoMode = m; omiSaw.clear(); draw(); runAuto(); }
 function stopAuto() { autoMode = null; clearInterval(autoT); settle(); save(); draw(); }
 function runAuto() {
   clearInterval(autoT); roll([0, 1, 2]);
   autoT = setInterval(() => {
     if (!autoMode || !isIdle()) return;
-    for (let i = 0; i < AUTO[autoMode][1]; i++) { const s = take(); if (s.hit || (autoMode !== 'HIT' && isShow(s))) { clearInterval(autoT); present(s); return; } }
+    for (let i = 0; i < AUTO[autoMode][1]; i++) { const s = take(); if (s.hit || (autoMode !== 'HIT' && isShow(s))) { clearInterval(autoT); if (autoMode === 'HIT') omiBack(); present(s); return; } if (autoMode === 'HIT') omiAuto(); }
     if (++autoN % 15) drawCnt(); else draw();
   }, AUTO[autoMode][0]);
 }
@@ -508,7 +545,10 @@ TEST.push(
     ['突然の暗転（通常時）', () => demo(async () => { lastD = [7, 7, 7]; roll([0, 1, 2]); await wait(700); await Show.blackout(); await Show.win(); })], ['突然の暗転（LT）', () => withRate({ blackLT: 1 }, () => ltNow('YOSEN', [2]))],
     ['RELOAD：偶数 → 奇数（1500個）', () => withRate({ reload: 1 }, () => ltNow('YOSEN', [1]))], ['RELOAD：偶数 → 7（特化へ）', () => withRate({ reload: 1 }, () => ltNow('YOSEN', [0, 2]))], ['奇数テンパイ（1500個）', () => withRate({ reload: 0, promo: 0 }, () => ltNow('YOSEN', [1]))],
     ['BoB JUDGE：失敗から復活', () => withRate({ judgeRev: 1 }, () => demo(async () => { phase = 'BONUS'; draw(); await judgeEnd(true, .4); }))], ['上乗せ特化：終了から復活', () => withRate({ zoneRev: 1, dead: 0 }, () => ltNow('KIRITO', [0, 2]), .4)],
-    ['回転数が紫（PHANTOMモード）', () => demo(async () => { const p = purple; purple = false; drawCnt(); await wait(700); purple = true; drawCnt(); await wait(3500); purple = p; drawCnt(); })]], true, 1]
+    ['回転数が紫（PHANTOMモード）', () => demo(async () => { const p = purple; purple = false; drawCnt(); await wait(700); purple = true; drawCnt(); await wait(3500); purple = p; drawCnt(); })]], true, 1],
+  ['★ おみくじとコイン', [...HINT.omi.list.map(([n], i) => ['おみくじ：' + n, () => { omiEnd(); omiQ = [i]; omiShow(); }]),
+    ['オート中に並ぶ → 止めた時', () => { omiEnd(); const l = [0, 1, 2, 8, 3], step = () => { if (l.length) { const i = l.shift(); omiQ.push(i); omiRow.push(i); drawRow(); setTimeout(step, 450); } else omiShow(); }; step(); }],
+    ...[['赤', 4], ['黒', 5], ['金', 6]].map(([n, i]) => ['コイン：' + n, () => endTest(async () => { $('coins').innerHTML = ''; hud(0); [0, 0, 1, 0, 3, 0].forEach(coinAdd); await wait(500); coinAdd(i); coinShow(i); await wait(2200); $('coins').innerHTML = ''; }, 'st_kirito')])], true, 1]
 );
 // 割合を一時的に変えて見る。命中率も決めたい時は v
 function withRate(o, fn, v) { const was = {}, pick0 = Rate.pick; for (const k in o) { was[k] = RATE[k]; RATE[k] = o[k]; } for (const k of ['black', 'blackLT', 'dead', 'zoneRev']) if (!(k in o)) { was[k] = RATE[k]; RATE[k] = 0; } if (v) Rate.pick = () => v; return fn().finally(() => { Object.assign(RATE, was); Rate.pick = pick0; }); }
@@ -564,7 +604,7 @@ function bind() {
   h.onpointerdown = (e) => { e.preventDefault(); press(); }; h.onpointerup = up; h.onpointerleave = up; h.onpointercancel = up;
   h.onclick = (e) => { if (shotDone) shotDone(); else if (e.detail === 0) oneSpin(); };
   h.oncontextmenu = (e) => e.preventDefault();
-  $('aHit').onclick = () => autoMode ? stopAuto() : startAuto('HIT');
+  $('aHit').onclick = () => { if (!autoMode) return startAuto('HIT'); stopAuto(); if (isIdle()) omiShow(); };
   $('aRush').onclick = () => { rushAuto = !rushAuto; draw(); if (rushAuto && shotDone) shotDone(); };      // 弾を撃つだけ。ボタンは押さない
   $('push').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (ura) ura(); }; $('lcd').onclick = () => { if (pulled()) return; if (Yaku.busy) return Yaku.skip(); if (pushDone) pushDone(); else if (skippable && skipNow) skipNow(); };
   document.onkeydown = (e) => { if (e.code !== 'Space' || e.repeat || document.querySelector('.modal.on')) return; e.preventDefault(); if (Yaku.busy) Yaku.skip(); else if (pushDone) pushDone(); else if (shotDone) shotDone(); else press(); };

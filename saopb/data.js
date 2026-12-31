@@ -1,5 +1,5 @@
 // =========================================================================
-// data.js（p0.36）: データ欄（今日のデータ・設定推測・履歴・日別）
+// data.js（p0.37）: データ欄（今日のデータ・設定推測・履歴・日別）
 //   ・台の設定を当てる材料（おみくじ・コイン・トロフィー・リザルトなど）を、出た順に全部残して見せる
 //   ・設定推測は、示唆と当たり方から計算した「見込み」。割合は spec.js の hintW と SETTINGS をそのまま使う。抽選には関わらない
 //   ・日付か設定が変わったら「今日」を新しく始め、それまでの分は日別に残す（最大60日）
@@ -51,7 +51,7 @@ const Data = (() => {
 
   // ---- 画面 ----
   const tile = (k, v, c = '') => `<div class="dc ${c}"><i>${k}</i><b>${v}</b></div>`, rate = (n, s) => n ? `1/${(s / n).toFixed(1)}` : '—', pn = (v) => v > 0 ? 'pos' : v < 0 ? 'neg' : '';
-  const pic = (e) => { const n = e.k === 'coin' ? COIN[e.i] : e.k === 'trophy' ? TROPHY[e.i] : e.k === 'result' ? ALL_RES[e.i] : '', c = HINT[e.k].list[e.i][2]; return n && FX.ok(n) ? `<img class="p-${e.k}" src="${FX.img(n)}" alt="" loading="lazy">` : c ? `<i class="dot" style="background:${paint(c)}"></i>` : ''; };
+  const pic = (e) => { const n = e.k === 'coin' ? COIN[e.i] : e.k === 'trophy' ? TROPHY[e.i] : e.k === 'result' ? ALL_RES[e.i] : e.k === 'omi' ? HOLO[e.i] : '', c = HINT[e.k].list[e.i][2]; return n && FX.ok(n) ? `<img class="p-${e.k}" src="${FX.img(n)}" alt="" loading="lazy">` : c ? `<i class="dot" style="background:${paint(c)}"></i>` : ''; };
   function now() {
     const t = today_(), S = SaoSpec.SETTINGS, near = t.hits ? SETS.map(s => [s, Math.abs(Math.log(t.spins / t.hits * S[s].p))]).sort((a, b) => a[1] - b[1])[0][0] : 0;
     return `<div class="dgrid"><div class="dw">${tile('収支（等価）', `<span class="${pn(t.yen)}">${sign(t.yen)}円</span>`, 'big')}</div>
