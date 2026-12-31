@@ -401,10 +401,12 @@
   const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   const rng = (seed) => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
   const gauss = (r) => { let u = r(); if (u < 1e-12) u = 1e-12; return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * r()); };
-  const isEventDay = (mo, da) => mo === da || da === 11 || da === 22 || da % 10 === 7;
+  const isAnniv = (mo, da) => mo === 2 && da === 18;      // 周年（2月18日）
+  const isEventDay = (mo, da) => isAnniv(mo, da) || mo === da || da === 11 || da === 22 || da % 10 === 7;
   KA.isEventDay = (t) => { const k = jst(t); return isEventDay(k.mo, k.da); };
+  KA.isAnniv = (t) => { const k = jst(t); return isAnniv(k.mo, k.da); };
   KA.isZoro = (t) => { const k = jst(t); return k.mo === k.da || k.da === 11 || k.da === 22; };
-  const RATE_UP = { '20270101': 1.3 };      // その日だけの底上げ（リニューアルの日）。次の日には残らない
+  const RATE_UP = { '20270101': 1.3 };      // その日だけの底上げ（リニューアルの日。周年は毎年同じだけ）。次の日には残らない
   const rateMemo = {};
   function machineRates(mid, dayKey) {
     const m = M(mid); if (!m || !m.rate) return {};
@@ -431,7 +433,7 @@
         st.base[no] = base;
         let x = base;
         if (ev) { x = base + 2.6 + g2 * 1.0; st.ev[no] = x; }
-        let extra = RATE_UP[key] || 0;
+        let extra = RATE_UP[key] || (isAnniv(tmo, tda) ? 1.3 : 0);
         if (no % 10 === tda % 10) extra += 0.8;
         if (isl) extra += 1.0;
         if (no === hk) extra += 2.0;

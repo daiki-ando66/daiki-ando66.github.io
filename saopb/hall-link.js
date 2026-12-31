@@ -22,9 +22,9 @@ const Hall = (() => {
   // ---- 台の設定（台番号×日付） ----
   const hash = (s) => { let h = 2166136261 >>> 0; for (let i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619) >>> 0; return h; };
   const dice = (s) => { let a = (hash(s) + 0x6D2B79F5) >>> 0, t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  // お正月（1/1）は、設定6を必ず1台は入れる（くじで1台も出なかった時だけ、どれか1台を6にする）
+  // お正月（1/1）と周年（2/18）は、設定6を必ず1台は入れる（くじで1台も出なかった時だけ、どれか1台を6にする）
   function setOf(no, d) {
-    const s = drawOf(no, d); if (s === 6 || d.slice(4) !== '0101') return s;
+    const s = drawOf(no, d); if (s === 6 || !['0101', '0218'].includes(d.slice(4))) return s;
     const U = KA.machine(MID).units; return !U.some(x => drawOf(x, d) === 6) && U[Math.floor(dice(`saopb:six:${d}`) * U.length)] === no ? 6 : s;
   }
   function drawOf(no, d) { const w = distOf(dash(d)); let r = dice(`saopb:set:${no}:${d}`) * 100; for (let i = 0; i < 5; i++) if ((r -= w[i]) < 0) return SETS5[i]; return 1; }
