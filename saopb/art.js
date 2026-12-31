@@ -10,7 +10,7 @@ const ART = [
   { id: 'st_kirito', bg: 'st_kirito', name: 'Phantom BREAK VSキリト', size: 'bg', use: '特化ZONE' },
   { id: 'st_finals', bg: 'bg_bob_f', name: 'BoB FINALS の背景', size: 'bg', use: '上位LT中' },
   { id: 'st_death', bg: 'st_death', name: 'Phantom BREAK VSデス・ガン', size: 'bg', use: '上位特化ZONE' },
-  { id: 'st_end', bg: 'st_end', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
+  { id: 'st_end', bg: 'bg_the_end', name: 'Phantom BREAK ジ・エンド', size: 'bg', use: '最上位特化ZONE' },
   { id: 'r_weapon', kari: ['!r_truth'], name: 'キリト：新たなる武器', size: 'cut', use: 'リーチ' },
   { id: 'r_cowboy', pic: 'r_cowboy', cap: 'レッツチャレンジ', name: 'キリト：レッツチャレンジ', size: 'cut', use: 'リーチ' },
   { id: 'r_photon', kari: ['st_kirito'], name: 'キリト：フォトンソードとの出会い', size: 'cut', use: 'リーチ' },
@@ -92,7 +92,7 @@ const PARTS = [
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_
   [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon_gun_p yk_sinon_gun_m yk_sinon_gun_r lg_judge lg_judge_f fx_flare_purple'), ...one('fx_boom_green fx_shards_green frame_gold s_total s_revive b_bob b_judge b_win tx_judge ch_rest fx_blast tx_epi tx_phantom tx_in tx_ng'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
-  [...one('ui_lt_reels ui_bullet_rack ui_bullet_3pack ui_open_unit ui_cnt_panel ui_rem_base ui_stage_tag'), [BULLET], ...one('bg_bob_y bg_bob_f frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra tx_ready tx_yosen tx_right tx_finals tx_cont tx_pbreak st_kirito st_death lg_vs_kirito lg_vs_death lg_vs_end st_end tx_theend_1 tx_theend_2 tx_more tx_bonus tx_total tx_keep tx_over'), ...one(COIN.join(' ')), ...one(TROPHY.slice(1).join(' '))],
+  [...one('ui_lt_reels ui_bullet_rack ui_bullet_3pack ui_open_unit ui_cnt_panel ui_rem_base ui_stage_tag'), [BULLET], ...one('bg_bob_y bg_bob_f frame_purple tx_reload tx_start tx_last fx_flare_green bg_sp2 bg_result hint_rb hint_zebra tx_ready tx_yosen tx_right tx_finals tx_cont tx_pbreak st_kirito st_death lg_vs_kirito lg_vs_death lg_vs_end tx_the_end_flash tx_the_end cut_the_end_moon bg_the_end tx_br_1 tx_br_2 tx_br_3 tx_br_4 tx_br_5 fx_slash_red fx_ring_red tx_warn_1 tx_warn_2 tx_warn_3 tx_shoot_r tx_shoot_g tx_now tx_next yk_hecate tx_more tx_bonus tx_total tx_keep tx_over'), ...one(COIN.join(' ')), ...one(TROPHY.slice(1).join(' '))],
   // 4＝リザルトの絵。大きいので最後に読む
   one('res_01_sk1 res_02_sk2 res_03_sinon res_04_shino res_05_rest res_06_asuna res_07_festival')
 ];

@@ -31,6 +31,8 @@ const FX = (() => {
     beam: [520, [{ transform: 'translate(-110%,30%)' }, { transform: 'translate(110%,-30%)' }]],
     pfla: [1100, [{ opacity: 0, transform: 'scale(1.3)' }, { opacity: 1, transform: 'scale(1)', offset: .12 }, { opacity: .5, offset: .35 }, { opacity: 1, offset: .5 }, { opacity: 0, transform: 'scale(1.1)' }]],
     go: [520, [{ opacity: 1, transform: 'scale(.7)' }, { opacity: 1, transform: 'scale(1.05)', offset: .3 }, { opacity: 0, transform: 'scale(2.4)' }]],
+    slash: [600, [{ opacity: 1, transform: 'scaleX(.05) scaleY(1.6)', filter: 'brightness(1.6)' }, { opacity: 1, transform: 'scaleX(1.5) scaleY(1)', offset: .3 }, { opacity: 0, transform: 'scaleX(1.7) scaleY(.05)' }]],
+    ring: [620, [{ opacity: 1, transform: 'scale(.15)', filter: 'brightness(1.8)' }, { opacity: 1, offset: .5 }, { opacity: 0, transform: 'scale(2.3)', filter: 'brightness(1)' }]],
     flare: [450, [{ opacity: 0, transform: 'scale(.3)', filter: 'brightness(2)' }, { opacity: 1, transform: 'scale(1.25)', filter: 'brightness(1.5)', offset: .3 }, { opacity: 0, transform: 'scale(1)', filter: 'brightness(1)' }]]
   };
   function burst(name, rate = 1) {

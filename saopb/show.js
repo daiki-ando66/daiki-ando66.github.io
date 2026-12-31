@@ -70,31 +70,6 @@ const Show = (() => {
     const d = fx(`${FX.ok(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)]) ? `<img class="tx" src="${FX.img(VSLOGO[Object.keys(NAME).find(k => NAME[k] === name)])}" alt="${name}">` : ''}${pic('tx_over', '終了')}<span class="s"><small>上乗せ合計</small>${numHTML('+' + sum)}</span><i>最後の払い出し ${pay}個</i>`, 'upN fallN'); await wait(1900); d.remove(); clearFx();
   }
 
-  // ---- ジ・エンド昇格（最上位の上乗せ特化に入る時だけ）。約6秒 ----
-  //   当たった瞬間から直に入る（ふだんの「上乗せ継続」は出さない）。昇格が決まってから出すので、当たり外れの示唆にはならない
-  //   暗転と赤い目 → シノンが狙う → 3発撃ち込んでひびが増える → デス・ガンが砕け散る → IT'S SHOW TIME → 虹の中に THE・END を叩きつける。液晶を押すと題まで飛ぶ。full＝false は題だけ（同じ LT で2回目から）
-  const HITS = [[34, 30], [68, 52], [48, 38]];
-  async function theEnd(full = true) {
-    const l = $('lcd').classList, im = (n, c) => FX.ok(n) ? `<img class="${c}" src="${FX.img(n)}" alt="">` : '', dg = im('st_death', 'art');
-    let cut = !full; const w = async (ms) => { if (cut) return; const t = performance.now(); await wait(ms); if (performance.now() - t < ms / speed() - 60) cut = true; };
-    clearFx(); aura(); if (full) flash('dark'); const d = fx(full ? `<div class="eyeE">${dg}</div>` : '', 'full endU'); skippable = true;
-    if (!cut) { S('heart'); buzz([60]); } await w(600); if (!cut) { S('heart'); buzz([60]); } await w(600);
-    if (!cut) { d.innerHTML = im('cut_aim', 'art aimE'); flash('soft'); SX('cut', 'slash'); await w(600); }
-    const g = im('fx_glass', 'gl');
-    if (!cut) {
-      d.innerHTML = `<div class="hitE">${dg}</div>`; const h = d.firstChild;
-      for (const [i, [x, y]] of HITS.entries()) { if (cut) break; S('shot'); SX('glass', 'gashan'); h.style.setProperty('--k', 1 + .1 * (i + 1)); h.insertAdjacentHTML('beforeend', `<i style="left:${x}%;top:${y}%">${g}</i>`); FX.shake($('cab'), 7 + i * 4, 300); buzz([70]); await w(360); }
-    }
-    if (!cut) {
-      const s = document.createElement('div'); s.className = 'shat hotE'; s.innerHTML = CUT.map(([c]) => `<i style="clip-path:polygon(${c})">${dg}${g}</i>`).join(''); $('ovl').appendChild(s); if (!matchMedia('(prefers-reduced-motion:reduce)').matches) fly(s); setTimeout(() => s.remove(), 800 / speed());
-      aura('rb', false); d.innerHTML = im('bg_sp2', 'art showE'); flash(); S('hit', true); GS.play('impact'); rumble('rb', 1400); FX.burst('fx_boom_green', speed()); FX.shake($('cab'), 18, 620); buzz([400, 60, 200]); await w(1250);
-    }
-    aura('rb', false); glow(); l.add('lead'); d.innerHTML = `${im('ch_death', 'dgE')}${im('tx_theend_1', 'e1')}`; flash('soft'); SX('slam', 'gashan'); FX.shake($('cab'), 10); buzz([120]); await wait(420);
-    d.insertAdjacentHTML('beforeend', im('tx_theend_2', 'e2')); flash(); S('hit', true); SX('slam', 'gashan'); winFx(); FX.shake($('cab'), 18, 620); buzz([300, 50, 300]); await wait(480);
-    d.insertAdjacentHTML('beforeend', im('lg_vs_end', 'e3')); S('fanfare'); FX.burst('fx_pfla', speed()); await wait(1450);
-    skippable = false; winEnd(); d.remove(); flash();
-  }
-
   // ---- LT の当たり ----
   //   300個＝数字を叩きつける。1500個＝虹と、TOTAL が増えていくシノンの絵（s_total）
   async function big(total, pay) {
@@ -117,5 +92,5 @@ const Show = (() => {
     for (let i = 1; i <= 20; i++) { n.innerHTML = gold(Math.round(total * i / 20)); if (i % 3 === 0) S('coin', 2); await wait(45); }
     n.classList.add('hit'); SX('slam', 'gashan'); flash('soft'); FX.shake($('cab'), 10); buzz([140]); await wait(500); skippable = false;
   }
-  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall, theEnd };
+  return { result, resultHTML, rumble, glow, sinon, aim, win, winEnd, miss, hole, film, big, up, fall };
 })();
