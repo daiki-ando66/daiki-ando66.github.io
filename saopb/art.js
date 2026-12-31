@@ -1,5 +1,5 @@
 // =========================================================================
-// art.js（p0.34）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
+// art.js（p0.35）: 絵の一覧。絵が届くまでは、番号と名前を書いた「仮の枠」を出す
 //   ・絵が届いたら img/ に置いて、その行に file を足す（例：file: 'sinon_ice.webp'）。ほかは直さなくてよい
 //   ・size：bg＝縦長で液晶いっぱい、cut＝縦長の一枚絵、logo＝背景が透明の文字やロゴ、part＝部品
 // =========================================================================
@@ -88,7 +88,7 @@ const one = (t) => t.split(' ').map(n => [n]);
 const TROPHY = ['', 'trophy_bronze', 'trophy_silver', 'trophy_gold', 'trophy_zebra', 'trophy_rainbow'], COIN = ['coin_white', 'coin_blue', 'coin_green', 'coin_purple', 'coin_red', 'coin_black', 'coin_gold'];
 const PARTS = [
   [seq('sym_', 1, 8), ...one('hold_sinon hold_base fx_glass ui_meter_empty ui_meter_bar bg_normal frame_main yk_sinon_idle'), ['btn_wing_l', 'btn_core', 'btn_wing_r']],
-  [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 ui_scope ui_bullet_gold ui_bullet_f nc_pct bg_sp1 yk_sinon_gun cu_lock cu_50 cu_get fx_pfla r_cowboy r_truth bg_night bg_desert bg_sight cut_aim cut_scope ch_death fx_bolt ui_check6 ui_hud ui_rifle tx_yosen2 tx_g_mash tx_g_push tx_g_pull ' + 'weapon cowboy photon truth dungeon long ice short death world crimson entry trauma'.split(' ').map(n => 'cp_r_' + n).join(' ')), seq('nc_', 0, 9), ['tx_go'], [...seq('tx_fin_', 1, 4), 'tx_fin_all'],
+  [...one('hold_run hold_photon hold_kirito hold_glock hold_behe hold_ghost hold_hecate lamp_rb frame_blue frame_red'), ['frame_rb0', 'frame_rb1', 'frame_rb2'], ...one('ui_ic_10 ui_scope ui_bullet_gold ui_bullet_f nc_pct bg_sp1 yk_sinon_gun cu_lock cu_50 cu_get fx_pfla r_cowboy r_truth bg_night bg_desert bg_sight cut_aim cut_scope ch_death fx_bolt ui_check6 ui_hud ui_rifle tx_yosen2 tx_g_mash tx_g_push tx_g_pull ' + 'weapon cowboy photon truth dungeon long ice short death world crimson entry trauma'.split(' ').map(n => 'cp_r_' + n).join(' ')), seq('nc_', 0, 9), ['tx_go'], ['tx_fin_all'],
     ...one('ui_meter_base fx_beam_wipe fx_lines_warm fx_lines_purple fx_band_red fx_flare_red')],
   // 役物（yaku.js）の11枚は名前の頭が ch_・yk_・lg_
   [seq('nr_', 0, 9), ...one('ch_eye_g ch_eye_r yk_sinon_gun_p yk_sinon_gun_m yk_sinon_gun_r lg_judge lg_judge_f fx_flare_purple'), ...one('fx_boom_green fx_shards_green frame_gold s_total s_revive b_bob b_judge b_win tx_judge ch_rest fx_blast tx_epi tx_phantom tx_in tx_ng'), ['tx_end_t', 'tx_end_b', 'tx_end_all']],
@@ -100,4 +100,4 @@ const PARTS = [
 const PLATE = { ui_cnt_panel: { x: 50, y: 56, h: 46 }, ui_rem_base: { x: 54.5, y: 22, h: 36 } };
 // 分割文字：part を順に出してから all にまとめる（row＝横並び、col＝上下、ms＝まとめた後の長さ）
 //   fin＝「決めろ！」決着ボタン・最後の弾の直前、go＝「撃ち抜け」押し込み・射撃の瞬間、gg＝「GG」LT突入が決まった時
-const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: seq('tx_fin_', 1, 4), all: 'tx_fin_all', dir: 'row', ms: 700 }, gg: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };
+const TX = { go: { part: [], all: 'tx_go', ms: 700 }, fin: { part: [], all: 'tx_fin_all', ms: 700 }, gg: { part: ['tx_end_t', 'tx_end_b'], all: 'tx_end_all', dir: 'col', ms: 900 } };

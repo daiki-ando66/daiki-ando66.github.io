@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.34）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.35）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.34';
+const APP_VERSION = 'p0.35';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -124,9 +124,14 @@ function roll(list) { clearInterval(rollT); $('reels').classList.remove('still')
 async function tx(key) {
   const T = TX[key]; if (!FX.ok(T.all)) return; const im = (n) => `<img src="${FX.img(n)}" alt="">`, d = fx('', `tx ${key} ${T.dir || ''}`);
   const mono = key === 'fin' && FX.ok('fx_band_red'); if (mono) { $('lcd').classList.add('mono'); FX.burst('fx_band_red', speed()); }      // 後ろを白黒にして赤帯を重ねる
+  if (key === 'fin') {      // 「決めろ！」：はじめから真ん中の決まった場所に、1文字ずつ叩き込む（1枚の絵を4つに切って見せるので、あとで動かない）
+    d.className = 'fx tx fin all quad'; d.innerHTML = im(T.all).repeat(4); const q = [...d.children]; q.forEach(e => { e.style.visibility = 'hidden'; });
+    for (const e of q) { e.style.visibility = ''; e.animate([{ transform: 'scale(2.4)', opacity: 0 }, { transform: 'scale(.94)', opacity: 1, offset: .7 }, { transform: 'scale(1)', opacity: 1 }], { duration: 170 / speed(), easing: 'ease-in' }); S('tick'); await wait(180); }
+    d.animate([{ transform: 'scale(1.14)' }, { transform: 'scale(1)' }], { duration: 220 / speed(), easing: 'ease-out' }); flash(); await wait(T.ms); d.remove(); $('lcd').classList.remove('mono'); return;
+  }
   d.innerHTML = T.part.map(im).join(''); const el = [...d.children]; el.forEach(e => { e.style.visibility = 'hidden'; });      // 場所は先に取り、順に見せる
   for (const e of el) { e.style.visibility = ''; S('tick'); await wait(180); }
-  d.className = `fx tx ${key} all`; d.innerHTML = im(T.all); flash(); if (key !== 'fin') FX.shake($('lcd')); await wait(T.ms); d.remove(); $('lcd').classList.remove('mono');
+  d.className = `fx tx ${key} all`; d.innerHTML = im(T.all); flash(); FX.shake($('lcd')); await wait(T.ms); d.remove(); $('lcd').classList.remove('mono');
 }
 function lamp(id) { const l = $('lamp'), e = id && ALL[id]; l.className = e ? 'on' + (e.col === 'rb' ? ' rb' : '') : ''; l.style.backgroundImage = e && e.col === 'rb' && FX.ok('lamp_rb') ? `url(${FX.img('lamp_rb')})` : ''; l.style.setProperty('--c', e && e.col !== 'rb' ? e.col : '#fff'); }
 // 保留（通常時）：左から待機の4つ、右の端が今の回転（当該）。当該はいつもはシノン保留、変化した時はその保留の絵
@@ -527,7 +532,7 @@ function drawSet() {
 }
 function drawHow() {
   const T = M.THEORY, row = (a, b) => `<tr><th>${a}</th><td>${b}</td></tr>`, p = (v) => (v * 100).toFixed(1) + '%';
-  $('specT').innerHTML = row('当たり', secret ? '設定をおまかせ中（1/229.9〜1/189.8）' : `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', secret ? '50.0%〜57.5%' : p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('上乗せ特化', '継続61%（1500個で継続60%、300個で継続1%）。終わる時も300個') + row('上乗せの場所', 'FINALS の手前の VSキリト、FINALS の途中の VSデス・ガン、その上のジ・エンド') + row('P-フラ', '通常時はLT濃厚、LT中は上乗せ特化への昇格 濃厚') + row('ボタンの震え（レバブル）', '白は信頼度70%以上、赤は当たり濃厚、虹は当たり') + row('命中率（弾10発と右下の%）', 'その回転の本当の値。80%と出た回転は、本当に80%が当たる。100%は濃厚。LT・上乗せ特化・ラッシュジャッジは、ボタンを連打した時だけ見える。押さなくても演出は進む') + row('スコープ役物', 'ふだんは上にしまってある。落ちたらチャンス（予選の1・2発目で約71%）。シノンも構えて出たら約90%') + row('LTで当てたあと', 'スコープが落ちたら1500個。落ちなければ300個') + row('ヘカートII ロックオン', '引いて 50% か BONUS GET（当たり濃厚）') + row('PHANTOMモード', '設定変更のあとは必ず。LTなしの当たりのあと40%、LTのあと12.5%');
+  $('specT').innerHTML = row('当たり', secret ? '設定をおまかせ中（1/229.9〜1/189.8）' : `1/${(1 / T.P).toFixed(1)}（設定${M.setting}）`) + row('LTに入る割合', secret ? '50.0%〜57.5%' : p(T.LT)) + row('BoB予選', `3発（1/2.5、1/2.5、1/6.0）継続 約${p(T.KEEP_YOSEN)}`) + row('BoB FINALS', `3発（1/1.9、1/1.9、1/6.0）継続 約${p(T.KEEP_FINALS)}`) + row('上乗せ特化', '継続61%（1500個で継続60%、300個で継続1%）。終わる時も300個') + row('上乗せの場所', 'FINALS の手前の VSキリト、FINALS の途中の VSデス・ガン、その上のジ・エンド') + row('P-フラ', '通常時はLT濃厚、LT中は上乗せ特化への昇格 濃厚') + row('ボタンの震え（レバブル）', '白は信頼度70%以上、赤は当たり濃厚、虹は当たり') + row('命中率（弾10発と右下の%）', 'その回転の本当の値。80%と出た回転は、本当に80%が当たる。100%は濃厚。LT・上乗せ特化・RUSH JUDGEは、ボタンを連打した時だけ見える。押さなくても演出は進む') + row('スコープ役物', 'ふだんは上にしまってある。落ちたらチャンス（予選の1・2発目で約71%）。シノンも構えて出たら約90%') + row('LTで当てたあと', 'スコープが落ちたら1500個。落ちなければ300個') + row('ヘカートII ロックオン', '引いて 50% か BONUS GET（当たり濃厚）') + row('PHANTOMモード', '設定変更のあとは必ず。LTなしの当たりのあと40%、LTのあと12.5%');
   $('hintT').innerHTML = Object.entries(HINT).map(([k, h]) => `<tr><th colspan="3" class="g">${h.name}<small>出現率は${h.src === '解析' ? '解析の値' : '推定'}</small></th></tr>` + h.list.map(([n, m], i) => n === 'なし' ? '' : `<tr><td>${n}</td><td>${SaoSpec.MEAN[m]}</td><td class="n">${G.hints[k + '.' + i] || 0}回</td></tr>`).join('')).join('');
   $('relT').innerHTML = [['保留', SaoSpec.HOLD], ['BoBランプ', SaoSpec.LAMP], ['予告', SaoSpec.YOKOKU], ['リーチ', SaoSpec.REACH.filter(e => !e.est)]].map(([t, l]) => `<tr><th colspan="2" class="g">${t}</th></tr>` + l.map(e => `<tr><td>${e.name}</td><td class="n">${e.r >= 1 ? '濃厚' : p(e.r)}</td></tr>`).join('')).join('');
 }
