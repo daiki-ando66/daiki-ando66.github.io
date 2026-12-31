@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.37）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.38）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.37';
+const APP_VERSION = 'p0.38';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -548,7 +548,7 @@ TEST.push(
     ['回転数が紫（PHANTOMモード）', () => demo(async () => { const p = purple; purple = false; drawCnt(); await wait(700); purple = true; drawCnt(); await wait(3500); purple = p; drawCnt(); })]], true, 1],
   ['★ おみくじとコイン', [...HINT.omi.list.map(([n], i) => ['おみくじ：' + n, () => { omiEnd(); omiQ = [i]; omiShow(); }]),
     ['オート中に並ぶ → 止めた時', () => { omiEnd(); const l = [0, 1, 2, 8, 3], step = () => { if (l.length) { const i = l.shift(); omiQ.push(i); omiRow.push(i); drawRow(); setTimeout(step, 450); } else omiShow(); }; step(); }],
-    ...[['赤', 4], ['黒', 5], ['金', 6]].map(([n, i]) => ['コイン：' + n, () => endTest(async () => { $('coins').innerHTML = ''; hud(0); [0, 0, 1, 0, 3, 0].forEach(coinAdd); await wait(500); coinAdd(i); coinShow(i); await wait(2200); $('coins').innerHTML = ''; }, 'st_kirito')])], true, 1]
+    ...[['赤', 4], ['黒', 5], ['金', 6]].map(([n, i]) => ['コイン：' + n, () => endTest(async () => { $('coins').innerHTML = ''; $('rMode').textContent = NAME.KIRITO; $('rTotal').innerHTML = numHTML(4500); $('rChain').textContent = '5連'; $('rAdd').innerHTML = ''; [0, 0, 1, 0, 3, 0].forEach(coinAdd); await wait(500); coinAdd(i); coinShow(i); await wait(2200); $('coins').innerHTML = ''; }, 'st_kirito')])], true, 1]
 );
 // 割合を一時的に変えて見る。命中率も決めたい時は v
 function withRate(o, fn, v) { const was = {}, pick0 = Rate.pick; for (const k in o) { was[k] = RATE[k]; RATE[k] = o[k]; } for (const k of ['black', 'blackLT', 'dead', 'zoneRev']) if (!(k in o)) { was[k] = RATE[k]; RATE[k] = 0; } if (v) Rate.pick = () => v; return fn().finally(() => { Object.assign(RATE, was); Rate.pick = pick0; }); }
