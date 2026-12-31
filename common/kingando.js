@@ -1299,7 +1299,7 @@ ${chart}
     if (!KA.unit) return;
     injectCSS();
     { const s = summaryOf(opts.machine); KA.spinsAtSit = s && s.all ? num(s.all.spins) : 0; }      // 座った時までの通算の回転（はじめての人かを見る）
-    if (TRY || jst().d >= '20270101') { const h = document.createElement('script'); h.src = '/common/howto.js?v=1'; document.body.appendChild(h); }      // はじめての人に、絵で見る遊び方
+    if (TRY || jst().d >= '20270101') { const h = document.createElement('script'); h.src = '/common/howto.js?v=2'; document.body.appendChild(h); }      // はじめての人に、絵で見る遊び方
     W = readWallet();
     if (W.day !== jst().d && !seatBusy()) { settleDay(); setTimeout(showPendingReport, 1200); }   // 前の日の財布のままなら、座る前に精算
     const takeSeat = () => {
