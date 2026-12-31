@@ -404,6 +404,7 @@
   const isEventDay = (mo, da) => mo === da || da === 11 || da === 22 || da % 10 === 7;
   KA.isEventDay = (t) => { const k = jst(t); return isEventDay(k.mo, k.da); };
   KA.isZoro = (t) => { const k = jst(t); return k.mo === k.da || k.da === 11 || k.da === 22; };
+  const RATE_UP = { '20270101': 1.3 };      // その日だけの底上げ（リニューアルの日）。次の日には残らない
   const rateMemo = {};
   function machineRates(mid, dayKey) {
     const m = M(mid); if (!m || !m.rate) return {};
@@ -430,7 +431,7 @@
         st.base[no] = base;
         let x = base;
         if (ev) { x = base + 2.6 + g2 * 1.0; st.ev[no] = x; }
-        let extra = 0;
+        let extra = RATE_UP[key] || 0;
         if (no % 10 === tda % 10) extra += 0.8;
         if (isl) extra += 1.0;
         if (no === hk) extra += 2.0;
