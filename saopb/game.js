@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.35）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.36）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.35';
+const APP_VERSION = 'p0.36';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -420,12 +420,20 @@ function drawCtl(shot) {
   $('aHit').classList.toggle('on', autoMode === 'HIT');
   $('aHit').disabled = phase !== 'NORMAL';
 }
+// 差玉グラフ。目盛り・0の点線・線の色分け（黄＝プラス、赤＝マイナス）は、ほかの3台と同じ描き方
 function drawGraph() {
-  const c = $('graph'); if (!c) return; const w = c.clientWidth, h = c.clientHeight, k = devicePixelRatio || 1; if (!w) return; if (c.width !== Math.round(w * k)) { c.width = Math.round(w * k); c.height = Math.round(h * k); }
-  const x = c.getContext('2d'), Z = G.pts0 || 0, m = Math.max(500, ...G.pts.map(p => Math.abs(p - Z))) * 1.1, n = Math.max(1, G.pts.length - 1); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h);
-  x.strokeStyle = '#5b5148'; x.beginPath(); x.moveTo(0, h / 2); x.lineTo(w, h / 2); x.stroke();
-  x.strokeStyle = '#ff9c40'; x.lineWidth = 2; x.beginPath(); G.pts.forEach((p, i) => x[i ? 'lineTo' : 'moveTo'](i / n * w, h / 2 - (p - Z) / m * h / 2)); x.stroke();
-  $('gTop').textContent = sign(profit() - Z) + '発';
+  const c = $('graph'); if (!c) return; const w = c.clientWidth, h = c.clientHeight, k = Math.min(devicePixelRatio || 1, 2); if (w < 20) return;
+  const W = Math.round(w * k), H = Math.round(h * k); if (c.width !== W) c.width = W; if (c.height !== H) c.height = H;
+  const Z = G.pts0 || 0, cur = Math.round(profit() - Z), pts = G.pts.map(p => p - Z); if (pts[pts.length - 1] !== cur) pts.push(cur);
+  const all = pts.concat((G.top || []).map(p => p - Z)), peak = Math.max(0, ...all), bottom = Math.min(0, ...all);
+  const pL = 40, pR = 8, pT = 10, pB = 10, cw = w - pL - pR, ch = h - pT - pB, span = Math.max(5000, peak - bottom), yMin = bottom - span * .12, yMax = peak + span * .12;
+  const toX = (i) => pL + i / Math.max(1, pts.length - 1) * cw, toY = (v) => pT + (yMax - v) / (yMax - yMin) * ch;
+  const x = c.getContext('2d'); x.setTransform(k, 0, 0, k, 0, 0); x.clearRect(0, 0, w, h); x.font = '9px system-ui,sans-serif'; x.textAlign = 'right'; x.lineWidth = 1;
+  [yMax, 0, yMin].forEach(v => { const y = toY(v), n = Math.round(v / 100) / 10; x.strokeStyle = 'rgba(255,220,180,.12)'; x.beginPath(); x.moveTo(pL, y); x.lineTo(w - pR, y); x.stroke(); x.fillStyle = '#c9b8a0'; x.fillText(v === 0 ? '0' : `${n > 0 ? '+' : ''}${n}k`, pL - 4, y + 3); });
+  x.strokeStyle = 'rgba(255,255,255,.45)'; x.setLineDash([4, 3]); x.beginPath(); x.moveTo(pL, toY(0)); x.lineTo(w - pR, toY(0)); x.stroke(); x.setLineDash([]); x.lineWidth = 2;
+  for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i]; x.strokeStyle = a >= 0 && b >= 0 ? '#facc15' : a < 0 && b < 0 ? '#f43f5e' : '#fb923c'; x.beginPath(); x.moveTo(toX(i - 1), toY(a)); x.lineTo(toX(i), toY(b)); x.stroke(); }
+  x.fillStyle = cur >= 0 ? '#fef08a' : '#fda4af'; x.beginPath(); x.arc(toX(pts.length - 1), toY(cur), 3, 0, Math.PI * 2); x.fill();
+  const t = $('gTop'); t.textContent = `${cur > 0 ? '+' : ''}${fmt(cur)}発`; t.style.color = cur > 0 ? '#3ee69a' : cur < 0 ? '#ff6b8a' : '#fff';
 }
 
 // ---- 保存（このブラウザの中だけ。テスト中は一切書かない） ----
