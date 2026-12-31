@@ -1,12 +1,12 @@
 // =========================================================================
-// game.js（p0.32）: ファントム・バレットの本体（回転・当たり・LT・画面）
+// game.js（p0.33）: ファントム・バレットの本体（回転・当たり・LT・画面）
 //   ・抽選は spec.js（SaoSpec）。ここでは当たる確率・LTに入る割合・出玉を変えない
 //   ・絵は art.js の番号つきの仮の枠。絵が届いたら art.js に file を足すだけで入れ替わる
 //   ・変数の名前（G・phase・spinning・testMode・isIdle）はグール999と同じ。ホールとのつなぎ（hall-link.js・records.js）は、
 //     台を作ると決まってから足す。今の記録はこのブラウザの中だけ（saopb:save）で、どこにも送らない
 // =========================================================================
 'use strict';
-const APP_VERSION = 'p0.32';
+const APP_VERSION = 'p0.33';
 const SP = SaoSpec.SPEC, ALL = SaoSpec.ALL;
 const $ = (id) => document.getElementById(id);
 const fmt = (n) => Math.round(n).toLocaleString();
@@ -264,7 +264,7 @@ async function bonus(s) {
 const coinHTML = (i) => FX.ok(COIN[i]) ? `<img src="${FX.img(COIN[i])}" alt="${HINT.coin.list[i][0]}">` : `<i style="background:${paint(HINT.coin.list[i][2])}"></i>`;
 const ALL_RES = PARTS[4].map(g => g[0]);                                   // リザルトの絵。並びは HINT.result と同じ
 async function rush(mode, total, at, kind, who) {
-  phase = 'RUSH'; G.lts++; const first = total; let chain = 1, add = 0;                       // add＝今の上乗せ特化で乗せた合計
+  phase = 'RUSH'; G.lts++; const first = total; let chain = 1, add = 0, tops = 0;                       // add＝今の上乗せ特化で乗せた合計
   const isZone = () => !SP.MODES[mode].hit;
   $('coins').innerHTML = ''; let coins = Math.floor(total / 500);
   const pays = { [total]: 1 };                                             // 履歴用。出た玉数ごとの回数
@@ -292,8 +292,10 @@ async function rush(mode, total, at, kind, who) {
     }
     hud(Math.min(k + 1, 3));
     if (!b.hit) break;
-    chain++; const zone = isZone(), big = b.pay === 1500, fall = isFall(b, mode); if (fall) { aura(); await Show.fall(NAME[mode], b.pay, add + b.pay); } else if (!zone) { await logo('tx_right', 700, '右を狙え'); if (later) await bigDrop(later); } clearFx(); if (!fall) { S(big ? 'j3000' : 'stHit'); if (zone) await Show.up(b.pay, add + b.pay); else if (big) await Show.big(total, b.pay); else { flash(); FX.burst('fx_lines_warm', speed()); FX.shake($('cab'), 7); await wait(300); } }
-    await payout(b.pay, total, chain, zone ? 1 : 0, big || zone); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; const r = runs[runs.length - 1]; r.n += b.pay; if (b.next === 'END') r.m = 'END'; } else if (!SP.MODES[b.next].hit) runs.push({ m: b.next, n: b.pay });
+    chain++; const zone = isZone(), big = b.pay === 1500, fall = isFall(b, mode), top = zone && b.next === 'END' && mode !== 'END' && FX.ok('tx_theend_2');      // top＝ジ・エンド昇格。出玉を先に足してから、専用の演出に入る
+    const paid = () => payout(b.pay, total, chain, zone ? 1 : 0, big || zone); if (top) await paid();
+    if (fall) { aura(); await Show.fall(NAME[mode], b.pay, add + b.pay); } else if (!zone) { await logo('tx_right', 700, '右を狙え'); if (later) await bigDrop(later); } clearFx(); if (top) { await Show.theEnd(!tops++); mode = 'END'; stage(STAGE.END); FX.burst('fx_beam_wipe', speed()); } else if (!fall) { S(big ? 'j3000' : 'stHit'); if (zone) await Show.up(b.pay, add + b.pay); else if (big) await Show.big(total, b.pay); else { flash(); FX.burst('fx_lines_warm', speed()); FX.shake($('cab'), 7); await wait(300); } }
+    if (!top) await paid(); total += b.pay; pays[b.pay] = (pays[b.pay] || 0) + 1; if (zone) { add += b.pay; const r = runs[runs.length - 1]; r.n += b.pay; if (b.next === 'END') r.m = 'END'; } else if (!SP.MODES[b.next].hit) runs.push({ m: b.next, n: b.pay });
     for (; coins < Math.floor(total / 500); coins++) { const i = M.hint('coin', rnd), c = $('coins'); told('coin', i); c.insertAdjacentHTML('beforeend', coinHTML(i)); if (c.children.length > 14) c.firstChild.remove(); }
     clearFx(); hud(0);
     if (b.next === 'FINALS' || b.next === 'YOSEN') add = 0;
@@ -453,7 +455,7 @@ const kime = (id, lever, hit) => demo(async () => {
 TEST.push(
   ['★ 決着の瞬間（すぐ見られる）', [['当たり：PUSH', () => kime('r_cowboy', false, true)], ['当たり：レバーを引き切る', () => kime('r_truth', true, true)], ['ハズレ：PUSH', () => kime('r_cowboy', false, false)], ['ハズレ：激熱レバー', () => kime('r_truth', true, false)],
     ['レバブル 白（激アツ）', () => demo(async () => { Show.rumble('w'); await wait(1300); })], ['レバブル 赤（当たり濃厚）', () => demo(async () => { Show.rumble('r', 1500); await wait(1900); })], ['レバブル 虹', () => demo(async () => { Show.rumble('rb', 1500); await wait(1900); })], ['おまけの連打（押さなくても進む）', () => demo(async () => { await openRate(.6, 3000, shown(gauge(true))); await wait(500); })]], true, 1],
-  ['★ LTの1発（すぐ始まる）', [['1発目で300個', () => ltNow('YOSEN', [2])], ['1発目で1500個', () => ltNow('YOSEN', [1])], ['3発とも外れる', () => ltNow('YOSEN', [])], ['3発目で復活', () => { testRevive = true; ltNow('YOSEN', ['miss', 'miss', 1]).then(() => { testRevive = false; }); }], ['VSキリト：1500継続 → 300で転落', () => ltNow('YOSEN', [0, 0, 2])], ['VSデス・ガン → ジ・エンド', () => ltNow('FINALS', [0, 0, 2, 2])]], true, 1],
+  ['★ LTの1発（すぐ始まる）', [['1発目で300個', () => ltNow('YOSEN', [2])], ['1発目で1500個', () => ltNow('YOSEN', [1])], ['3発とも外れる', () => ltNow('YOSEN', [])], ['3発目で復活', () => { testRevive = true; ltNow('YOSEN', ['miss', 'miss', 1]).then(() => { testRevive = false; }); }], ['VSキリト：1500継続 → 300で転落', () => ltNow('YOSEN', [0, 0, 2])], ['VSデス・ガン → ジ・エンド', () => ltNow('FINALS', [0, 0, 2, 2])], ['ジ・エンド昇格の演出だけ', () => demo(async () => { await FX.need(3); stage('st_death'); await Show.theEnd(); stage('st_end'); await wait(1500); })]], true, 1],
   ['★ リザルト（すぐ見られる）', [['上乗せなし', [], 3, 900], ['上乗せ2回', [['KIRITO', 1800], ['DEATH', 4800]], 13, 11100], ['& MORE', [['KIRITO', 4800], ['DEATH', 7800], ['DEATH', 4800], ['END', 12300], ['DEATH', 1800], ['DEATH', 1800], ['DEATH', 3300], ['END', 9300]], 72, 77130]].map(([n, r, c, t], i) => [n, () => demo(async () => {
     const p = ['res_01_sk1', 'res_03_sinon', 'res_02_sk2'][i]; await FX.need([p]); phase = 'RESULT'; draw(); $('lcd').classList.add('rush'); flash('dark'); scene(['e_result', 'e_res3', 'e_res2'][i]); await Show.result(c, t, r.map(([m, n]) => ({ m, n }))); await wait(2500); $('lcd').classList.remove('rush');
   })]), true, 1],
