@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.21">
+<meta name="app-version" content="hall1.22">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -170,6 +170,14 @@ const app = $('#app');
 function look() { document.documentElement.classList.toggle('hall', !!KA.trying || KA.jst().d >= '20270101'); }
 look();
 KA.initHall();
+// ---- hall1.22：開いたまま0時を過ぎたら、自動で読み直す。台の一覧・宣伝・見た目は、開いた時の日付で決まるため ----
+//   名前の入力中・精算の画面・上に出ている小窓は、終わるまで待つ。裏に回っている時と電波が無い時も、戻るまで待つ
+const DAY0 = KA.jst().d; let turning = false;
+function newDay() {               // true の間は、前の日の画面で新しい日の報告や台選びを出さない
+  if (KA.jst().d === DAY0) return false;
+  if (!turning && !document.hidden && navigator.onLine !== false && TAB !== 'counter' && !$('.welcome') && !$('.ka-ov')) { turning = true; location.reload(); }
+  return true;
+}
 // ---- hall1.5：新台の宣伝。until を過ぎると自動で消え、島も元の並び（番号順）に戻る ----
 //   ファントム・バレットが開いたら、そちらが新台になる（img を消すと、宣伝の絵と開店演出は出さず、「新台」の札と並び順だけ）。w：横長の絵。切らずに全部見せる
 const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'assets/ad_saopb.webp?v=2', led: '登場！', w: 1 } : { mid: 'ghoul999', until: '20270131', img: 'assets/ad_ghoul.webp', led: 'グール実装！' };
@@ -463,9 +471,9 @@ loadFeed(); loadRace(); setInterval(() => { if (!document.hidden) { loadFeed(); 
 welcome();
 setTimeout(KA.showPendingReport, 400);
 try { if (sessionStorage.getItem('dayan:goCap')) { sessionStorage.removeItem('dayan:goCap'); KA.onCapRank(); } } catch (e) {}
-setInterval(maybeChallenge, 500);     // 開店演出・前日の報告・名前の登録が終わったら出す
+setInterval(() => { if (!newDay()) maybeChallenge(); }, 500);     // 開店演出・前日の報告・名前の登録が終わったら出す
 // 戻ってきたとき・画面に戻ったときは最新に
-window.addEventListener('pageshow', (e) => { if (e.persisted) { KA.initHall(); render(); loadUnits(); } });
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { KA.initHall(); if (TAB === 'home' && !document.querySelector('.sheet')) home(); KA.showPendingReport(); loadFeed(); } });
+window.addEventListener('pageshow', (e) => { if (e.persisted && !newDay()) { KA.initHall(); render(); loadUnits(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !newDay()) { KA.initHall(); if (TAB === 'home' && !document.querySelector('.sheet')) home(); KA.showPendingReport(); loadFeed(); } });
 </script>
 </body></html>
