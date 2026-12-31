@@ -248,7 +248,7 @@ const Hall = (() => {
     $('dTabs').addEventListener('click', (e) => { const h = e.target.dataset.ht; if (h) { mine = h; tabs(); pane(); } else if (e.target.dataset.dt) { mine = ''; tabs(); } });
     $('bHome').onclick = () => KA.leave(); layout();
     // 設定の画面：並びと形はグール999 と同じ。台の設定は選べない・見えない。テストはパスワードのあと
-    hide($('setPick')); $('setNote').textContent = '401〜406番台は、毎朝この割合で台ごとに設定が決まります。全員同じ設定で、中身は次の日に「日別」で分かります。設定3はありません。回転率はどの台も1,000円18回転です。';
+    hide($('setPick')); hide($('distT')); $('setNote').textContent = '401〜406番台は、毎朝、台ごとに設定が決まります。ゾロ目の日や7のつく日は、高い設定が入りやすくなります。全員同じ設定で、中身は次の日に「日別」で分かります。設定3はありません。回転率はどの台も1,000円18回転です。';
     hide($('wipe')); $('recNote').textContent = '記録はこの端末に残り、生涯収支とランキングに入ります。';
     $('setBtn').insertAdjacentHTML('afterend', '<div class="set"><h4>👤 名前・ランキング</h4><div class="hIn"><input id="hName" maxlength="10" placeholder="名前（10文字まで）"><button id="hOk">決定</button></div><p><label><input type="checkbox" id="hOn"> ランキングに参加する</label></p></div>');
     $('setTestBox').insertAdjacentHTML('beforebegin', '<div class="set"><h4>📢 お知らせ</h4><button id="hUpd">更新情報を見る</button></div>');
