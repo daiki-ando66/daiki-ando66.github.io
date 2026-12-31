@@ -6,7 +6,7 @@
 // =========================================================================
 'use strict';
 const TheEnd = (() => {
-  const NEED = ['bg_sp2', 'st_death', 'tx_br_1', 'tx_br_2', 'tx_br_3', 'tx_br_4', 'tx_br_5', 'cut_the_end_moon', 'fx_slash_red', 'fx_ring_red', 'tx_the_end_flash', 'bg_the_end', 'tx_the_end', 'yk_sinon_gun', 'yk_hecate', 'tx_warn_1', 'tx_warn_2', 'tx_warn_3', 'cut_aim', 'tx_shoot_r', 'tx_shoot_g'];
+  const NEED = ['bg_sp2', 'st_death', 'tx_br_1', 'tx_br_2', 'tx_br_3', 'tx_br_4', 'tx_br_5', 'cut_the_end_moon', 'fx_slash_red', 'fx_ring_red', 'tx_the_end_flash', 'bg_the_end', 'tx_the_end', 'yk_sinon_gun', 'tx_warn_1', 'tx_warn_2', 'tx_warn_3', 'cut_aim', 'tx_shoot_r', 'tx_shoot_g'];
   const ok = () => NEED.every(FX.ok), LINES = 5, WARN = 700;
   const im = (n, c = '', alt = '') => FX.ok(n) ? `<img class="${c}" src="${FX.img(n)}" alt="${alt}">` : '', num = (n) => numHTML(n);
   let d = null;
@@ -24,8 +24,8 @@ const TheEnd = (() => {
     over: (got, total) => put('teOver', im('bg_the_end', 'art') + `<div class="g">${im('tx_now', 'tn', '今回の獲得')}<span>${num('+' + got)}</span></div><div class="g to">${im('tx_total', 'tt', 'TOTAL')}<span>${numHTML(total, 'ng')}</span></div>`),
     next: () => { d.insertAdjacentHTML('beforeend', `<div class="nx">${im('tx_next', 'ne', 'next')}${im('tx_pbreak', 'pb', 'Phantom BREAK')}${im('lg_vs_death', 'vd', 'VS デス・ガン')}</div>`); return d; }
   };
-  // 役物：ヘカートII が先に横切り、シノンが銃を構えて落ちてくる
-  const DROP = () => `${im('yk_hecate', 'he')}<div class="si">${Art.SINON()}</div>`;
+  // 役物：シノンが銃を構えて落ちてくる。銃だけの絵（yk_hecate）は、2丁に見えるので重ねない
+  const DROP = () => `<div class="si">${Art.SINON()}</div>`;
   const bang = (px) => { SX('slam', 'gashan'); FX.shake($('cab'), px, 320); buzz([80]); };
 
   // ---- 昇格。約8秒。昇格が決まってから出すので、当たり外れの示唆にはならない ----
