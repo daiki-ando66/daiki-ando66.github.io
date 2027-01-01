@@ -131,6 +131,7 @@ button{font-family:inherit;cursor:pointer}
 .welcome .later{display:inline-block;margin-top:10px;background:none;border:0;color:#9a7a7a;font-size:12px;padding:4px 10px}
 #race{margin:0 12px;background:#fff;color:#2a0a0a;border-radius:12px;padding:10px 12px 4px}#race h3{font-size:15px;font-weight:900;margin-bottom:4px}#race h3 small{font-weight:400;font-size:11px;color:#6a4a4a}
 .rr{display:flex;align-items:center;gap:10px;padding:7px 0;border-top:1px solid #f1e4e4;font-size:14px}.rr>b{width:20px;text-align:center;font-size:16px}.rr>div{flex:1;min-width:0}.rr span{display:block;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rr small{display:block;font-size:12px;opacity:.75}.rr em{font-style:normal;font-weight:900;font-family:ui-monospace,monospace}.rr.me{background:#fff6dc}
+#race .ds{display:flex;gap:6px;margin-bottom:8px}#race .ds button{flex:1;min-height:40px;background:none;border:1px solid #f0c97d59;border-radius:3px;color:var(--mute);font-size:14px;font-weight:700;padding:0}#race .ds .on{background:var(--red);border-color:var(--gold);color:#fff}#race .rn{font-size:12px;text-align:center;opacity:.8;margin-bottom:8px}#race .none{padding:18px 0;text-align:center;font-size:13px;opacity:.8;border-top:1px solid var(--line)}
 #race .more{display:block;width:100%;min-height:40px;background:none;border:0;border-top:1px solid #f1e4e4;color:#c8102e;font-weight:700;font-size:13px}
 /* hall1.7：10万円勝負（ルール → 1台目を選ぶ） */
 .chal{position:fixed;inset:0;z-index:80;background:#fff;color:#2a0a0a;display:flex;flex-direction:column}
@@ -264,12 +265,12 @@ function home() {
 ${newsBar()}
 <div class="wallet${(Math.floor(w.balls).toLocaleString() + yen(prof)).length > 14 ? ' long' : ''}"><div><div class="l">持ち玉</div><div class="v">${Math.floor(w.balls).toLocaleString()}<small>発</small></div></div><div><div class="l">今日の収支</div><div class="v${prof < 0 ? ' m' : ''}" style="color:${prof < 0 ? '#1d6fd1' : '#c8102e'}">${yen(prof)}</div></div><button class="btn" id="btnSettle" style="margin-left:auto">精算</button></div>
 <div id="cap" style="margin:8px 12px 0"></div>
-<div id="race" class="${RACE ? '' : 'hidden'}">${raceHtml()}</div>
+<div id="race" class="${raceOn ? '' : 'hidden'}">${raceHtml()}</div>
 ${adv}${FLYER.until >= KA.jst().d ? `<button class="flyb" id="flyb"><img src="${FLYER.img}" alt=""><span>${FLYER.t}</span><i>チラシを見る</i></button>` : ''}
 ${nm ? '' : `<div class="namebox"><b>名前を決めてください</b>（ランキングに出ます・10文字まで）<input id="nameIn" maxlength="10" placeholder="なまえ"><button class="btn" id="nameOk" style="margin-top:8px;width:100%">決定</button></div>`}
 ${pk ? `<div class="sec"><h3>本日の注目台 <small>みんなのデータから</small></h3><div class="picks">${pk}</div></div>` : ''}
 ${islands}${soon}<div class="feed" id="feed">${feedHtml()}</div><div style="height:20px"></div>`;
-  bindFeed(); KA.mountCap($('#cap')); $('#race').onclick = () => KA.onCapRank();
+  bindFeed(); KA.mountCap($('#cap')); $('#race').onclick = raceTap;
   const nb = $('#news'); if (nb) nb.onclick = newsOpen;
   if ($('#flyb')) $('#flyb').onclick = flyerOpen;
   if ($('#pre')) $('#pre').onclick = () => $('#soon-' + PRE.mid).scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -392,12 +393,17 @@ function chUnits() {
   CH.querySelectorAll('[data-d]').forEach(b => b.onclick = async () => { chDay = +b.dataset.d; chUnits(); const q = dayKey(chDay); if (chDay > 1 && !ALL[q]) { ALL[q] = await KA.fetchUnits(q); chUnits(); } });
   us.querySelectorAll('[data-n]').forEach(b => b.onclick = () => { chSel = +b.dataset.n; chUnits(); });
 }
-// みんなのレース（今日の上位5人）
-let RACE = '';
-function raceHtml() { return `<h3>みんなのレース <small>バーは残り</small></h3>${RACE}<button class="more">全員の順位を見る</button>`; }
-async function loadRace() { const h = await KA.raceTop(5); if (h === RACE) return; RACE = h; const el = $('#race'); if (el) { el.innerHTML = raceHtml(); el.classList.toggle('hidden', !RACE); } }
+// みんなのレース（上位5人）。今日・今週・今月を切り替える。細かい期間は、ランキングの画面で見る
+const RPER = { d: ['今日', '今日の収支で勝負。24時まで'], w: ['今週', '今週の収支の合計。日曜24時まで、月曜に表彰'], m: ['今月', '今月の収支の合計。月末24時まで、翌月1日に表彰'] };
+let rPer = 'd'; const RACE = {}, raceOn = KA.cap().on;
+function raceHtml() {
+  const t = RACE[rPer];
+  return `<h3>みんなのレース</h3><div class="ds">${Object.keys(RPER).map(k => `<button data-p="${k}" class="${k === rPer ? 'on' : ''}">${RPER[k][0]}</button>`).join('')}</div><div class="rn">${RPER[rPer][1]}</div>${t || `<div class="none">${t == null ? '読み込み中…' : 'まだ誰も打っていません'}</div>`}<button class="more">全員の順位を見る</button>`;
+}
+async function loadRace() { const p = rPer, h = await KA.raceTop(5, p); if (h === RACE[p]) return; RACE[p] = h; const el = $('#race'); if (el && p === rPer) el.innerHTML = raceHtml(); }
+function raceTap(e) { const b = e.target.closest('[data-p]'); if (!b) { if (!e.target.closest('.ds')) KA.onCapRank(rPer); return; } if (b.dataset.p === rPer) return; rPer = b.dataset.p; $('#race').innerHTML = raceHtml(); loadRace(); }
 KA.onCapPick = () => challenge();
-KA.onCapRank = () => { TAB = 'rank'; paintTabs(); rankPage('cap'); window.scrollTo(0, 0); };
+KA.onCapRank = (per) => { TAB = 'rank'; paintTabs(); rankPage('cap', per); window.scrollTo(0, 0); };
 // ---- hall1.7：設定（右上の歯車）。名前・テストモード ----
 //   新しい台の試作は、サイトのフォルダに置いて DEV に1行足すと、テストモードから入れる。台の左上には、グールと同じ「‹ 🏠」（押すと / へ）を必ず付ける。開店したら DEV から消して kingando.js の台の一覧へ
 const DEV = KA.machine('saopb') ? [] : [
@@ -466,7 +472,7 @@ KA.onReport = (rep) => {
   counter({ title: `${+k.slice(4, 6)}/${+k.slice(6, 8)} 精算`, main: yen(rep.profit), sub: 'おつかれさまでした', body: KA.reportHtml(rep) });
 };
 function lifePage() { app.innerHTML = `<div class="page"><h2>生涯収支</h2><div id="lf"></div><div style="height:12px"></div></div>`; KA.renderLife($('#lf')); }
-function rankPage(met) { app.innerHTML = `<div class="page"><h2>ランキング</h2><div id="rk"></div><div style="height:12px"></div></div>`; KA.renderRanking($('#rk'), met ? { met } : null); }
+function rankPage(met, per) { app.innerHTML = `<div class="page"><h2>ランキング</h2><div id="rk"></div><div style="height:12px"></div></div>`; KA.renderRanking($('#rk'), met ? { met, per } : null); }
 function paintTabs() { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === TAB)); }
 function render() { look(); paintTabs(); if (TAB === 'home') home(); else if (TAB === 'life') lifePage(); else if (TAB === 'rank') rankPage(); }
 document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => { TAB = b.dataset.t; window.onresize = null; render(); window.scrollTo(0, 0); });

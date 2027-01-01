@@ -333,10 +333,11 @@
   const endTxt = (c) => num(c.spins) >= CAP - 30 ? '打ち切り' : '終了';
   const raceBar = (c, past) => { const l = capOver(c, past) ? 0 : CAP - num(c.spins); return `<div class="ka-race"><i style="width:${(l <= 30 ? 0 : Math.min(100, l / CAP * 100)).toFixed(1)}%"></i></div>`; };
   // 今日のレースの上位（ホールのトップ用）。誰もいなければ空
-  KA.raceTop = async function (n) {
+  //   per＝d（今日）・w（今週）・m（今月）。今週・今月は、毎日の成績の合計
+  KA.raceTop = async function (n, per) {
     if (!capOn(jst().d)) return '';
-    const rows = (await getBoard(`/life/day/${jst().d}`, 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit)), tags = await awTags();
-    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((rareOf(x.r)[0] || {}).t || (tags[x.r._id] || [])[0])}</span><small>${capOver(x.c) ? endTxt(x.c) : `挑戦中・残り${capY(CAP - num(x.c.spins))}`}</small>${raceBar(x.c)}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
+    const day = per !== 'w' && per !== 'm', rows = (await (per === 'w' ? weekBoard('/life', 'spins', weekKeys()) : getBoard(per === 'm' ? `/life/month/${jst().m}` : `/life/day/${jst().d}`, 'spins'))).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit)), tags = await awTags();
+    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((day && (rareOf(x.r)[0] || {}).t) || (tags[x.r._id] || [])[0])}</span><small>${!day ? `${num(x.c.rushes)}日参加` : capOver(x.c) ? endTxt(x.c) : `挑戦中・残り${capY(CAP - num(x.c.spins))}`}</small>${day ? raceBar(x.c) : ''}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
   };
   // 残りと成績の札。root の中に描く（ホールのトップ・台のホールタブ）
   KA.mountCap = function (root) {
@@ -1201,7 +1202,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const fixed = ro.machine || null; if (fixed) RK.mach = fixed; else if (RK._fixed) RK.mach = 'all';
     RK._fixed = !!fixed;
     const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid; let tags = {}, aw = null;
-    if (!root.querySelector('.ka-wrap')) { RK.met = !fixed && (ro.met || capOn(k.d)) ? 'cap' : 'rush'; if (RK.met === 'cap') RK.per = 'd'; }      // ホールは「みんなのレース」が主役。今までのランキングは「記録」                  // 開いた時は、いつもRUSH出玉から
+    if (!root.querySelector('.ka-wrap')) { RK.met = !fixed && (ro.met || capOn(k.d)) ? 'cap' : 'rush'; if (RK.met === 'cap') RK.per = ro.per || 'd'; }      // ホールは「みんなのレース」が主役。今までのランキングは「記録」                  // 開いた時は、いつもRUSH出玉から
     if (RK.met === 'cap') RK.mach = 'all';
     const mid = RK.mach, race = RK.met === 'cap';
     if (mid === 'all' ? RK.met === 'other' : RK.met === 'cap') RK.met = 'rush';
