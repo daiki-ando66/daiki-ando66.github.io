@@ -5,6 +5,7 @@
   "scripts": {
     "check": "node 作りを確かめる.js && node 命中率を確かめる.js 400000 && node 抽選を比べる.js",
     "shots": "node 画面を撮る.js",
+    "tests": "node テストを全部押す.js",
     "bump": "node 版を上げる.js"
   },
   "devDependencies": { "jsdom": "^26.0.0", "playwright-core": "^1.50.0" }
