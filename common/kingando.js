@@ -328,23 +328,23 @@
     return out;
   }
   // メーターはどの画面でも「残り」。満タンから始まり、打つと減って、打ち切りで空になる
-  //   ka2.17：終わった人（打ち切り・自分で確定・昨日の人）はバーを出さず「終了」の文字だけ。バーがあるのは挑戦中の人だけ
+  //   ka2.17：終わった人（打ち切り・自分で確定・昨日の人）は、残りがあっても空のゲージにそろえる
   const capOver = (c, past) => past || num(c.rushes) > 0 || num(c.spins) >= CAP - 30;
-  const endTxt = (c) => num(c.spins) >= CAP - 30 ? '終了・10万円分を使い切り' : `終了・${capY(c.spins)}を使用`;
-  const raceBar = (c, past) => { if (capOver(c, past)) return ''; const l = CAP - num(c.spins); return `<div class="ka-race"><i style="width:${(l <= 30 ? 0 : Math.min(100, l / CAP * 100)).toFixed(1)}%"></i></div>`; };
+  const endTxt = (c) => num(c.spins) >= CAP - 30 ? '打ち切り' : '終了';
+  const raceBar = (c, past) => { const l = capOver(c, past) ? 0 : CAP - num(c.spins); return `<div class="ka-race"><i style="width:${(l <= 30 ? 0 : Math.min(100, l / CAP * 100)).toFixed(1)}%"></i></div>`; };
   // 今日のレースの上位（ホールのトップ用）。誰もいなければ空
   KA.raceTop = async function (n) {
     if (!capOn(jst().d)) return '';
     const rows = (await getBoard(`/life/day/${jst().d}`, 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit)), tags = await awTags();
-    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((rareOf(x.r)[0] || {}).t || (tags[x.r._id] || [])[0])}</span>${capOver(x.c) ? `<small>${endTxt(x.c)}</small>` : `<small>挑戦中・残り${capY(CAP - num(x.c.spins))}</small>${raceBar(x.c)}`}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
+    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((rareOf(x.r)[0] || {}).t || (tags[x.r._id] || [])[0])}</span><small>${capOver(x.c) ? endTxt(x.c) : `挑戦中・残り${capY(CAP - num(x.c.spins))}`}</small>${raceBar(x.c)}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
   };
   // 残りと成績の札。root の中に描く（ホールのトップ・台のホールタブ）
   KA.mountCap = function (root) {
     injectCSS(); if (!root) return;
     const c = KA.cap(), hall = !opts.machine && typeof KA.onCapPick === 'function';
     if (!c.on) { root.innerHTML = '<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>1月1日 0時スタート</span></div><p>1日に使えるのは全員10万円分。どの台で使うかの勝負です。</p></div>'; return; }
-    const st = c.fin ? '終了' : `残り ${capY(c.left)}`;
-    root.innerHTML = `<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>${st}</span></div>${c.fin ? '' : `<div class="g"><i style="width:${(c.left / CAP * 100).toFixed(1)}%"></i></div>`}<div class="t"><span>今日の成績</span><b class="${c.profit < 0 ? 'ka-neg' : c.profit > 0 ? 'ka-pos' : ''}">${yen(c.profit)}</b></div>${c.fin ? '<p>成績は決まりました。このあとも普通に打てます。</p>' : (hall ? `<button class="go" data-c="go">${c.used && c.no ? `${c.no}番で続きを打つ` : '勝負台を選ぶ'}</button>` : '') + (c.used ? '<button data-c="fin">ここでやめて成績を確定</button>' : hall ? '' : '<p>打ち始めると、自動で参加になります。</p>')}</div>`;
+    const st = c.fin === 1 ? '打ち切り' : c.fin ? '終了' : `残り ${capY(c.left)}`;
+    root.innerHTML = `<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>${st}</span></div><div class="g"><i style="width:${(c.fin ? 0 : c.left / CAP * 100).toFixed(1)}%"></i></div><div class="t"><span>今日の成績</span><b class="${c.profit < 0 ? 'ka-neg' : c.profit > 0 ? 'ka-pos' : ''}">${yen(c.profit)}</b></div>${c.fin ? '<p>成績は決まりました。このあとも普通に打てます。</p>' : (hall ? `<button class="go" data-c="go">${c.used && c.no ? `${c.no}番で続きを打つ` : '勝負台を選ぶ'}</button>` : '') + (c.used ? '<button data-c="fin">ここでやめて成績を確定</button>' : hall ? '' : '<p>打ち始めると、自動で参加になります。</p>')}</div>`;
     const go = root.querySelector('[data-c=go]'); if (go) go.onclick = () => { if (!(c.used && c.no)) return KA.onCapPick(); if (seatBusy()) return KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); KA.sit(c.no); };
     const b = root.querySelector('[data-c=fin]'); if (!b) return; let arm = 0;
     b.onclick = () => {
