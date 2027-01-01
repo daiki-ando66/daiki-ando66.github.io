@@ -79,7 +79,7 @@
     };
     return { end() { wipe(); try { sessionStorage.removeItem('ka:try'); } catch (e) {} location.replace('/'); } };
   })();
-  const KA = window.KA = { VER: 'ka2.16' };
+  const KA = window.KA = { VER: 'ka2.17' };
   KA.trying = !!TRY; KA.tryEnd = () => TRY && TRY.end();
   const FB = 'https://dayan66-default-rtdb.asia-southeast1.firebasedatabase.app';
   const YEN_PER_BALL = 4;
@@ -328,20 +328,24 @@
     return out;
   }
   // メーターはどの画面でも「残り」。満タンから始まり、打つと減って、打ち切りで空になる
-  const raceBar = (c) => { const l = CAP - num(c.spins); return `<div class="ka-race"><i style="width:${(l <= 30 ? 0 : Math.min(100, l / CAP * 100)).toFixed(1)}%"></i></div>`; };
+  //   ka2.17：終わった人（打ち切り・自分で確定・昨日の人）は、残りがあっても空のゲージにそろえる
+  const capOver = (c, past) => past || num(c.rushes) > 0 || num(c.spins) >= CAP - 30;
+  const endTxt = (c) => num(c.spins) >= CAP - 30 ? '打ち切り' : '終了';
+  const raceBar = (c, past) => { const l = capOver(c, past) ? 0 : CAP - num(c.spins); return `<div class="ka-race"><i style="width:${(l <= 30 ? 0 : Math.min(100, l / CAP * 100)).toFixed(1)}%"></i></div>`; };
   // 今日のレースの上位（ホールのトップ用）。誰もいなければ空
-  KA.raceTop = async function (n) {
+  //   per＝d（今日）・w（今週）・m（今月）。今週・今月は、毎日の成績の合計
+  KA.raceTop = async function (n, per) {
     if (!capOn(jst().d)) return '';
-    const rows = (await getBoard(`/life/day/${jst().d}`, 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit)), tags = await awTags();
-    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((rareOf(x.r)[0] || {}).t || (tags[x.r._id] || [])[0])}</span>${raceBar(x.c)}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
+    const day = per !== 'w' && per !== 'm', rows = (await (per === 'w' ? weekBoard('/life', 'spins', weekKeys()) : getBoard(per === 'm' ? `/life/month/${jst().m}` : `/life/day/${jst().d}`, 'spins'))).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ r, c: r.m[CAP_ID] })).sort((a, b) => num(b.c.profit) - num(a.c.profit)), tags = await awTags();
+    return rows.slice(0, n).map((x, i) => `<div class="rr ${x.r._id === KA.player.pid ? 'me' : ''}"><b>${i + 1}</b><div><span class="ka-nt"><q>${esc(x.r.name || '名無し')}</q>${awTag((day && (rareOf(x.r)[0] || {}).t) || (tags[x.r._id] || [])[0])}</span><small>${!day ? `${num(x.c.rushes)}日参加` : capOver(x.c) ? endTxt(x.c) : `挑戦中・残り${capY(CAP - num(x.c.spins))}`}</small>${day ? raceBar(x.c) : ''}</div><em class="${num(x.c.profit) < 0 ? 'ka-neg' : 'ka-pos'}">${yen(num(x.c.profit))}</em></div>`).join('');
   };
   // 残りと成績の札。root の中に描く（ホールのトップ・台のホールタブ）
   KA.mountCap = function (root) {
     injectCSS(); if (!root) return;
     const c = KA.cap(), hall = !opts.machine && typeof KA.onCapPick === 'function';
     if (!c.on) { root.innerHTML = '<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>1月1日 0時スタート</span></div><p>1日に使えるのは全員10万円分。どの台で使うかの勝負です。</p></div>'; return; }
-    const st = c.fin === 1 ? '打ち切り' : c.fin ? '確定済み' : `残り ${capY(c.left)}`;
-    root.innerHTML = `<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>${st}</span></div><div class="g"><i style="width:${(c.fin === 1 ? 0 : c.left / CAP * 100).toFixed(1)}%"></i></div><div class="t"><span>今日の成績</span><b class="${c.profit < 0 ? 'ka-neg' : c.profit > 0 ? 'ka-pos' : ''}">${yen(c.profit)}</b></div>${c.fin ? '<p>成績は決まりました。このあとも普通に打てます。</p>' : (hall ? `<button class="go" data-c="go">${c.used && c.no ? `${c.no}番で続きを打つ` : '勝負台を選ぶ'}</button>` : '') + (c.used ? '<button data-c="fin">ここでやめて成績を確定</button>' : hall ? '' : '<p>打ち始めると、自動で参加になります。</p>')}</div>`;
+    const st = c.fin === 1 ? '打ち切り' : c.fin ? '終了' : `残り ${capY(c.left)}`;
+    root.innerHTML = `<div class="ka-cap"><div class="t"><b>10万円勝負</b><span>${st}</span></div><div class="g"><i style="width:${(c.fin ? 0 : c.left / CAP * 100).toFixed(1)}%"></i></div><div class="t"><span>今日の成績</span><b class="${c.profit < 0 ? 'ka-neg' : c.profit > 0 ? 'ka-pos' : ''}">${yen(c.profit)}</b></div>${c.fin ? '<p>成績は決まりました。このあとも普通に打てます。</p>' : (hall ? `<button class="go" data-c="go">${c.used && c.no ? `${c.no}番で続きを打つ` : '勝負台を選ぶ'}</button>` : '') + (c.used ? '<button data-c="fin">ここでやめて成績を確定</button>' : hall ? '' : '<p>打ち始めると、自動で参加になります。</p>')}</div>`;
     const go = root.querySelector('[data-c=go]'); if (go) go.onclick = () => { if (!(c.used && c.no)) return KA.onCapPick(); if (seatBusy()) return KA.toast('別の画面で台に座っています。そちらを閉じてから来てください'); KA.sit(c.no); };
     const b = root.querySelector('[data-c=fin]'); if (!b) return; let arm = 0;
     b.onclick = () => {
@@ -1198,7 +1202,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const fixed = ro.machine || null; if (fixed) RK.mach = fixed; else if (RK._fixed) RK.mach = 'all';
     RK._fixed = !!fixed;
     const k = jst(), y = yesterdayKey(), myName = KA.player.name, myPid = KA.player.pid; let tags = {}, aw = null;
-    if (!root.querySelector('.ka-wrap')) { RK.met = !fixed && (ro.met || capOn(k.d)) ? 'cap' : 'rush'; if (RK.met === 'cap') RK.per = 'd'; }      // ホールは「みんなのレース」が主役。今までのランキングは「記録」                  // 開いた時は、いつもRUSH出玉から
+    if (!root.querySelector('.ka-wrap')) { RK.met = !fixed && (ro.met || capOn(k.d)) ? 'cap' : 'rush'; if (RK.met === 'cap') RK.per = ro.per || 'd'; }      // ホールは「みんなのレース」が主役。今までのランキングは「記録」                  // 開いた時は、いつもRUSH出玉から
     if (RK.met === 'cap') RK.mach = 'all';
     const mid = RK.mach, race = RK.met === 'cap';
     if (mid === 'all' ? RK.met === 'other' : RK.met === 'cap') RK.met = 'rush';
@@ -1236,7 +1240,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
         tags = await awTags(); if (RK.per === 'pw') aw = await KA.awards(1); else if (RK.per === 'pm') aw = await KA.awardsMonth(1);
         rows = (await board('/life', 'spins')).filter(r => r.m && r.m[CAP_ID] && num(r.m[CAP_ID].spins) > 0).map(r => ({ name: r.name, v: num(r.m[CAP_ID].profit), id: r._id, r, c: r.m[CAP_ID] }));
         isMe = (x) => x.id === myPid; unit = 'yen'; rows.sort((a, b) => b.v - a.v); detail = (x) => detailCap(x.r);
-        sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : u >= CAP - 30 ? '打ち切り' : RK.per === 'y' || num(x.c.rushes) ? `終了・残り${capY(l)}` : `挑戦中・残り${capY(l)}`; };
+        sub = (x) => { const u = num(x.c.spins), l = Math.max(0, CAP - u); return !day ? `${num(x.c.rushes)}日参加` : capOver(x.c, RK.per === 'y') ? endTxt(x.c) : `挑戦中・残り${capY(l)}`; };
       } else if (RK.met === 'rush') {
         const list = mid === 'all' ? KA.MACHINES : [M(mid)];
         for (const m of list) {
@@ -1263,7 +1267,7 @@ ${rows ? `<table class="ka-tbl">${rows}</table>` : ''}<div class="ka-pchart" dat
     const meta = `${oth === 'maxHama' ? '図柄揃いまでの回転数（今ハマっている分も入ります。CHARGEでは0に戻りません）<br>' : ''}${perName}（日本時間）・上位${top.length}・${my >= 0 ? `あなたは ${my + 1} 位` : 'あなたはランク外'}${detail ? '<br><span class="ka-rkhint">名前を押すと、その人の' + (race ? '内訳' : '詳細') + 'が見られます</span>' : ''}`;
     const tagLine = (x) => { const h = (dk ? rareOf(x.r) : []).map(y => awTag(y.t)).join('') + (tags[x.id] || []).map(awTag).join(''); return h ? `<div class="ka-tl">${h}</div>` : ''; };
     const row = (x, i) => { const key = x.id || ''; const op = detail && key && RK.open === key;
-      return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${race ? tagLine(x) : ''}${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}${race && dk ? raceBar(x.c) : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
+      return `<div class="ka-row ${isMe(x) ? 'me' : ''} ${detail ? 'tap' : ''} ${op ? 'op' : ''}" ${detail && key ? `data-open="${esc(key)}"` : ''}><div class="ka-rank ${i < 3 ? 'r' + (i + 1) : ''}">${i + 1}</div><div class="ka-who"><div class="nm">${esc(x.name || '名無し')}${isMe(x) ? '<i>（あなた）</i>' : ''}</div>${race ? tagLine(x) : ''}${sub(x) || dotOf(x) ? `<div class="sb">${dot(x)}${esc(sub(x))}</div>` : ''}${race && dk ? raceBar(x.c, RK.per === 'y') : ''}</div><div class="ka-val ${vcls(x.v)}">${fmt(x.v)}</div></div>${op ? detail(x) : ''}`; };
     body.innerHTML = `${capNote}<div class="ka-rkmeta">${meta}</div><div class="ka-rk">${top.map(row).join('')}</div>` + (my >= 50 ? `<div class="ka-rk" style="margin-top:6px">${row(rows[my], my)}</div>` : '');
     bindAw(); body.querySelectorAll('[data-open]').forEach(el => el.onclick = () => { RK.open = RK.open === el.dataset.open ? '' : el.dataset.open; KA.renderRanking(root, ro); });
     body.querySelectorAll('.ka-pchart').forEach(el => { const x = rows.find(q => q.id === el.dataset.pid); if (!x) return;
