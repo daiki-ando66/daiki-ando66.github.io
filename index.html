@@ -94,6 +94,9 @@ button{font-family:inherit;cursor:pointer}
 .adv i{font-style:normal;background:#c8102e;border-radius:6px;padding:4px 10px;font-size:12px}
 .open.ad .ex{background:#0c0003 url(assets/ad_ghoul_v.webp) center/cover;animation:adin 3.4s ease-out forwards}
 .open.ad.wide .ex{background:#050203 url(assets/ad_saopb.webp?v=2) center/contain no-repeat}
+.open.ad.rn .ex{background:#1a0500 url(assets/ad_rezero_v.webp) center 42%/cover}
+.open.rn img{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 8px #000a)}.open.rn .rl{top:calc(3% + env(safe-area-inset-top));width:min(54vw,30vh)}.open.rn .rt{bottom:max(6%,46px);width:min(90vw,54vh);animation:rnin .45s .35s cubic-bezier(.2,.8,.3,1.2) both}
+@keyframes rnin{from{opacity:0;transform:translateX(-50%) scale(1.7)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @keyframes adin{0%{transform:scale(1.18);filter:brightness(2.4)}14%{filter:brightness(1)}100%{transform:scale(1)}}
 .ih .new{margin-left:auto;white-space:nowrap;font-style:normal;background:#c8102e;color:#fff;border-radius:4px;font-size:11px;font-weight:900;padding:2px 6px}
 /* hall1.1：みんなの履歴 */
@@ -188,17 +191,23 @@ const NEW = KA.machine('saopb') ? { mid: 'saopb', until: '20270228', img: 'asset
 const PRE = { mid: 'saopb', img: 'assets/ad_saopb.webp?v=2', when: '1/1 0:00', led: '1月1日 0:00 新台 SAO ファントムバレット 実装！' }, preM = (KA.SOON || []).find(m => m.id === PRE.mid);
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
+// リニューアルの宣伝：1台につき1回だけ、開いた時に画面いっぱいに出す。新台の告知をまだ見ていない人には、そちらを先に（これは次に開いた時）
+const RENEW = { id: 'rezero19', until: '20270131', img: ['assets/ad_rezero_v.webp', 'assets/ad_rezero_l.webp', 'assets/ad_rezero_t.webp'] };     // 背景・ロゴ・文字
+
 // ---- 開店演出（その日最初だけ） ----
 (function opening() {
   const k = KA.jst().d; let seen = ''; try { seen = localStorage.getItem('dayan:open') || ''; } catch (e) {}
   let ad = false; try { ad = isNew() && !!NEW.img && localStorage.getItem('dayan:ad') !== NEW.mid; if (ad) localStorage.setItem('dayan:ad', NEW.mid); } catch (e) {}     // 新台の告知は1台につき1回だけ
-  if (seen === k && !ad) return;
+  let rn = false; try { rn = !ad && k <= RENEW.until && localStorage.getItem('dayan:ad2') !== RENEW.id; } catch (e) {}
+  if (seen === k && !ad && !rn) return;
   try { localStorage.setItem('dayan:open', k); } catch (e) {}
-  const el = document.createElement('div'); el.className = 'open' + (ad ? ' ad' + (NEW.w ? ' wide' : '') : '');
-  el.innerHTML = `<div class="ex"></div>${ad ? '' : '<div class="txt">本日も開店です</div>'}<button class="skip">スキップ</button>`;
-  document.body.appendChild(el);
+  const el = document.createElement('div'); el.className = 'open' + (ad ? ' ad' + (NEW.w ? ' wide' : '') : rn ? ' ad rn' : '');
+  el.innerHTML = `<div class="ex"></div>${rn ? `<img class="rl" src="${RENEW.img[1]}" alt="Re:ゼロ"><img class="rt" src="${RENEW.img[2]}" alt="大幅リニューアル">` : ad ? '' : '<div class="txt">本日も開店です</div>'}<button class="skip">スキップ</button>`;
   const end = () => { if (!el.parentNode) return; el.style.transition = 'opacity .4s'; el.style.opacity = '0'; setTimeout(() => el.remove(), 400); };
-  el.onclick = end; setTimeout(end, ad ? 3600 : 2500);
+  el.onclick = end;
+  const show = () => { document.body.appendChild(el); setTimeout(end, ad || rn ? 3600 : 2500); };
+  if (!rn) return show();
+  Promise.all(RENEW.img.map(u => { const im = new Image(); im.src = u; return im.decode(); })).then(() => { try { localStorage.setItem('dayan:ad2', RENEW.id); } catch (e) {} show(); }).catch(() => {});      // 絵が届いてから出す（届かなければ出さず、次に開いた時に）
 })();
 
 // ---- hall1.17：お知らせ（新しい見た目の時だけ出る）。足す時は、いちばん上に1つ書く ----
