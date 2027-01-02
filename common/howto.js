@@ -25,7 +25,7 @@
   const PAGES = {
     rezero: () => [
       ['nf_bgn1.webp', `<div class="hwZ">${im('cut_logo_gold.webp')}<div>${`<u>${im('cut_d7.webp')}</u>`.repeat(3)}</div></div><div class="hwK"><i class="g">✋ ハンドル</i><i>⚡ 当りオート</i></div>`, ...start('当たり 約1/350')],
-      ['onigakari.jpg', im('btn.png', 'position:absolute;right:4%;bottom:8%;height:62%;filter:drop-shadow(0 0 12px #000)'), '右下のボタンが光ったら', '光ったら、<b>押す</b>。<br>ここで当たりが決まります。', '大きな演出ほど、チャンスです'],
+      ['onigakari.jpg', im('btn.png', 'position:absolute;right:4%;bottom:8%;height:62%;filter:drop-shadow(0 0 12px #000)'), '真ん中のボタンが光ったら', '光ったら、<b>押す</b>。<br>ここで当たりが決まります。', '大きな演出ほど、チャンスです'],
       ['1500.jpg', logo('cut_oniRush.webp'), '当たりの半分で、RUSHへ', '2回に1回より少し多く、<b>鬼がかりRUSH</b>に突入。<br>ここからが本番です。', 'RUSHに入る割合 55%'],
       ['nf_rem.webp', left(144, 'cut_rem.webp'), '144回転で、当てれば続く', '当たれば、また<b>144回転</b>に戻ります。<br>当たらずに使い切ったら、終わりです。', '続く確率 約76%'],
       ['1500.jpg', logo('cut_oni6000.webp', 92), '4回に1回は、6000個', 'RUSH中の当たりは、<b>1500個</b>が中心。<br>4回に1回は、<b>一気に6000個</b>。', '6000個 25%・1500個 55%・ほか 20%'],
