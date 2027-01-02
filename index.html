@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-version" content="hall1.27">
+<meta name="app-version" content="hall1.28">
 <meta name="theme-color" content="#1a0306">
 <title>KingAndoサウザンド</title>
 <style>
@@ -94,8 +94,8 @@ button{font-family:inherit;cursor:pointer}
 .adv i{font-style:normal;background:#c8102e;border-radius:6px;padding:4px 10px;font-size:12px}
 .open.ad .ex{background:#0c0003 url(assets/ad_ghoul_v.webp) center/cover;animation:adin 3.4s ease-out forwards}
 .open.ad.wide .ex{background:#050203 url(assets/ad_saopb.webp?v=2) center/contain no-repeat}
-.open.ad.rn .ex{background:#1a0500 url(assets/ad_rezero_v.webp) center 42%/cover}
-.open.rn img{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 8px #000a)}.open.rn .rl{top:calc(3% + env(safe-area-inset-top));width:min(54vw,30vh)}.open.rn .rt{bottom:max(6%,46px);width:min(90vw,54vh);animation:rnin .45s .35s cubic-bezier(.2,.8,.3,1.2) both}
+.open.ad.rn .ex{background:#1a0500 url(assets/ad_rezero_v2.webp) center/auto 100% no-repeat}@media(min-aspect-ratio:7/10){.open.ad.rn .ex{background-size:cover}}
+.open.rn img{position:absolute;left:50%;transform:translateX(-50%);filter:drop-shadow(0 4px 8px #000a)}.open.rn .rl{top:calc(3% + env(safe-area-inset-top));width:min(48vw,25vh)}.open.rn .skip{bottom:auto;top:calc(12px + env(safe-area-inset-top))}.open.rn .rt{top:87.5%;width:min(92vw,56vh);animation:rnin .45s .35s cubic-bezier(.2,.8,.3,1.2) both}
 @keyframes rnin{from{opacity:0;transform:translateX(-50%) scale(1.7)}to{opacity:1;transform:translateX(-50%) scale(1)}}
 @keyframes adin{0%{transform:scale(1.18);filter:brightness(2.4)}14%{filter:brightness(1)}100%{transform:scale(1)}}
 .ih .new{margin-left:auto;white-space:nowrap;font-style:normal;background:#c8102e;color:#fff;border-radius:4px;font-size:11px;font-weight:900;padding:2px 6px}
@@ -192,7 +192,7 @@ const PRE = { mid: 'saopb', img: 'assets/ad_saopb.webp?v=2', when: '1/1 0:00', l
 const isNew = () => KA.jst().d <= NEW.until && KA.MACHINES.some(m => m.id === NEW.mid);
 
 // リニューアルの宣伝：1台につき1回だけ、開いた時に画面いっぱいに出す。新台の告知をまだ見ていない人には、そちらを先に（これは次に開いた時）
-const RENEW = { id: 'rezero19', until: '20270131', img: ['assets/ad_rezero_v.webp', 'assets/ad_rezero_l.webp', 'assets/ad_rezero_t.webp'] };     // 背景・ロゴ・文字
+const RENEW = { id: 'rezero19b', until: '20270131', img: ['assets/ad_rezero_v2.webp', 'assets/ad_rezero_l.webp', 'assets/ad_rezero_t2.webp'] };     // 背景・ロゴ・文字
 
 // ---- 開店演出（その日最初だけ） ----
 (function opening() {
